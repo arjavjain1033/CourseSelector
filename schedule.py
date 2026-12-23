@@ -3,9 +3,40 @@ from itertools import combinations
 
 MAX_STEPS = 50_000
 
+# Purdue.io files Indianapolis classes under "Indianapolis and W Lafayette" (PIN).
+# These buildings are in Indianapolis, but a listed room can be wrong, so it only
+# labels a course and never blocks it.
+MAIN, DUAL = "PWL", "PIN"
+INDIANAPOLIS = {"BS", "CA", "CSQR", "ES", "ET", "HM", "HR", "IO", "IP", "IT", "LD", "LE", "NU", "SHSE", "SL"}
+NO_PLACE = {"", "TBA", "TBD", "ASYNC", "SYNC", "OFFCMP", "UNIV"}
+
 
 class TooManySteps(Exception):
     """The search was cut off before it reached an answer."""
+
+
+def place(meeting):
+    """The city a meeting is in, or None if it's online or has no room yet."""
+    building = meeting["room"].split(" ")[0]
+    return None if building in NO_PLACE else "Indianapolis" if building in INDIANAPOLIS else "West Lafayette"
+
+
+def classes_for(course, campus):
+    """The classes a student can take: their own campus's, or dual-campus ones if there are no others."""
+    own = [c for c in course["classes"] if c["campus"] == campus and c["sections"]]
+    if own or campus != MAIN:
+        return own
+    return [c for c in course["classes"] if c["campus"] == DUAL and c["sections"]]
+
+
+def is_dual(course, campus):
+    """Is this course only open to the student through a dual-campus class?"""
+    return campus == MAIN and any(c["campus"] == DUAL for c in classes_for(course, campus))
+
+
+def places(course, campus):
+    """The cities its sections meet in."""
+    return {place(m) for c in classes_for(course, campus) for s in c["sections"] for m in s["meetings"]} - {None}
 
 
 def overlaps(a, b):
@@ -42,15 +73,13 @@ def class_options(course, prefs):
     come from the same class.
     """
     options = []
-    for cls in course["classes"]:
-        if cls["campus"] != prefs["campus"] or not cls["sections"]:
-            continue
+    for cls in classes_for(course, prefs["campus"]):
         groups = {}
         for section in cls["sections"]:
             groups.setdefault(section["type"], {})
             if allowed(section, prefs):
                 # Sections at identical times are interchangeable; keep the first.
-                key = repr([(m["days"], m["start"], m["end"], m["from"], m["to"]) for m in section["meetings"]])
+                key = repr([(m["days"], m["start"], m["end"], m["from"], m["to"], place(m)) for m in section["meetings"]])
                 groups[section["type"]].setdefault(key, section)
         if all(groups.values()):
             options.append(sorted((list(g.values()) for g in groups.values()), key=len))
@@ -63,14 +92,14 @@ def build(courses, prefs):
     order = sorted(options, key=lambda cid: sum(len(g) for groups in options[cid] for g in groups))
     steps = 0
 
-    def place(index, groups, chosen):
+    def fill(index, groups, chosen):
         """Fill the remaining groups of the current course, then move to the next."""
         nonlocal steps
         if not groups:
             if index == len(order):
                 return chosen
             for option in options[order[index]]:
-                found = place(index + 1, option, chosen)
+                found = fill(index + 1, option, chosen)
                 if found is not None:
                     return found
             return None
@@ -79,12 +108,12 @@ def build(courses, prefs):
             if steps > MAX_STEPS:
                 raise TooManySteps
             if not any(clash(section, other) for _, other in chosen):
-                found = place(index, groups[1:], chosen + [(order[index - 1], section)])
+                found = fill(index, groups[1:], chosen + [(order[index - 1], section)])
                 if found is not None:
                     return found
         return None
 
-    chosen = place(0, [], [])
+    chosen = fill(0, [], [])
     if chosen is None:
         return None
     result = {cid: [] for cid in order}
@@ -97,8 +126,75 @@ def explain(courses, prefs):
     """Say why build() found nothing."""
     blocked = [c["code"] for c in courses if not build([c], prefs)]
     if blocked:
-        return f"No section of {', '.join(blocked)} fits your campus, days and times."
+        return f"No section of {', '.join(blocked)} fits your campus, days, times and chosen sections."
     pairs = [f"{a['code']} and {b['code']}" for a, b in combinations(courses, 2) if not build([a, b], prefs)]
     if pairs:
         return f"These always overlap: {'; '.join(pairs)}."
     return "These courses fit in pairs, but not all together."
+
+
+def keep(course, crns):
+    """The course, limited to the sections the student chose. Ones no longer offered are ignored."""
+    crns = {s["crn"] for cls in course["classes"] for s in cls["sections"]} & set(crns)
+    classes = []
+    for cls in course["classes"]:
+        types = {s["type"] for s in cls["sections"] if s["crn"] in crns}
+        if crns <= {s["crn"] for s in cls["sections"]}:
+            classes.append(cls | {"sections": [s for s in cls["sections"] if s["crn"] in crns or s["type"] not in types]})
+    return course | {"classes": classes}
+
+
+def choose(course, crns, crn):
+    """Add a section to the student's choices, dropping any it replaces or can't be linked with."""
+    cls = next(c for c in course["classes"] if any(s["crn"] == crn for s in c["sections"]))
+    types = {s["crn"]: s["type"] for s in cls["sections"]}
+    return [c for c in crns if c in types and types[c] != types[crn]] + [crn]
+
+
+def section_fits(course, plan, prefs, locked=()):
+    """Check each section on the student's campus against the other courses in the plan.
+
+    Returns [[(section, status, reason)]], one list per class. A section fits if
+    the whole plan still works with it, even if other courses have to switch
+    sections. Pass the plan already limited by keep(), so that sections the
+    student chose don't move. `locked` are the ones chosen for this course.
+    Status is "chosen", "fits", "blocked" or "unknown".
+    """
+    others = [c for c in plan if c["_id"] != course["_id"]]
+    chosen, stopped = set(), ""
+    try:
+        if build(others, prefs) is None:
+            stopped = "Your other courses already conflict"
+        elif len(others) < len(plan):
+            chosen = {s["crn"] for s in (build(plan, prefs) or {}).get(course["_id"], [])}
+    except TooManySteps:
+        stopped = "Too many combinations to check"
+
+    def check(cls, section):
+        nonlocal stopped
+        if section["crn"] in chosen:
+            return "chosen", ""
+        if not allowed(section, prefs):
+            return "blocked", "Outside your days or times"
+        if stopped:
+            return "unknown", stopped
+        alone = keep(course, [section["crn"]])
+        one = keep(course, choose(course, locked, section["crn"]))
+        try:
+            if build([*others, one], prefs) is not None:
+                # Choosing from another group can't keep the lecture or lab chosen before.
+                here = {s["crn"] for s in cls["sections"]}
+                lost = [f"{s['type']} {s['crn']}" for c in course["classes"] for s in c["sections"]
+                        if s["crn"] in locked and s["crn"] not in here and s["type"] != section["type"]]
+                return "fits", f"In another group, so this replaces your {' and '.join(lost)}" if lost else ""
+            if build([one], prefs) is None:
+                return "blocked", ("Conflicts with your other choice for this course" if build([alone], prefs)
+                                   else "No linked section fits with it")
+            clashing = [c["code"] for c in others if build([c, one], prefs) is None]
+        except TooManySteps:
+            stopped = "Too many combinations to check"  # the rest would be just as slow
+            return "unknown", stopped
+        return "blocked", f"Conflicts with {', '.join(clashing)}" if clashing else "Doesn't fit with your whole plan"
+
+    return [[(s, *check(cls, s)) for s in cls["sections"]]
+            for cls in classes_for(course, prefs["campus"])]

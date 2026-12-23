@@ -12,10 +12,13 @@ taking them. A group needs `pick` of its `options`. An option is written as:
     "PHYS 30000-69999"      any course in the range
 One course fills one group, except groups marked shared, which may reuse one.
 Anything a guide doesn't list course by course goes in `untracked`.
+The core that all of these majors share is in core.py.
 
 Run `python requirements.py` after editing to find codes Purdue.io doesn't know.
 """
 import re
+
+from core import SOURCE as CORE_SOURCE, audit_core, codes, fits
 
 CATALOG = "2025-2026"
 SOURCE = "https://www.purdue.edu/science/Current_Students/majors/index.html"
@@ -33,10 +36,8 @@ def need(*codes):
 # --- Shared pieces -----------------------------------------------------------
 
 CORE = [
-    "Science core: written communication, technical writing and presentation, teaming, "
-    "language and culture (3 courses), general education (3), great issues, lab science, "
-    "science/technology/society, and computing",
-    "University core and civic literacy",
+    "Civic literacy",
+    "Core requirements met through approved experience instead of a course",
     "120 credits in total, with 32 at the 30000 level or above taken at Purdue",
 ]
 CALC_1 = group("Calculus I", "MA 16100", "MA 16500")
@@ -65,7 +66,7 @@ CS_TRACK = [
     "CS 47800", "CS 48300", "CS 48900", "CS 49700", "CS 51000", "CS 51400", "CS 51500", "CS 52000",
     "CS 52500", "CS 56000", "CS 57700", "CS 57800",
 ]
-TRACK_NOTE = ("Each track has its own required courses, which the guide doesn't list. "
+TRACK_NOTE = ("MyPurduePlan calls this your concentration, which you declare with your advisor. Each track has its own required courses, which the guide doesn't list. "
               "Approved topics sections of CS 49000 and CS 59000 also count but aren't tracked.")
 STATS_CS = group("Statistics", "STAT 35000", "STAT 51100")
 CS_NOTE = "At least one declared track, and a C or better in every major course and its prerequisites"
@@ -86,10 +87,14 @@ DS_NOTE = "A C or better in every major course and its prerequisites"
 
 # --- Biology -----------------------------------------------------------------
 
+# The college accepts MA 16010 and 16020 for biology majors only.
+BIOL_CALC_1 = group("Calculus I", *CALC_1["options"], "MA 16010")
+BIOL_CALC_2 = group("Calculus II", *CALC_2["options"], "MA 16020")
+
 BIOL_CORE = [
     *need("BIOL 12100", "CHM 12901"),
     group("First-year biology lab", "BIOL 13500", "BIOL 14503", "BIOL 14504", "BIOL 14505"),
-    CALC_1, *need("BIOL 13100", "CHM 25500", "CHM 25501"), CALC_2,
+    BIOL_CALC_1, *need("BIOL 13100", "CHM 25500", "CHM 25501"), BIOL_CALC_2,
     *need("BIOL 23100", "BIOL 23200", "CHM 25600", "CHM 25601", "BIOL 24100", "BIOL 24200", "BIOL 28600"),
 ]
 BIOL_CHEM = need("CHM 33900", "CHM 33901")
@@ -100,7 +105,7 @@ BIOL_PHYSICS = [
 BIOL_STAT = need("STAT 50300")
 BIOL_BASE = [*BIOL_CORE, *BIOL_CHEM, *BIOL_PHYSICS, *BIOL_STAT]
 BIOL_NOTE = ["A 2.0 average in the major's biology courses",
-             "Other calculus courses may be accepted; the biology guides don't list them"]
+             "One language and culture course that is also a JEDI course (the guides don't list them)"]
 TOPICS = "Some topics sections of BIOL 49500 and 59500 also count but aren't tracked."
 INTERMEDIATE = ["BIOL 32800", "BIOL 36700", "BIOL 38700", "BIOL 41500", "BIOL 41600", "BIOL 42000", "BIOL 43600", "BIOL 43800"]
 BASE_LAB = group("Base lab course", "BIOL 32800", "BIOL 41919", "BIOL 43900", "BIOL 44212", "BIOL 54200",
@@ -176,7 +181,8 @@ PATHWAY = "Learner pathway or specialty course"
 
 
 def program(interests, groups, untracked=()):
-    return {"interests": interests, "groups": groups, "untracked": [*untracked, *CORE]}
+    return {"interests": interests, "groups": groups, "untracked": [*untracked, *CORE],
+            "needs_c": CS_NOTE in untracked or DS_NOTE in untracked}
 
 
 PROGRAMS = {
@@ -455,17 +461,10 @@ PROGRAMS = {
 
 # --- Checking a student's courses --------------------------------------------
 
-def codes(option):
-    return re.split(r"[+/]", option)
-
-
-def fits(code, option):
-    """Is a course (part of) an option?"""
-    span = re.match(r"^(\w+) (\d{5})-(\d{5})$", option)
-    if span:
-        subject, number = code.split()
-        return subject == span[1] and span[2] <= number <= span[3]
-    return code in codes(option)
+def option_query(part):
+    """A code as it is, or a MongoDB query for a range."""
+    span = re.match(r"^(\w+) (\d{5})-(\d{5})$", part)
+    return {"subject": span[1], "number": {"$gte": span[2], "$lte": span[3]}} if span else part
 
 
 def assign(groups, courses):
@@ -503,10 +502,18 @@ def assign(groups, courses):
     return result
 
 
-def audit(major, completed, planned):
-    """Check courses against a major. None if we have no requirements for it."""
+def audit(major, completed, planned, low=()):
+    """Check courses against a major. None if we have no requirements for it.
+
+    `low` are completed courses with a grade below C. They count for the core,
+    but not in majors that need a C or better.
+    """
     if major not in PROGRAMS:
         return None
+    core = audit_core(PROGRAMS[major]["groups"], completed, planned)
+    passed = completed
+    low = set(low) if PROGRAMS[major]["needs_c"] else set()
+    completed = [c for c in completed if c not in low]
     groups = list(enumerate(PROGRAMS[major]["groups"]))
     courses = list(dict.fromkeys([*completed, *planned]))
     filled = {}
@@ -534,12 +541,17 @@ def audit(major, completed, planned):
         status = "open" if missing else "done" if all(c in completed for c in found) else "planned"
         # Finishing Calculus III usually means credit for I and II, so don't push those.
         if status == "open" and g["name"] in ("Calculus I", "Calculus II"):
-            later = [c for calc in (CALC_2, CALC_3)[g["name"] == "Calculus II":] for c in calc["options"]]
-            if any(c in completed for c in later):
+            names = ("Calculus II", "Calculus III")[g["name"] == "Calculus II":]
+            later = [c for calc in (*PROGRAMS[major]["groups"], CALC_2, CALC_3) if calc["name"] in names for c in calc["options"]]
+            if any(c in passed for c in later):
                 status = "likely"
                 g = g | {"note": "You've finished a later calculus course. If you have credit for this one, add it to your completed courses."}
+        retake = [c for c in passed if c in low and any(fits(c, part) for o in g["options"] for part in codes(o))]
+        if retake and status == "open":
+            g = g | {"note": f"{', '.join(retake)} doesn't count here because your major needs a C or better. {g['note']}".strip()}
         results.append(g | {"courses": found, "missing": missing, "status": status})
     return {"major": major, "catalog": CATALOG, "source": SOURCE, "groups": results,
+            "core": core, "retake": sorted(low), "coreSource": CORE_SOURCE,
             "untracked": PROGRAMS[major]["untracked"]}
 
 

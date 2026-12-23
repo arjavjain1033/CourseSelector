@@ -1,17 +1,20 @@
 """Rank courses for a student. Every score comes with its reasons.
 
-Purdue.io has no prerequisites or ratings, so ranking uses major requirements,
-interests, the subjects and levels already completed, and whether the course
+Purdue.io has no prerequisites or ratings, so ranking uses major and core
+requirements, interests, the subjects and levels already completed, and whether the course
 fits the plan.
 """
 import re
 from collections import Counter
 
 import schedule
+from core import LANGUAGE, core_help
 from requirements import why_needed
 
 # Courses made up only of these are arranged with a professor, not picked from a list.
 ARRANGED = {"Research", "Individual Study", "Experiential"}
+# Core lists are long, so without a limit they would crowd out the major.
+MAX_CORE = 4
 STOPWORDS = {"a", "an", "and", "the", "of", "in", "to", "for", "with", "on"}
 
 
@@ -47,6 +50,13 @@ def score(course, interests, completed, requirements=None):
     if needed:
         points += needed[0]
         reasons.append(needed[1])
+        if course["code"] in requirements["retake"]:
+            reasons.append("Retake for a C or better")
+
+    core = core_help(requirements["core"], course["code"]) if requirements else None
+    if core:
+        points += core[0]
+        reasons.append(core[1])
 
     for interest in interests:
         share = match(interest, course)
@@ -80,25 +90,38 @@ def score(course, interests, completed, requirements=None):
 
 def recommend(candidates, interests, completed, plan, prefs, requirements=None, limit=12):
     """Best-scoring courses that still leave a conflict-free timetable."""
-    skip = set(completed) | {c["code"] for c in plan}
+    # A course below the grade the major needs can be taken again.
+    again = {c for c in (requirements or {}).get("retake", ()) if why_needed(requirements, c)}
+    skip = (set(completed) - again) | {c["code"] for c in plan}
     ranked = []
     for course in candidates:
         types = {s["type"] for cls in course["classes"] for s in cls["sections"]}
         if course["code"] in skip or types <= ARRANGED:
+            continue
+        # Level II of a language needs level I: SPAN 10200 after SPAN 10100.
+        first = f"{course['code'][:-3]}100"
+        if course["code"] in LANGUAGE and course["code"] != first and first not in completed:
             continue
         points, reasons = score(course, interests, completed, requirements)
         if points > 0 and reasons:
             ranked.append((points, reasons, course))
     ranked.sort(key=lambda r: (-r[0], r[2]["code"], r[2]["title"]))
 
-    results = []
+    results, shown = [], []
     for points, reasons, course in ranked:
+        # Courses that only help with the core: a few, each for something different.
+        core = core_help(requirements["core"], course["code"]) if requirements else None
+        extra = core and not why_needed(requirements, course["code"]) and not any(match(i, course) == 1 for i in interests)
+        if extra and (len(shown) == MAX_CORE or core[2] in shown):
+            continue
         try:
             if schedule.build(plan + [course], prefs) is None:
                 continue
         except schedule.TooManySteps:
             continue
         results.append({"course": course, "score": round(points, 1), "reasons": reasons})
+        if extra:
+            shown.append(core[2])
         if len(results) == limit:
             break
     return results

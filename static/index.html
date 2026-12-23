@@ -19,7 +19,7 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
-  header { padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
   h1 { font-size: 20px; margin: 0; }
   h2 { font-size: 16px; margin: 0 0 12px; }
   main { display: grid; grid-template-columns: 260px minmax(320px, 1fr) minmax(420px, 1.2fr); gap: 20px; padding: 20px 24px; align-items: start; }
@@ -44,10 +44,14 @@
   .list li { padding: 12px 0; border-top: 1px solid var(--line); }
   .top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
   .name { font-weight: 600; overflow-wrap: anywhere; }
+  .dual { font-size: 13px; font-weight: 600; }
   .reasons { color: var(--accent); font-size: 13px; }
   .note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
   .alert { background: var(--warn-bg); color: var(--warn); padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; }
   #error { margin: 16px 24px 0; }
+  #account { display: flex; align-items: center; gap: 12px; }
+  #login { max-width: 360px; margin: 48px auto; width: calc(100% - 24px); }
+  #login .primary { width: 100%; margin-bottom: 14px; }
   .scroll { overflow-x: auto; }
   .week { display: grid; min-width: 420px; position: relative; font-size: 12px; margin-top: 12px; }
   .week .head { text-align: center; font-weight: 600; padding-bottom: 4px; }
@@ -56,22 +60,58 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .chips:empty { display: none; }
   .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; background: var(--bg); }
+  .chip .grade[aria-pressed=true] { color: var(--warn); font-weight: 600; }
   .chip button { border: 0; background: none; padding: 0 5px; }
   .combo { position: relative; }
   .options { position: absolute; z-index: 2; inset: 100% 0 auto; margin: 4px 0 0; padding: 4px; list-style: none; max-height: 300px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px #0004; font-size: 13px; }
   .options li { padding: 6px 8px; border-radius: 4px; cursor: pointer; }
   .options li[aria-selected=true] { background: var(--accent); color: var(--on-accent); }
   #requirements { margin-top: 20px; }
+  #university-requirements, #core-requirements { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+  #requirements .link { font-size: 13px; }
   .status { font-size: 13px; white-space: nowrap; color: var(--muted); }
+  .status.fits, .status.chosen { color: var(--accent); }
+  .status.chosen { font-weight: 600; }
+  .more summary { margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--accent); }
+  .more .part { margin-top: 10px; font-size: 13px; }
+  .verify { margin: 6px 0; display: grid; gap: 4px; justify-items: start; overflow-wrap: anywhere; }
+  .verify ul { margin: 0; padding-left: 18px; }
+  .sections { max-height: 420px; overflow-y: auto; margin: 6px 0; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+  .sections .pick { display: flex; align-items: center; gap: 10px; }
+  .sections .pick button { padding: 2px 10px; }
+  .sections .blocked > * { opacity: .5; }
+  .sections p { margin: 6px 0; }
+  .sections ul { list-style: none; margin: 0; padding: 0; }
+  .sections li { padding: 8px 0; }
+  .sections .group { font-weight: 600; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
   .status.planned { color: var(--accent); }
   summary { cursor: pointer; font-weight: 600; margin-top: 12px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<header><h1>Course Selector</h1></header>
+<header>
+  <h1>Course Selector</h1>
+  <div id="account" hidden><span id="user" class="hint"></span><button type="button" id="sign-out">Sign out</button></div>
+</header>
 <div id="error" class="alert" role="alert" hidden></div>
-<main>
+<section id="login" hidden>
+  <h2 id="login-title">Sign in</h2>
+  <form id="login-form">
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" autocomplete="current-password" aria-describedby="password-hint" required>
+      <p class="hint" id="password-hint" style="margin:6px 0 0" hidden>At least 8 characters. Don't use your Purdue password. A forgotten password can't be reset, so save it somewhere.</p>
+    </div>
+    <button class="primary" id="login-button">Sign in</button>
+  </form>
+  <button type="button" class="link" id="login-switch">Create an account</button>
+</section>
+<main hidden>
   <section>
     <h2>About you</h2>
     <form id="profile">
@@ -84,6 +124,7 @@
           <ul class="options" id="completed-options" role="listbox" aria-label="Matching courses" hidden></ul>
         </div>
         <div class="chips" id="completed-chips"></div>
+        <p class="hint" id="grade-hint" style="margin:6px 0 0" hidden>This major needs a C or better. Select a course above to mark it as below C. Leave out courses you failed.</p>
       </div>
       <div class="field">
         <label for="major">Major</label>
@@ -106,8 +147,10 @@
   <section>
     <h2><label for="q" style="font-size:inherit">Find courses</label></h2>
     <input type="search" id="q" placeholder="CS 251, or a word from the title">
+    <p class="hint" style="margin:6px 0 0">This app only uses public information, so some sections may not be listed.</p>
     <h2 id="list-title" style="margin:18px 0 0">Recommended</h2>
     <p id="list-note" class="hint" style="margin:4px 0 0"></p>
+    <button type="button" class="link" id="list-close" hidden>Back to recommendations</button>
     <ul class="list" id="results"></ul>
   </section>
 
@@ -128,6 +171,8 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 let plan = { courses: [] };
 let majors = {};
 let completed = [];
+let lowGrades = [];
+let gradedMajors = [];
 let interests = [];
 
 // Text always goes in through textContent, so course data can't inject HTML.
@@ -143,12 +188,47 @@ async function api(path, options = {}) {
   try {
     response = await fetch(path, options);
   } catch {
-    throw new Error("Can't reach the server. Is app.py still running?");
+    throw new Error("Can't reach the server. Check your connection, then try again.");
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Something went wrong. Check the terminal running app.py.");
+  if (response.status === 401) showLogin();
+  if (!response.ok) throw new Error(data.error || "Something went wrong. Try again.");
   return data;
 }
+
+function showLogin() {
+  $("login").hidden = false;
+  $("account").hidden = true;
+  document.querySelector("main").hidden = true;
+}
+
+let creating = false;
+$("login-switch").onclick = () => {
+  creating = !creating;
+  $("login-title").textContent = $("login-button").textContent = creating ? "Create an account" : "Sign in";
+  $("login-switch").textContent = creating ? "I already have an account" : "Create an account";
+  $("password-hint").hidden = !creating;
+  $("password").autocomplete = creating ? "new-password" : "current-password";
+  $("error").hidden = true;
+  $("username").focus();
+};
+
+// Reloading after signing in or out leaves nothing from the last student on the page.
+$("login-form").onsubmit = event => {
+  event.preventDefault();
+  $("login-button").disabled = true;
+  run(async () => {
+    try {
+      await api(creating ? "/api/signup" : "/api/signin", { method: "POST", body: JSON.stringify({
+        username: $("username").value, password: $("password").value,
+      }) });
+      location.reload();
+    } finally {
+      $("login-button").disabled = false;
+    }
+  });
+};
+$("sign-out").onclick = () => run(async () => { await api("/api/signout", { method: "POST" }); location.reload(); });
 
 // Runs an action, showing its error at the top of the page if it fails.
 async function run(action) {
@@ -175,27 +255,146 @@ function when(meeting) {
   return `${days} ${clock(meeting.start)}–${clock(meeting.end)}${once}`;
 }
 
-function historyButton(course) {
-  const box = el("div", { className: "note" });
-  const button = el("button", { className: "link note", type: "button", textContent: "Past lecturers" });
+// Open folds stay open, with their content and scroll position, when a list is redrawn.
+const folds = new Map();
+
+// Everything beyond the basics, in one fold per course. Loads when first opened.
+function more(course, list = "results") {
+  const key = `${list} ${course.id}`;
+  const was = folds.get(key);
+  const part = (title, load) => {
+    const body = el("div", { className: "note", textContent: "Loading…" });
+    if (was?.[title]) body.replaceChildren(...was[title]); // shown until the new answer arrives
+    const fill = async () => {
+      try { put(body, title, await load()); }
+      catch (e) { body.textContent = e.message; } // one part failing shouldn't hide the other
+    };
+    return [fill, el("div", { className: "part" }, el("strong", { textContent: title }), body)];
+  };
+  function put(body, title, nodes) {
+    body.replaceChildren(...nodes);
+    const fold = folds.get(key);
+    if (!fold) return;
+    fold[title] = nodes;
+    const box = body.querySelector(".sections");
+    if (!box) return;
+    box.scrollTop = fold.scroll || 0;
+    box.onscroll = () => { fold.scroll = box.scrollTop; };
+  }
+  const show = data => [verifyPanel(course, data.checked, data => put(sectionsBody, "Sections", show(data))),
+    el("div", { className: "sections" }, ...sectionList(course, data.classes))];
+  const [fillSections, sections] = part("Sections", async () => show(await api(`/api/sections/${encodeURIComponent(course.id)}`)));
+  const sectionsBody = sections.lastChild;
+  const [fillLecturers, lecturers] = part("Past lecturers", async () => {
+    const terms = await api(`/api/instructors/${encodeURIComponent(course.subject)}/${course.number}`);
+    return terms.length ? terms.slice(0, 6).map(t => el("div", { textContent: `${t.term}: ${t.instructors.join(", ")}` })) : ["No lecturers on record."];
+  });
+  const summary = el("summary", { textContent: "Details" });
+  summary.setAttribute("aria-label", `Details for ${course.code}`);
+  const box = el("details", { className: "more" }, summary,
+    course.reasons ? el("div", { className: "part" }, el("strong", { textContent: "Why it's recommended" }),
+      el("div", { className: "reasons", textContent: course.reasons.join(" · ") })) : null,
+    sections, lecturers);
+  let loaded = false;
+  box.ontoggle = () => {
+    if (!box.isConnected) return; // redrawn before it finished opening
+    if (!box.open) folds.delete(key);
+    else if (!folds.has(key)) folds.set(key, {});
+    if (!box.open || loaded) return;
+    loaded = true;
+    fillSections();
+    if (!was?.["Past lecturers"]) fillLecturers();
+  };
+  if (was) box.open = true;
+  return box;
+}
+
+// Purdue is only contacted when this button is pressed.
+function verifyPanel(course, checked, show) {
+  const button = el("button", { type: "button", textContent: checked ? "Check with Purdue again" : "Check with Purdue" });
+  button.setAttribute("aria-label", `${button.textContent}: ${course.code}`);
   button.onclick = () => run(async () => {
     button.disabled = true;
+    button.textContent = "Checking with Purdue…";
     try {
-      const terms = await api(`/api/instructors/${encodeURIComponent(course.subject)}/${course.number}`);
-      box.replaceChildren(...(terms.length
-        ? terms.slice(0, 6).map(t => el("div", { textContent: `${t.term}: ${t.instructors.join(", ")}` }))
-        : ["No lecturers on record."]));
-      button.hidden = true;
-    } finally { button.disabled = false; }
+      const data = await api(`/api/verify/${encodeURIComponent(course.id)}`, { method: "POST" });
+      show(data);
+      plan = data.plan;
+      renderPlan();
+    } finally {
+      button.disabled = false;
+      button.textContent = checked ? "Check with Purdue again" : "Check with Purdue";
+    }
   });
-  return el("div", {}, button, box);
+  if (!checked) return el("div", { className: "verify" }, button,
+    el("div", { textContent: "Gets current times, rooms, open seats and prerequisites." }));
+  const met = checked.met === true ? "Met by your completed courses." : checked.met === false ? "Not met by your completed courses." : "Can't tell from your completed courses.";
+  return el("div", { className: "verify" }, button,
+    el("div", { textContent: `Checked with Purdue ${new Date(checked.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. `
+      + (checked.changes.length ? "Differences found:" : "Times and rooms matched.") }),
+    checked.changes.length ? el("ul", {}, ...checked.changes.map(c => el("li", { textContent: c }))) : null,
+    el("div", {}, el("strong", { textContent: "Prerequisites: " }), checked.prerequisites ? `${checked.prerequisites}. ${met}` : "none listed."),
+    ...checked.restrictions.map(r => el("div", {}, el("strong", { textContent: "Restriction: " }), r)));
+}
+
+function seatText(s) {
+  if (!s) return "";
+  const open = s.seats > 0 ? `${s.seats} of ${s.capacity} seats open` : `Full (${s.capacity} seats)`;
+  return s.waitlist ? `${open}, ${s.waitlist} on the waitlist` : open;
+}
+
+const shortDate = iso => new Date(`${iso}T00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+async function choose(course, section) {
+  const path = `/api/choice/${encodeURIComponent(course.id)}/${section.crn}`;
+  plan = await api(path, { method: section.locked ? "DELETE" : "PUT" });
+  // Keep the sections in view: a recommended course leaves that list once it's in the plan.
+  if (folds.has(`results ${course.id}`) && !folds.has(`plan ${course.id}`)) folds.set(`plan ${course.id}`, {});
+  renderPlan();
+  await refreshList();
+}
+
+function sectionList(course, classes) {
+  const labels = { chosen: "In your plan", fits: "Fits", blocked: "Doesn't fit", unknown: "Not checked" };
+  const meetings = classes.flat().flatMap(s => s.meetings).filter(m => m.from && m.to);
+  const first = meetings.map(m => m.from).sort()[0], last = meetings.map(m => m.to).sort().at(-1);
+  // Dates only matter when a section doesn't run the whole term.
+  const dates = m => m.from && m.from !== m.to && (m.from !== first || m.to !== last) ? `${shortDate(m.from)} to ${shortDate(m.to)}` : "";
+  const button = s => {
+    const b = el("button", { type: "button", textContent: s.locked ? "Undo choice" : "Choose", disabled: s.status === "blocked" && !s.locked });
+    b.setAttribute("aria-label", `${b.textContent}: ${course.code} ${s.type} ${s.crn}`);
+    b.onclick = () => run(async () => {
+      b.disabled = true;
+      try { await choose(course, s); } finally { b.disabled = false; }
+    });
+    return b;
+  };
+  const row = s => el("li", { className: s.status === "blocked" ? "blocked" : "" },
+    el("div", { className: "top" },
+      el("div", {}, el("strong", { textContent: s.type }), ` CRN ${s.crn}`),
+      el("div", { className: "pick" },
+        el("span", { className: `status ${s.status}`, textContent: s.locked ? "Your choice" : labels[s.status] }), button(s))),
+    ...(s.meetings.length ? s.meetings : [null]).map(m => el("div", { className: "note", textContent: m
+      ? [when(m), dates(m), m.room, m.instructors.join(", ")].filter(Boolean).join(" · ") : "time not set" })),
+    s.seats ? el("div", { className: "note", textContent: seatText(s.seats) }) : null,
+    s.reason ? el("div", { className: "note", textContent: s.reason }) : null);
+  const linked = classes.some(c => new Set(c.map(s => s.type)).size > 1);
+  return [
+    linked ? el("p", { className: "note", textContent: classes.length > 1
+      ? "Take one section of each type, all from the same group." : "Take one section of each type." }) : null,
+    ...classes.map((c, i) => el("div", {},
+      linked && classes.length > 1 ? el("div", { className: "group", textContent: `Group ${i + 1}` }) : null,
+      el("ul", {}, ...[...c].sort((a, b) => a.type.localeCompare(b.type)).map(row)))),
+  ].filter(Boolean);
 }
 
 function details(course) {
   return [
     el("div", { className: "name", textContent: `${course.code} ${course.title}` }),
     el("div", { className: "note", textContent: [credits(course.credits), course.types.join(", "), course.instructors.slice(0, 4).join(", ")].filter(Boolean).join(" · ") }),
-  ];
+    course.dual ? el("div", { className: "dual", textContent: "Dual campus: "
+      + (course.places.length ? `room listed in ${course.places.join(" and ")}. Check where yours meets.` : "online or no room listed yet") }) : null,
+  ].filter(Boolean);
 }
 
 function renderResults(courses) {
@@ -207,9 +406,8 @@ function renderResults(courses) {
     button.onclick = () => run(() => changePlan("POST", course.id));
     return el("li", {},
       el("div", { className: "top" }, el("div", {}, ...details(course)), button),
-      course.reasons ? el("div", { className: "reasons", textContent: course.reasons.join(" · ") }) : null,
       course.description ? el("div", { className: "note", textContent: course.description }) : null,
-      historyButton(course));
+      more(course));
   }));
 }
 
@@ -226,7 +424,8 @@ function renderPlan() {
     return el("li", {},
       el("div", { className: "top" }, el("div", {}, ...details(course)), remove),
       ...course.sections.map(s => el("div", { className: "note", textContent:
-        `${s.type}, CRN ${s.crn}: ` + (s.meetings.map(m => [when(m), m.room].filter(Boolean).join(", ")).join("; ") || "no meetings") })));
+        `${s.type}, CRN ${s.crn}${s.locked ? " (your choice)" : ""}: ` + (s.meetings.map(m => [when(m), m.room].filter(Boolean).join(", ")).join("; ") || "no meetings") })),
+      more(course, "plan"));
   }) : [el("li", { className: "hint", textContent: "Add courses and a timetable without conflicts appears here." })]));
   renderWeek();
   renderRequirements();
@@ -239,7 +438,7 @@ function renderRequirements() {
   // "A+B" needs both, "A/B" counts once, "PHYS 30000-69999" is any course in that range.
   const optionText = o => o.includes("-") ? `any ${o.replace("-", " to ")}` : o.replaceAll("+", " with ").replaceAll("/", " or ");
   const titled = code => r.titles[code] ? `${code} ${r.titles[code]}` : code;
-  const labels = { open: "Needed", planned: "In your plan", done: "Done", likely: "Check credit" };
+  const labels = { open: "Needed", planned: "In your plan", done: "Done", likely: "Check credit", covered: "Via your major" };
 
   const unmet = g => g.status === "open" || g.status === "likely";
   const row = g => {
@@ -254,31 +453,48 @@ function renderRequirements() {
       more.onclick = () => { list.textContent = left.map(optionText).join(", "); more.remove(); };
       choices.append(list, more);
     } else choices.append(left.map(optionText).join(", "));
+    const browse = g.key && g.status === "open" ? el("button", { type: "button", className: "link", textContent: "See this term's courses" }) : null;
+    if (browse) browse.onclick = () => run(() => browseCore(g.key, g.name));
     return el("li", {},
       el("div", { className: "top" },
         el("div", { className: "name", textContent: name }),
         el("span", { className: `status ${g.status}`, textContent: labels[g.status] })),
       g.courses.length && g.name ? el("div", { className: "note", textContent: `Counted: ${g.courses.map(titled).join(", ")}` }) : null,
-      unmet(g) && !(single && !g.name) ? choices : null,
-      unmet(g) && g.note ? el("div", { className: "note", textContent: g.note }) : null);
+      g.count > 20 && unmet(g) ? el("div", { className: "note", textContent: `Choose ${g.missing} from ${g.count} approved courses.` })
+        : unmet(g) && !(single && !g.name) ? choices : null,
+      browse,
+      (unmet(g) || g.key) && g.note ? el("div", { className: "note", textContent: g.note }) : null);
   };
   const list = groups => el("ul", { className: "list" }, ...groups.map(row));
-  const by = status => r.groups.filter(g => g.status === status);
   const fold = (title, content) => el("details", {}, el("summary", { textContent: title }), content);
-  const [open, planned, done] = [r.groups.filter(unmet), by("planned"), by("done")];
+  const link = (href, textContent) => el("a", { href, target: "_blank", rel: "noopener", textContent, style: "color:var(--accent)" });
+  const part = (id, title, groups, ...hint) => {
+    const by = status => groups.filter(g => g.status === status);
+    const [open, planned, done, covered] = [groups.filter(unmet), by("planned"), by("done"), by("covered")];
+    const box = el("div", { id }, ...[
+      el("h2", { textContent: title }),
+      el("div", { textContent: `${done.length} of ${groups.length} done` + (planned.length ? `, ${planned.length} in your plan` : "")
+        + (covered.length ? `, ${covered.length} covered by your major` : "") }),
+      el("p", { className: "hint", style: "margin:4px 0 0" }, ...hint),
+      planned.length ? list(planned) : null,
+      open.length ? fold(`Still needed (${open.length})`, list(open)) : null,
+      covered.length ? fold(`Covered by your major (${covered.length})`, list(covered)) : null,
+      done.length ? fold(`Done (${done.length})`, list(done)) : null,
+    ].filter(Boolean));
+    if (open.length) box.querySelector("details").open = true;
+    return box;
+  };
 
-  $("requirements").replaceChildren(...[
-    el("h2", { textContent: `${r.major} requirements` }),
-    el("div", { textContent: `${done.length} of ${r.groups.length} done` + (planned.length ? `, ${planned.length} in your plan` : "") }),
-    el("p", { className: "hint", style: "margin:4px 0 0" },
-      `From the ${r.catalog} `, el("a", { href: r.source, target: "_blank", rel: "noopener", textContent: "degree guide", style: "color:var(--accent)" }),
+  $("requirements").replaceChildren(
+    part("major-requirements", `${r.major} requirements`, r.groups,
+      `From the ${r.catalog} `, link(r.source, "degree guide"),
       ". Confirm with MyPurduePlan or your advisor. Add courses you have credit for, such as AP, to your completed courses."),
-    planned.length ? list(planned) : null,
-    open.length ? fold(`Still needed (${open.length})`, list(open)) : null,
-    done.length ? fold(`Done (${done.length})`, list(done)) : null,
-    fold("Not tracked here", el("ul", { className: "note" }, ...r.untracked.map(t => el("li", { textContent: t })))),
-  ].filter(Boolean));
-  if (open.length) $("requirements").querySelector("details").open = true;
+    part("university-requirements", "University core", r.core.filter(g => g.university),
+      "For every Purdue student. A course here can also count for your major or the science core."),
+    part("core-requirements", "Science core", r.core.filter(g => !g.university),
+      "For ", link(r.coreSource, "every science major"),
+      ". Language and culture, general education and great issues each need their own courses."),
+    fold("Not tracked here", el("ul", { className: "note" }, ...r.untracked.map(t => el("li", { textContent: t })))));
 }
 
 function renderWeek() {
@@ -323,16 +539,31 @@ async function changePlan(method, id) {
   await refreshList();
 }
 
+// Lists the courses for one core requirement; the search box then narrows that list.
+let browsing = null;
+async function browseCore(key, name) {
+  browsing = { key, name };
+  $("q").value = "";
+  await refreshList();
+  $("list-title").scrollIntoView({ block: "center" });
+}
+
+$("list-close").onclick = () => { browsing = null; $("q").value = ""; run(refreshList); };
+
 let latestRequest = 0;
 async function refreshList() {
   const request = ++latestRequest;
   const q = $("q").value.trim();
-  const courses = await api(q ? `/api/search?q=${encodeURIComponent(q)}` : "/api/recommendations");
+  // Filling a requirement closes its list.
+  if (browsing && !plan.requirements?.core.some(g => g.key === browsing.key && g.status === "open")) browsing = null;
+  const core = browsing;
+  const courses = await api(q || core ? `/api/search?${new URLSearchParams({ q, core: core?.key || "" })}` : "/api/recommendations");
   if (request !== latestRequest) return; // a newer search has started
-  $("list-title").textContent = q ? "Search results" : "Recommended";
+  $("list-title").textContent = core ? core.name : q ? "Search results" : "Recommended";
+  $("list-close").hidden = !core;
   const hasProfile = completed.length || interests.length || plan.requirements;
-  $("list-note").textContent = q
-    ? (courses.length === 60 ? "Showing the first 60. Add a course number to narrow it." : courses.length ? "" : "Nothing matches on this campus and term.")
+  $("list-note").textContent = q || core
+    ? (courses.length === 60 ? (core ? "Showing the first 60. Search to narrow this list." : "Showing the first 60. Add a course number to narrow it.") : courses.length ? "" : "Nothing matches on this campus and term.")
     : courses.length ? "These fit your current plan. Check prerequisites before you register."
     : plan.problem ? "Fix the problem in your plan to see courses that fit it."
     : hasProfile ? "Nothing fits. Try other interests, or loosen your days and times."
@@ -347,7 +578,7 @@ function renderState(state) {
     select.value = value;
   };
   fill($("term"), state.terms.map(t => [t.code, t.name]), p.term);
-  const names = { PWL: "West Lafayette", PIN: "Indianapolis and West Lafayette" };
+  const names = { PWL: "West Lafayette", PIN: "Indianapolis (dual campus)" };
   const campuses = state.campuses.includes(p.campus) ? state.campuses : [p.campus, ...state.campuses];
   fill($("campus"), campuses.map(c => [c, names[c] || c]), p.campus);
   majors = state.majors;
@@ -358,6 +589,8 @@ function renderState(state) {
     el("optgroup", { label: "Other majors (interests only)" }, ...others.map(option)));
   $("major").value = p.major;
   completed = p.completed;
+  lowGrades = p.lowGrades;
+  gradedMajors = state.gradedMajors;
   interests = p.interests;
   renderCompleted();
   renderInterests();
@@ -383,8 +616,24 @@ function renderChips(box, items, onRemove) {
 function renderCompleted() {
   renderChips($("completed-chips"), completed, code => {
     completed = completed.filter(c => c !== code);
+    lowGrades = lowGrades.filter(c => c !== code);
     renderCompleted();
     $("completed").focus();
+  });
+  // Grades only matter in majors that need a C or better.
+  const graded = gradedMajors.includes($("major").value);
+  $("grade-hint").hidden = !graded || !completed.length;
+  if (graded) [...$("completed-chips").children].forEach((chip, i) => {
+    const code = completed[i], low = lowGrades.includes(code);
+    const mark = el("button", { type: "button", className: "grade", textContent: low ? `${code} below C` : code });
+    mark.setAttribute("aria-pressed", low);
+    mark.setAttribute("aria-label", `${code}, below C`);
+    mark.onclick = () => {
+      lowGrades = low ? lowGrades.filter(c => c !== code) : [...lowGrades, code];
+      renderCompleted();
+      $("completed-chips").children[i].querySelector("button").focus();
+    };
+    chip.firstChild.replaceWith(mark);
   });
 }
 
@@ -401,7 +650,7 @@ function renderInterests() {
     renderInterests();
   });
 }
-$("major").onchange = renderInterests;
+$("major").onchange = () => { renderInterests(); renderCompleted(); };
 $("interests").onchange = () => {
   if ($("interests").value) interests = [...interests, $("interests").value];
   renderInterests();
@@ -491,6 +740,7 @@ $("profile").onsubmit = event => {
       term: $("term").value,
       campus: $("campus").value,
       completed,
+      lowGrades,
       major: $("major").value,
       interests,
       daysOff: [...document.querySelectorAll("#days input:checked")].map(b => +b.value),
@@ -499,6 +749,7 @@ $("profile").onsubmit = event => {
     }) });
     renderState(state);
     $("q").value = "";
+    browsing = null;
     await refreshList();
   });
 };
@@ -506,7 +757,20 @@ $("profile").onsubmit = event => {
 let typing;
 $("q").oninput = () => { clearTimeout(typing); typing = setTimeout(() => run(refreshList), 250); };
 
-run(async () => { renderState(await api("/api/state")); await refreshList(); });
+run(async () => {
+  let state;
+  try {
+    state = await api("/api/state");
+  } catch (e) {
+    if (!$("login").hidden) return; // not signed in yet, which isn't an error
+    throw e;
+  }
+  $("user").textContent = state.user;
+  $("account").hidden = false;
+  document.querySelector("main").hidden = false;
+  renderState(state);
+  await refreshList();
+});
 </script>
 </body>
 </html>

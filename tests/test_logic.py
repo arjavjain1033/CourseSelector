@@ -105,3 +105,119 @@ def test_parsing():
     assert purdue.minutes(None) is None
     assert purdue.duration("PT1H50M") == 110
     assert purdue.duration("PT50M") == 50
+
+
+def fits(course, plan, prefs=PREFS):
+    return {s["crn"]: (status, reason) for cls in schedule.section_fits(course, plan, prefs) for s, status, reason in cls}
+
+
+def test_section_fits_marks_each_section():
+    a = course("CS 10000", [section("1", [0], 600, 650), section("2", [0], 700, 750), section("3", [4], 600, 650)])
+    b = course("MA 10000", [section("4", [0], 620, 670)])
+    assert fits(a, [b], PREFS | {"daysOff": [4]}) == {
+        "1": ("blocked", "Conflicts with MA 10000"), "2": ("fits", ""), "3": ("blocked", "Outside your days or times")}
+    assert fits(a, [a, b])["2"] == ("chosen", "")
+
+
+def test_a_section_fits_if_another_course_can_move():
+    a = course("CS 10000", [section("1", [0], 600, 650)])
+    b = course("MA 10000", [section("2", [0], 600, 650), section("3", [1], 600, 650)])
+    assert fits(a, [b])["1"] == ("fits", "")
+
+
+def test_section_fits_checks_linked_sections_and_the_whole_plan():
+    lab = course("CS 10000", [section("1", [1], 600, 650), section("2", [0], 600, 650, "Laboratory")])
+    assert fits(lab, [], PREFS | {"daysOff": [0]})["1"] == ("blocked", "No linked section fits with it")
+    one = course("CS 20000", [section("3", [0], 600, 650)])
+    pair = [section("4", [0], 600, 650), section("5", [1], 600, 650)]
+    plan = [course("MA 10000", pair), course("MA 20000", [section("6", [1], 600, 650)])]
+    assert fits(one, plan)["3"] == ("blocked", "Doesn't fit with your whole plan")
+    broken = [course("MA 10000", [section("7", [2], 600, 650)]), course("MA 20000", [section("8", [2], 600, 650)])]
+    assert fits(one, broken)["3"] == ("unknown", "Your other courses already conflict")
+
+
+def test_section_fits_gives_up_once(monkeypatch):
+    monkeypatch.setattr(schedule, "MAX_STEPS", 1)
+    a = course("CS 10000", [section("1", [0], 600, 650), section("2", [1], 600, 650)])
+    assert {status for status, _ in fits(a, [course("MA 10000", [section("3", [3], 600, 650)])]).values()} == {"unknown"}
+
+
+def at(room, crn, days, start, end):
+    s = section(crn, days, start, end)
+    s["meetings"][0]["room"] = room
+    return s
+
+
+def dual(code, *sections):
+    c = course(code, list(sections))
+    c["classes"][0]["campus"] = "PIN"
+    return c
+
+
+def test_dual_campus_is_used_only_without_a_home_section():
+    only_dual = dual("CS 17300", at("ET 202", "1", [0], 930, 980))
+    assert crns(schedule.build([only_dual], PREFS)) == {"CS 17300": ["1"]}
+    assert schedule.is_dual(only_dual, "PWL") and schedule.places(only_dual, "PWL") == {"Indianapolis"}
+    both = course("CS 18000", [at("WALC 1", "2", [0], 600, 650)])
+    both["classes"] += dual("CS 18000", at("ET 1", "3", [1], 600, 650))["classes"]
+    assert crns(schedule.build([both], PREFS)) == {"CS 18000": ["2"]} and not schedule.is_dual(both, "PWL")
+    assert schedule.build([both], PREFS | {"daysOff": [0]}) is None
+    assert crns(schedule.build([both], PREFS | {"campus": "PIN"})) == {"CS 18000": ["3"]}
+
+
+def test_dual_campus_conflicts_only_when_times_overlap():
+    away = dual("CS 17300", at("ET 202", "1", [0], 930, 980))
+    near = lambda start: course("CS 24000", [at("BHEE 129", "2", [0], start, start + 50)])
+    assert schedule.build([away, near(1050)], PREFS)
+    assert fits(near(980), [away])["2"] == ("fits", "")
+    assert fits(near(940), [away])["2"] == ("blocked", "Conflicts with CS 17300")
+
+
+def test_other_campuses_do_not_get_dual_classes():
+    c = dual("CS 17300", at("ET 202", "1", [0], 930, 980))
+    assert schedule.build([c], PREFS | {"campus": "TKO"}) is None
+
+
+def two_groups():
+    return course(
+        "CS 10000",
+        [section("1", [0], 600, 650), section("2", [1], 600, 650, "Laboratory"), section("3", [0], 620, 670, "Laboratory")],
+        [section("4", [2], 600, 650), section("5", [3], 600, 650, "Laboratory")],
+    )
+
+
+def test_a_chosen_section_is_kept():
+    c = two_groups()
+    assert crns(schedule.build([schedule.keep(c, ["5"])], PREFS)) == {"CS 10000": ["4", "5"]}
+    assert schedule.keep(c, []) == c and schedule.keep(c, ["gone"]) == c
+    busy = course("MA 10000", [section("6", [3], 600, 650)])
+    assert schedule.build([schedule.keep(c, ["5"]), busy], PREFS) is None
+
+
+def test_choosing_replaces_the_same_type_and_other_groups():
+    c = two_groups()
+    assert schedule.choose(c, [], "1") == ["1"]
+    assert schedule.choose(c, ["1"], "2") == ["1", "2"]
+    assert schedule.choose(c, ["1", "2"], "3") == ["1", "3"]
+    assert schedule.choose(c, ["1", "2"], "5") == ["5"]
+
+
+def test_choices_block_sections_that_overlap_them():
+    a = course("CS 10000", [section("1", [0], 600, 650)], [section("2", [1], 600, 650)])
+    b = course("MA 10000", [section("3", [0], 600, 650)], [section("4", [1], 600, 650)])
+    assert fits(b, [a])["3"] == ("fits", "")  # CS can still move
+    assert fits(b, [schedule.keep(a, ["1"])]) == {"3": ("blocked", "Conflicts with CS 10000"), "4": ("fits", "")}
+
+
+def test_choices_within_a_course():
+    c = course(
+        "CS 10000",
+        [section("1", [0], 600, 650), section("6", [4], 600, 650), section("2", [1], 600, 650, "Laboratory"),
+         section("3", [0], 620, 670, "Laboratory")],
+        [section("4", [2], 600, 650), section("5", [3], 600, 650, "Laboratory")],
+    )
+    marks = {s["crn"]: (status, why) for cls in schedule.section_fits(c, [schedule.keep(c, ["1"])], PREFS, ["1"]) for s, status, why in cls}
+    assert marks["1"][0] == marks["2"][0] == "chosen"
+    assert marks["3"] == ("blocked", "Conflicts with your other choice for this course")
+    assert marks["4"] == marks["6"] == ("fits", "")  # another lecture simply replaces this one
+    assert marks["5"] == ("fits", "In another group, so this replaces your Lecture 1")
