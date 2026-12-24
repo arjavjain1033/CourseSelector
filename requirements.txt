@@ -2,4 +2,5 @@ flask>=3.0
 pymongo>=4.10
 python-dotenv>=1.0
 requests>=2.32
+pypdf>=6.0
 pytest>=8.0

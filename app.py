@@ -701,8 +701,16 @@ def save_profile():
 
 @app.post("/api/transcript")
 def read_transcript():
-    """Find courses in a pasted transcript, for the student to check. Saves nothing."""
-    text, = typed("text")
+    """Find courses in a pasted or printed transcript, for the student to check. Saves nothing."""
+    if request.mimetype == "application/pdf":
+        if (request.content_length or 0) > 4_000_000:  # the host refuses more than 4.5 MB
+            abort(400, "That file is too big. A transcript PDF is usually under 1 MB.")
+        try:
+            text = transcript.from_pdf(request.get_data())
+        except ValueError as e:
+            abort(400, str(e))
+    else:
+        text, = typed("text")
     if len(text) > 100_000:
         abort(400, "That's too much text. Paste only the course tables.")
     found = transcript.read(text)

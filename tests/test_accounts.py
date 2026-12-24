@@ -718,6 +718,15 @@ def test_transcript_credits_count(student, db):
         assert student.put("/api/profile", json=PROFILE | {"otherCredits": [wrong]}).status_code == 400
 
 
+def test_transcript_pdf(student, browser):
+    from test_transcript import PRINTED
+    send = lambda who, data: who.post("/api/transcript", data=data, content_type="application/pdf")
+    assert [c["code"] for c in send(student, PRINTED).json["courses"]] == ["LATN 10100", "GEOL 10300", "DANC 10100"]
+    assert send(student, b"not a pdf").status_code == 400 and "isn't a PDF" in send(student, b"not a pdf").json["error"]
+    assert "too big" in send(student, b"%PDF-" + b"0" * 4_000_000).json["error"]
+    assert send(browser(), PRINTED).status_code == 401
+
+
 # --- Email and forgotten passwords --------------------------------------------
 
 @pytest.fixture

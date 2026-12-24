@@ -39,7 +39,7 @@ Git ignores `.env`; never commit it, because it contains your password.
 | `autoplot.py` | Auto plot: the best real course for each open requirement and elective |
 | `core.py` | Core requirements shared by all science majors, such as language and culture |
 | `core_lists.py` | Downloads Purdue's approved course lists into `core_lists.json`; run it before a new term |
-| `transcript.py` | Finds courses in rows pasted from Purdue's transcript page |
+| `transcript.py` | Finds courses in Purdue's transcript page, pasted or saved as a PDF |
 | `accounts.py`, `mailer.py` | Emails, passwords, sign-ins and reset emails |
 | `majors.py` | Interests for each major; run it to check them against the courses |
 | `app.py`, `static/index.html` | Web app |
@@ -90,10 +90,10 @@ ago to two years ahead. The goals can be combined:
 | Have summers off | On unless changed. When off, summers join the plan with about 6 credits, or up to 9 in a hurry |
 | Limited funds | Never suggests more than the student's own limit, from 6 to 18 credits a semester |
 
-"Paste from your transcript" adds completed courses in bulk, from class tables and from transfer
-or AP credit. The student checks the list before it's added. Failed, withdrawn and unfinished
+"Add from your transcript" adds completed courses in bulk, from class tables and from transfer
+or AP credit. Students can print the whole page to a PDF and drop it in, or paste copied rows. The student checks the list before it's added. Failed, withdrawn and unfinished
 courses are left out, and the last grade counts for a retake. Credit without a course number,
-such as HIST 1XXXX, only counts toward the 120 credits. The pasted text and grades aren't saved,
+such as HIST 1XXXX, only counts toward the 120 credits. The file, pasted text and grades aren't saved,
 only the courses, their credits, when they were taken and whether a grade was below C.
 
 The app says when the plan finishes. If it doesn't finish by the graduation date, it says what

@@ -1,13 +1,16 @@
-"""Read courses out of text copied from the tables on Purdue's academic transcript page.
+"""Read courses out of Purdue's academic transcript page, copied as text or printed to a PDF.
 
 A class at Purdue is copied as several lines: subject, number and level, then the title,
 then the grade, credits and quality points. Transfer and AP credit is one line, with TR
-as its grade. Nothing here is saved; the student checks the result first.
+as its grade. In a PDF every row is one line. Nothing here is saved; the student checks the result first.
 """
+import io
 import re
 
+MOST_PAGES = 40
 START = re.compile(r"^\s*([A-Z&]{2,5})\s+(\d{5}|\d{3}|\dX{2,4})(?=\s|$)(.*)$")
-TERM = re.compile(r"^\s*(?:term\s*:?\s*)?(fall|spring|summer)\s+(20\d\d)\b", re.I)
+START_ANYWHERE = re.compile(START.pattern, re.M)
+TERM = re.compile(r"^\s*(?:(?:term|period)\s*:?\s*)?(fall|spring|summer)\s+(20\d\d)\b", re.I)
 LEVEL = re.compile(r"^\s*(UG|GR|PR|ND)\b")
 NUMBER = r"\d+\.\d+"
 GRADED = re.compile(rf"(?:^|\s)([ABCD][+-]?|[A-Z]{{1,3}})\s+({NUMBER})\s+{NUMBER}(?=\s|$)")
@@ -15,6 +18,28 @@ UNGRADED = re.compile(rf"\s{NUMBER}(?=\s|$)")
 PASSED = re.compile(r"[ABCD][+-]?|P|S|CR|TR")
 LOW = {"C-", "D+", "D", "D-"}
 SEASONS = {"fall": "10", "spring": "20", "summer": "30"}
+
+
+def from_pdf(data):
+    """The text of a transcript page saved as a PDF. Raises ValueError with what to tell the student."""
+    import pypdf  # only needed here, so the app starts faster without it
+
+    if b"%PDF-" not in data[:1024]:
+        raise ValueError("That isn't a PDF. Print the transcript page and choose Save as PDF.")
+    try:
+        file = pypdf.PdfReader(io.BytesIO(data))
+        locked = file.is_encrypted
+        pages = [] if locked else file.pages[:MOST_PAGES]
+        text = "\n".join(page.extract_text() for page in pages)
+        if not START_ANYWHERE.search(text):  # some browsers save a table cell by cell
+            text = "\n".join(page.extract_text(extraction_mode="layout") for page in pages)
+    except Exception as e:  # a damaged file can fail in many ways
+        raise ValueError("That PDF couldn't be read. Save the transcript page again, then retry.") from e
+    if locked:
+        raise ValueError("That PDF is locked. Save the transcript page yourself with Save as PDF.")
+    if not text.strip():
+        raise ValueError("That PDF is only a picture. Print the transcript page and choose Save as PDF.")
+    return text
 
 
 def term_code(season, year):
