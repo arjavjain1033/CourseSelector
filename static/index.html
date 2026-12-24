@@ -28,6 +28,10 @@
     --pick-bg: #7fc4ff;
     --warn-bg: light-dark(#fde6e2, #47201c);
     --warn: light-dark(#8c1d13, #ffb9af);
+    --done: light-dark(#7d8da1, #8a98ab); /* what's behind you */
+    --must: light-dark(#0f766a, #6fdcc6);
+    --on-must: light-dark(#ffffff, #0c2b26);
+    --grid: light-dark(#e0e5eb, #2c3540); /* the lines of a timetable */
     --radius: 10px;
   }
   :root[data-theme=dark] { color-scheme: dark; }
@@ -61,7 +65,7 @@
   .days label { margin: 0; padding: 8px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--field); text-align: center; cursor: pointer; }
   .days label:hover { border-color: var(--muted); }
   .days input { position: absolute; opacity: 0; pointer-events: none; }
-  .days label:has(:checked) { background: var(--text); border-color: var(--text); color: var(--bg); }
+  .days label:has(:checked) { background: var(--pick); border-color: var(--pick); color: var(--panel); }
   .days label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -113,9 +117,9 @@
   .secret input { padding-right: 68px !important; }
   .secret button { position: absolute; inset: 5px 5px 5px auto; padding: 0 10px; border: 0; background: none; font-size: 13px; color: var(--accent); }
   .secret button:active:enabled { transform: none; }
-  .poster { display: grid; grid-template: 52px repeat(20, 1fr) / repeat(5, 1fr); overflow: hidden; background: var(--ink); color: #edeff2;
-    background-image: linear-gradient(to right, #2c3540 1px, transparent 1px); background-size: 20% 100%; }
-  .poster b { align-self: center; padding-left: 14px; font-size: 13px; font-weight: 600; color: #a0a9b5; }
+  .poster { display: grid; grid-template: 52px repeat(20, 1fr) / repeat(5, 1fr); overflow: hidden; background: light-dark(#ffffff, #141a22); color: var(--text);
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px); background-size: 20% 100%; }
+  .poster b { align-self: center; padding-left: 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
   .poster div { margin: 2px 4px 2px 5px; padding: 12px; border-radius: 8px; overflow: hidden; background: oklch(.8 .135 var(--hue)); color: var(--ink); font-size: 13px; line-height: 1.3; font-stretch: 85%; font-weight: 500; animation: settle .55s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--n) * 45ms); }
   .poster strong { display: block; font-size: clamp(15px, 1.5vw, 21px); font-weight: 800; line-height: 1.1; }
   .poster { position: relative; cursor: pointer; }
@@ -124,13 +128,12 @@
   .poster div:hover { transform: rotate(-2deg) scale(1.05); }
 
   /* The app */
-  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 14px 28px; background: var(--ink); color: #edeff2; border-bottom: 1px solid light-dark(transparent, var(--line)); }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 14px 28px; background: light-dark(#ffffff, #141a22); color: var(--text); border-bottom: 1px solid var(--line); }
   .brand { display: flex; align-items: center; gap: 11px; }
   #account { display: flex; align-items: center; gap: 14px; }
   #account #user { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
-  #account button { background: none; border-color: #48525f; }
-  #account button:hover { border-color: #a0a9b5; }
-  header :focus-visible { outline-color: var(--gold); }
+  #account button { background: none; border-color: light-dark(#c3cbd5, #48525f); }
+  #account button:hover { border-color: var(--muted); }
   main { display: grid; grid-template-columns: 264px minmax(320px, 1fr) minmax(460px, 1.35fr); gap: 32px; padding: 28px; align-items: start; }
   main > *, #right > * { min-width: 0; }
   #right { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -170,24 +173,25 @@
     #account { gap: 8px; }
     #sign-out { padding: 7px 9px; }
     nav { order: 3; width: 100%; margin: 0; padding: 0; }
-    nav a { flex: 1; text-align: center; }
+    header nav a { flex: auto; padding: 7px 6px; text-align: center; }
     #plan, #requirements { padding: 16px; }
     body > #error { margin: 16px 16px 0; }
   }
 
   /* Three pages: the profile, the whole degree, and one semester's scheduler */
   nav { display: flex; gap: 4px; margin-right: auto; padding-left: 12px; }
-  nav a { padding: 7px 14px; border-radius: 8px; color: #c3cad3; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s; }
-  nav a:hover { background: #2a313b; }
+  nav a { padding: 7px 14px; border-radius: 8px; color: light-dark(#465160, #c3cad3); font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s; }
+  nav a:hover { background: light-dark(#e9ecf0, #2a313b); }
   nav a[aria-current] { background: var(--gold); color: var(--ink); }
   [data-page=years] :is(#pick, #right, #side, #jump, #about), [data-page=profile] :is(#pick, #right, #side, #jump, #four-years), [data-page=semester] :is(#four-years, .profile-only) { display: none !important; }
-  main:is([data-page=years], [data-page=profile]) { padding-top: 20px; padding-bottom: 16px; }
+  main:not([data-page=semester]) { padding-top: 20px; padding-bottom: 16px; }
+  [data-page=professors] :is(#pick, #right, #side, #jump, #about, #four-years), main:not([data-page=professors]) #faculty { display: none !important; }
   #summer-hint:empty { display: none; }
   #goals:not(:has(#limit:not([hidden]))) .goals:not(:has(+ #summer-hint:not(:empty))) { margin-bottom: 0; }
   [data-page=profile] #options { margin: 0; }
   [data-page=profile] #options:not([open]) summary { margin-bottom: 0; }
   [data-page=profile] #saved { margin-top: 10px !important; }
-  main:is([data-page=years], [data-page=profile]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  main:not([data-page=semester]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   [data-page=profile] #about { width: 100%; max-width: 1040px; margin: 0 auto; }
   [data-page=profile] #about h3 { margin: 0 0 10px; font-size: 17px; font-stretch: 112%; line-height: 1.2; }
   [data-page=profile] .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -234,11 +238,12 @@
   .face i { position: absolute; top: 25px; left: 18px; width: 11px; height: 17px; border-radius: 5px; background: var(--ink); transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform .12s; }
   .face i + i { left: auto; right: 18px; }
   .mascot b { position: absolute; opacity: 0; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
-  .shades { left: 7px; right: 7px; top: 25px; height: 17px; background: linear-gradient(#141a22, #141a22) 0 0 / 100% 4px no-repeat, linear-gradient(90deg, #141a22 0 44%, transparent 44% 56%, #141a22 56%); border-radius: 3px 3px 9px 9px; transform: translateY(-46px) rotate(-14deg); }
+  .shades { left: -8px; right: -8px; top: 21px; height: 27px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-8 0 88 27'%3E%3Cpath d='M-8 6h16M64 6h16M31 9q5-5 10 0' fill='none' stroke='%23141a22' stroke-width='3.500'/%3E%3Cpath d='M9 3h19q5 0 5 5v3q0 13-13 13h-3Q5 24 5 11V7q0-4 4-4z' fill='%23141a22'/%3E%3Cpath d='M63 3H44q-5 0-5 5v3q0 13 13 13h3q12 0 12-13V7q0-4-4-4z' fill='%23141a22'/%3E%3C/svg%3E") center / 100% 100% no-repeat; transform: translateY(-46px) rotate(-14deg); }
   .band { left: -2px; right: -2px; top: 9px; height: 9px; border-radius: 3px; background: linear-gradient(#ff9d86 0 35%, #fff 35% 65%, #ff9d86 65%); transform: scaleX(0); }
   .coin { right: -5px; bottom: 1px; display: grid; place-items: center; width: 27px; height: 27px; border: 2px solid #4d9c69; border-radius: 50%; background: #86dba4; color: #14391f; font-size: 15px; font-weight: 800; transform: translateY(-34px) rotateY(540deg) scale(.4); }
   .cool .shades, .quick .band, .thrifty .coin { opacity: 1; transform: none; }
-  .cool .shades { transform: translate(var(--look-x, 0), var(--look-y, 0)); }
+  .face i { opacity: 1; } .cool .face i { opacity: 0; } /* behind the lenses */
+  .cool .shades { transform: translate(var(--look-x, 0), var(--look-y, 0)); clip-path: inset(-4px calc(8px + var(--look-x, 0px)) -4px calc(8px - var(--look-x, 0px))); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), clip-path .5s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; } /* the arms end at the edge of his face */
   .quick .face { animation: jog .42s ease-in-out 8; }
   @keyframes jog { 50% { transform: translateY(-6px) rotate(5deg); } }
   /* The spin is one smooth turn, and the hop is an arc of its own: up slowing, down speeding up, then a soft landing */
@@ -276,7 +281,7 @@
   .goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
   .goal { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; margin: 0; padding: 12px 10px 10px; border: 2px solid var(--line); border-radius: 14px; font-size: 14px; line-height: 1.25; text-align: center; cursor: pointer; }
   .goal svg { width: 56px; height: 56px; overflow: visible; filter: grayscale(1); opacity: .55; transition: filter .3s, opacity .3s, transform .35s cubic-bezier(.3, 1.8, .5, 1); }
-  .goal input { position: absolute; top: 9px; right: 9px; width: 18px; height: 18px; margin: 0; accent-color: light-dark(#141a22, #edeff2); }
+  .goal input { position: absolute; top: 9px; right: 9px; width: 18px; height: 18px; margin: 0; accent-color: var(--pick); }
   .goal .hint { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; }
   .goal:has(:checked) { border-color: oklch(.72 .1 var(--hue)); }
   .goal:has(:checked) svg { filter: none; opacity: 1; }
@@ -385,7 +390,9 @@
   .class.suggested { border: 1px dashed light-dark(oklch(.58 .13 var(--hue)), oklch(.72 .12 var(--hue))); background: oklch(.8 .135 var(--hue) / .13); }
   .class.pick { border: 1px solid var(--pick); background: color-mix(in srgb, var(--pick-bg) 14%, transparent); }
   .class.pick b { color: var(--pick); font-weight: 650; }
-  .class .first { float: right; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--gold); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.55; }
+  .class .tags { float: right; display: grid; justify-items: end; gap: 2px; margin-left: 6px; }
+  .first, .must { padding: 0 6px; border-radius: 4px; background: var(--gold); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.45; }
+  .must { background: var(--must); color: var(--on-must); }
   .switch-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
   .switch-row input { appearance: none; flex: none; width: 44px; height: 25px; margin: 0; border-radius: 13px; background: light-dark(#97a1ad, #56606d); cursor: pointer; transition: background .2s; }
   .switch-row input::before { content: ""; display: block; width: 19px; height: 19px; margin: 3px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
@@ -433,6 +440,9 @@
   #links { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   #links path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; animation: draw .4s cubic-bezier(.4, 0, .2, 1) backwards; animation-delay: calc(var(--n) * 50ms); }
   #links circle { fill: var(--accent); transform-box: fill-box; transform-origin: center; animation: dot .3s cubic-bezier(.3, 1.8, .5, 1) backwards; animation-delay: calc(.3s + var(--n) * 50ms); }
+  /* Where a line would leave the window, this names what it leads to */
+  .beyond { position: absolute; z-index: 4; box-sizing: border-box; padding: 2px 8px; border-radius: 6px; background: var(--accent); color: light-dark(#fff, #141a22); font-size: 12px; font-weight: 650; line-height: 20px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; animation: rise .3s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(.25s + var(--n) * 50ms); }
+  .beyond.needs { background: var(--pick); }
   #links .needs { stroke: var(--pick); }
   #links circle.needs { fill: var(--pick); stroke: none; }
   @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -454,11 +464,11 @@
   #track .leg:first-child i { border-radius: 6px 0 0 6px; }
   #track .leg:has(+ .cap) i { border-radius: 0 6px 6px 0; }
   #track .leg:hover i { scale: 1 1.4; }
-  #track .past i { background: light-dark(#141a22, #edeff2); }
+  #track .past i { background: var(--done); }
   #track .full i { background: var(--pick-bg); }
   #track .next i { background: var(--gold); }
   /* A semester's name shows while it's pointed at */
-  #track .leg span { position: absolute; z-index: 1; left: 50%; top: calc(100% + 7px); translate: -50% 0; padding: 4px 10px; border-radius: 8px; background: var(--ink); color: #edeff2; box-shadow: 0 0 0 1px #edeff233, 0 4px 14px #0004; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: scale(.7); transition: opacity .15s, transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+  #track .leg span { position: absolute; z-index: 1; left: 50%; top: calc(100% + 7px); translate: -50% 0; padding: 4px 10px; border-radius: 8px; background: light-dark(#ffffff, #2a313b); color: var(--text); box-shadow: 0 0 0 1px var(--line), 0 4px 14px #0003; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: scale(.7); transition: opacity .15s, transform .25s cubic-bezier(.3, 1.8, .5, 1); }
   #track .leg:hover span { opacity: 1; transform: none; }
   #track .cap { position: absolute; right: 0; bottom: 8px; width: 36px; padding: 0; border: 0; background: none; color: var(--muted); }
   #track .cap svg { display: block; width: 100%; }
@@ -501,20 +511,20 @@
   .pick > .tab { background: var(--pick-bg); }
   .top { display: flex; justify-content: space-between; gap: 14px; align-items: start; }
   /* Blocky looks for courses while the list loads */
-  #finding { display: grid; justify-items: center; gap: 12px; padding: 34px 0 60px; animation: found .25s .1s backwards; }
-  #finding[hidden] { display: none; }
+  .finding { display: grid; justify-items: center; gap: 12px; padding: 34px 0 60px; animation: found .25s .1s backwards; }
+  .finding[hidden] { display: none; }
   @keyframes found { from { opacity: 0; } }
-  #finding .mascot { cursor: default; animation: lookout 2s ease-in-out infinite; }
+  .finding .mascot { cursor: default; animation: lookout 2s ease-in-out infinite; }
   @keyframes lookout { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
-  #finding .face { animation: none; }
-  #finding .face i { animation: scan 2s ease-in-out infinite; }
+  .finding .face { animation: none; }
+  .finding .face i { animation: scan 2s ease-in-out infinite; }
   @keyframes scan { 0%, 100% { translate: -8px 2px; } 50% { translate: 8px 2px; } }
-  #finding svg { position: absolute; left: 22px; top: 42px; width: 46px; overflow: visible; animation: search 2s ease-in-out infinite; }
+  .finding svg { position: absolute; left: 22px; top: 42px; width: 46px; overflow: visible; animation: search 2s ease-in-out infinite; }
   @keyframes search { 0%, 100% { translate: -26px 4px; rotate: -10deg; } 25%, 75% { translate: 0 12px; } 50% { translate: 26px 4px; rotate: 10deg; } }
-  #finding .blocks { display: flex; gap: 7px; margin-top: 10px; }
-  #finding .blocks i { width: 34px; height: 16px; border-radius: 5px; background: oklch(.8 .135 var(--hue)); animation: peek 1s ease-in-out infinite alternate; animation-delay: calc(var(--n) * .25s - 1s); }
+  .finding .blocks { display: flex; gap: 7px; margin-top: 10px; }
+  .finding .blocks i { width: 34px; height: 16px; border-radius: 5px; background: oklch(.8 .135 var(--hue)); animation: peek 1s ease-in-out infinite alternate; animation-delay: calc(var(--n) * .25s - 1s); }
   @keyframes peek { from { opacity: .35; transform: none; } to { opacity: 1; transform: translateY(-7px); } }
-  #finding p { margin: 0; font-weight: 600; color: var(--muted); }
+  .finding p { margin: 0; font-weight: 600; color: var(--muted); }
   #results-more { width: 100%; margin-top: 8px; }
   #options { margin: 0 0 18px; }
   #options summary { margin: 0 0 14px; }
@@ -525,7 +535,7 @@
   .note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   #credits { margin-left: 6px; font-size: 14px; font-weight: 500; font-stretch: 100%; }
 
-  .scroll { position: relative; overflow-x: auto; margin: 0 -8px; border-radius: 12px; background: #141a22; color: #edeff2; }
+  .scroll { position: relative; overflow-x: auto; margin: 0 -8px; border: 1px solid light-dark(var(--line), transparent); border-radius: 12px; background: light-dark(#ffffff, #141a22); color: var(--text); }
   .scroll:has(> [hidden]) { display: none; }
   .week { position: relative; display: grid; padding: 12px 10px 10px 12px; min-width: 410px; font-size: 12px; font-stretch: 85%; }
   @keyframes pop { from { opacity: 0; transform: translateY(-40px) scale(.7) rotate(-6deg); } 60% { opacity: 1; transform: translateY(4px) scale(1.04) rotate(1deg); } }
@@ -569,14 +579,23 @@
   .week:has(.lit) .block:not(.lit) { opacity: .3; }
   @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
   .week .head { text-align: center; font-weight: 700; font-size: 13px; font-stretch: 100%; padding-bottom: 8px; }
-  .week .day { border-left: 1px solid #2c3540; }
-  .week .hour { color: #a0a9b5; border-top: 1px solid #2c3540; padding-top: 2px; font-variant-numeric: tabular-nums; }
+  .week .day { border-left: 1px solid var(--grid); }
+  .week .hour { color: var(--muted); border-top: 1px solid var(--grid); padding-top: 2px; font-variant-numeric: tabular-nums; }
   .block { margin: 1px 2px 1px 3px; padding: 1px 7px; border-radius: 6px; overflow: hidden; line-height: 1.2; }
   .week .block { cursor: pointer; }
   .week .shared { margin-right: 0; padding: 1px 3px; }
   .week .shared > * { font-size: 11px; white-space: normal; }
   .arriving { visibility: hidden; }
-  .week .ghost { border: 2px dashed oklch(.8 .135 var(--hue)); padding: 0 5px; background: oklch(.8 .135 var(--hue) / .18); color: oklch(.9 .07 var(--hue)); }
+  .week .ghost { border: 2px dashed light-dark(oklch(.6 .14 var(--hue)), oklch(.8 .135 var(--hue))); padding: 0 5px; background: oklch(.8 .135 var(--hue) / .18); color: light-dark(oklch(.4 .1 var(--hue)), oklch(.9 .07 var(--hue))); }
+  /* Auto plot's suggestions are outlines only, and fade in and out */
+  .week .idea { border-width: 2px; background: oklch(.8 .135 var(--hue) / .07); }
+  .week .idea:hover, .week .idea.lit { background: oklch(.8 .135 var(--hue) / .3); }
+  .week .sketched { animation: found .45s ease-out backwards; animation-delay: calc(var(--n) * 45ms); }
+  .adds { display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; }
+  .adds .take { padding: 3px 4px; font-size: 12px; font-weight: 550; line-height: 1.25; white-space: normal; width: 90px; color: var(--muted); }
+  .adds .take:hover:enabled { color: var(--text); }
+  #outline-note { margin: 10px 0 0; }
+  #outline-note i { display: inline-block; width: 15px; height: 11px; margin-right: 7px; border: 2px dashed var(--muted); border-radius: 4px; vertical-align: -1px; }
   .flyer { position: fixed; z-index: 9; left: 0; top: 0; padding: 5px 12px; border-radius: 8px; font-weight: 750; font-stretch: 88%; pointer-events: none; }
   .block > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .block strong { font-size: 13px; font-weight: 750; }
@@ -584,7 +603,7 @@
   #requirements > * + :is(#university-requirements, #core-requirements) { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
   .progress { display: flex; gap: 3px; margin: 0 0 8px; }
   .progress i { flex: 1; height: 8px; border-radius: 2px; background: light-dark(#d8dde4, #2e353f); }
-  .progress .done, .progress .covered { background: light-dark(#141a22, #edeff2); }
+  .progress .done, .progress .covered { background: var(--pick); }
   .progress .planned { background: light-dark(#e0ab00, #f4c534); }
   #requirements .link { font-size: 13px; }
   #requirements .list { margin-top: 10px; }
@@ -616,13 +635,150 @@
   .sections p { margin: 6px 0; }
   .sections ul { list-style: none; margin: 0; padding: 0; }
   .sections li { padding: 9px 0; border: 0; }
+  /* A planned class, which opens to change its section */
+  .slot { margin-top: 8px; border-radius: 8px; background: var(--bg); font-size: 13px; }
+  .slot summary { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 10px 8px 12px; border-radius: 8px; font-weight: 400; list-style: none; }
+  .slot summary::-webkit-details-marker { display: none; }
+  .slot summary > span:first-child { flex: 1; min-width: 0; }
+  .slot summary strong { display: block; }
+  .slot .change { flex: none; padding: 3px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-weight: 600; }
+  .slot summary:hover .change { border-color: var(--muted); }
+  .slot[open] summary { border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; }
+  .slot .sections { margin: 0; max-height: 340px; }
+  .slot .mine { color: var(--accent); font-weight: 600; }
+
+  /* Professors: a tile per semester, and the chosen one's courses as cards */
+  #faculty { width: 100%; }
+  .faculty-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 32px; }
+  .faculty-head h2 { margin: 0; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+  .stats div { display: flex; flex-direction: column-reverse; }
+  .stats dt { color: var(--muted); font-size: 13px; }
+  .stats dd { margin: 0; font-size: 25px; font-weight: 800; line-height: 1.1; }
+  #faculty-picks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(122px, 1fr); gap: 8px; margin: 0 -4px; padding: 44px 4px 6px; overflow-x: auto; scrollbar-width: thin; }
+  #faculty-picks:empty { display: none; }
+  .pick-term { position: relative; display: grid; justify-items: start; align-content: start; gap: 7px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); text-align: left; white-space: nowrap; font-weight: 500; transition: translate .3s cubic-bezier(.3, 1.8, .5, 1), box-shadow .2s; }
+  .pick-term:hover { translate: 0 -3px; }
+  .pick-term[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--gold); }
+  .pick-term strong { font-size: 14px; }
+  .pick-term small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .pick-term.bare { background: none; }
+  .pile { display: flex; height: 26px; }
+  .pile i { display: grid; place-items: center; box-sizing: border-box; width: 26px; height: 26px; border: 2px solid var(--panel); border-radius: 8px; background: oklch(.8 .135 var(--hue)); color: var(--ink); font-size: 10px; font-style: normal; font-weight: 800; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); transition-delay: calc(var(--n) * 35ms); }
+  .pile i + i { margin-left: -2px; }
+  .pile .who-knows { border: 2px dashed oklch(.7 .13 var(--hue)); background: var(--panel); color: var(--text); }
+  .pile .extra { background: light-dark(#d8dde4, #3a434f); color: var(--text); }
+  .pick-term:hover .pile i { transform: translateY(-4px) rotate(calc(-9deg + var(--n) * 5deg)); }
+  .pick-term .blocky { left: 50%; top: -21px; margin: 0 0 0 -11px; box-shadow: inset 0 -3px 0 #0002; z-index: 1; }
+  #faculty-terms { overflow-x: clip; overflow-clip-margin: 4px; }
+  .faculty-term { margin-top: 16px; }
+  @keyframes dealt { from { opacity: 0; transform: translateX(calc(var(--way) * 90px)) rotate(calc(var(--way) * 4deg)) scale(.92); } }
+  .dealt { animation: dealt .45s cubic-bezier(.2, 1.1, .4, 1) backwards; animation-delay: calc(var(--n) * 50ms); }
+  @property --full { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+  @keyframes sweep { from { --full: 0%; } }
+  .lively .stars { animation: sweep .8s cubic-bezier(.3, 0, .2, 1) backwards; }
+  @keyframes plop { from { transform: scale(.3) rotate(-50deg); } }
+  .lively .initials { animation: plop .5s cubic-bezier(.3, 1.8, .5, 1) backwards; animation-delay: calc(var(--n, 0) * 50ms + .12s); }
+  .faculty-term header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 14px; margin: 0 0 10px; padding: 0; border: 0; background: none; color: inherit; }
+  .faculty-term h3 { margin: 0; font-size: 17px; font-stretch: 112%; line-height: 1.2; }
+  .faculty-term header .link { font-size: 13px; }
+  .profs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .prof { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--radius); background: var(--panel); transition: translate .3s cubic-bezier(.3, 1.8, .5, 1); }
+  .prof:hover { translate: 0 -3px; }
+  .prof .who { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 0 12px; align-items: center; }
+  .prof .initials { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: oklch(.8 .135 var(--hue)); color: var(--ink); font-size: 17px; font-weight: 800; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
+  .prof:hover .initials { transform: rotate(-6deg) scale(1.08); }
+  .prof.open .initials { background: none; border: 2px dashed oklch(.7 .13 var(--hue)); color: var(--text); }
+  .prof .who strong, .prof .who .person { font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .prof .note, #swap .note { color: var(--muted); font-size: 13px; }
+  .prof .scores { margin: 0; }
+  .stars { display: block; width: 75px; height: 14px; margin: 3px 0 1px; background: linear-gradient(to right, light-dark(#e0ab00, #f4c534) var(--full), light-dark(#d8dde4, #3a434f) var(--full)); clip-path: polygon(7px 0, 9px 5px, 14px 5px, 10px 9px, 12px 14px, 7px 11px, 2px 14px, 4px 9px, 0 5px, 5px 5px, 7px 0, 22px 0, 24px 5px, 29px 5px, 25px 9px, 27px 14px, 22px 11px, 17px 14px, 19px 9px, 15px 5px, 20px 5px, 22px 0, 37px 0, 39px 5px, 44px 5px, 40px 9px, 42px 14px, 37px 11px, 32px 14px, 34px 9px, 30px 5px, 35px 5px, 37px 0, 52px 0, 54px 5px, 59px 5px, 55px 9px, 57px 14px, 52px 11px, 47px 14px, 49px 9px, 45px 5px, 50px 5px, 52px 0, 67px 0, 69px 5px, 74px 5px, 70px 9px, 72px 14px, 67px 11px, 62px 14px, 64px 9px, 60px 5px, 65px 5px, 67px 0); }
+  .prof.idea { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+  .prof.idea .initials { background: none; border: 2px dashed oklch(.7 .13 var(--hue)); color: var(--text); }
+  .prof .plan-tag { display: block; width: fit-content; margin-bottom: 3px; padding: 0 7px; border-radius: 4px; background: color-mix(in srgb, var(--pick-bg) 30%, transparent); color: light-dark(#084a88, #bfe0ff); font-size: 11px; font-weight: 700; line-height: 1.6; }
+  .prof .acts .wide { flex: 1 0 100%; }
+  .sorter { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+  .sorter select { width: auto; min-height: 32px; padding: 4px 8px; font-weight: 500; }
+  .prof .sorter { margin-top: 10px; }
+  /* A little Blocky hops while one answer is on its way */
+  .hopping { position: relative; display: inline-block; width: 18px; height: 18px; margin: 6px 8px 0 1px; vertical-align: -4px; border-radius: 5px; background: var(--gold); box-shadow: inset 0 -3px 0 #0002; animation: hopping .7s cubic-bezier(.4, 0, .3, 1) infinite; }
+  .hopping::before, .hopping::after { content: ""; position: absolute; top: 6px; left: 4px; width: 3px; height: 5px; border-radius: 2px; background: #141a22; }
+  .hopping::after { left: 11px; }
+  @keyframes hopping { 0%, 100% { transform: scale(1.12, .86); } 45% { transform: translateY(-6px) scale(.95, 1.06); } }
+  .prof .recent button b { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .prof .recent { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .prof .recent button { padding: 4px 10px; font-size: 13px; white-space: normal; text-align: left; }
+  .prof .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+  .prof .acts button { flex: 1; padding: 7px 10px; font-size: 13px; }
+  #faculty-empty { display: grid; justify-items: center; gap: 12px; padding: 48px 16px; text-align: center; }
+  #faculty-notes { margin-top: 24px; }
+  #faculty-notes p { margin: 6px 0; }
+  #swap, #welcome { width: min(560px, calc(100vw - 24px)); max-height: min(720px, calc(100dvh - 24px)); padding: 20px; border: 0; border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line), 0 16px 44px #0006; overflow-y: auto; overscroll-behavior: contain; }
+  #swap[open], #welcome[open] { animation: card .3s cubic-bezier(.3, 1.5, .5, 1); }
+  #swap::backdrop, #welcome::backdrop { background: light-dark(#141a2280, #0f141acc); }
+  #swap h2 { margin: 0 40px 4px 0; }
+  #swap > .close { position: absolute; top: 12px; right: 12px; padding: 2px 10px; border: 0; background: none; font-size: 20px; }
+  /* Choosing a major: a button that opens a searchable list, with a colored block for each college */
+  .buddy { position: relative; flex: none; width: 28px; height: 28px; border-radius: 8px; background: oklch(.8 .135 var(--hue)); box-shadow: inset 0 -3px 0 #0002; transition: transform .3s cubic-bezier(.3, 1.8, .5, 1); }
+  .buddy::before, .buddy::after { content: ""; position: absolute; top: 9px; left: 7px; width: 4px; height: 7px; border-radius: 2px; background: #141a22; }
+  .buddy::after { left: 17px; }
+  .buddy.nobody { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
+  .buddy.nobody::before, .buddy.nobody::after { background: var(--muted); }
+  .major-button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 56px; padding: 8px 12px; background: var(--field); text-align: left; white-space: normal; }
+  .major-button:active:enabled { transform: scale(.985); }
+  .major-button > span { flex: 1; min-width: 0; }
+  .major-button strong { display: block; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+  .major-button small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .major-button::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .25s; }
+  .major-button[aria-expanded=true]::after { transform: translateY(4px) rotate(225deg); }
+  .major-button:hover .buddy { transform: rotate(-8deg) scale(1.1); }
+  .buddy.jump { animation: jump .95s, flip .95s cubic-bezier(.45, .05, .4, 1); }
+  .majors { position: fixed; inset: auto; margin: 0; padding: 12px 0 0; border: 0; border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line), 0 16px 44px #0006; overflow: hidden; }
+  .majors:popover-open { display: flex; flex-direction: column; animation: card .25s cubic-bezier(.3, 1.5, .5, 1); }
+  .majors > input { width: auto !important; margin: 0 12px; min-height: 44px !important; }
+  .majors .colleges { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .majors .colleges button { padding: 4px 11px; border: 2px solid oklch(.7 .13 var(--hue)); border-radius: 16px; background: none; font-size: 13px; }
+  .majors .colleges button:hover { background: oklch(.8 .135 var(--hue) / .3); }
+  .majors .colleges button[aria-pressed=true] { background: oklch(.84 .12 var(--hue)); color: var(--ink); }
+  .majors .all-majors { flex: 1; min-height: 0; padding: 0 8px 8px; overflow-y: auto; overscroll-behavior: contain; }
+  .majors .group { margin: 0; padding: 0; list-style: none; }
+  .majors .group > .title { position: sticky; z-index: 1; top: 0; padding: 10px 8px 6px; background: var(--panel); font-size: 13px; font-weight: 700; }
+  .majors .title small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+  .majors .group > li { border: 0; }
+  .majors [role=option] { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 6px 10px 6px 8px; border-radius: 10px; font-size: 15px; font-weight: 550; line-height: 1.3; cursor: pointer; scroll-margin: 46px 0 8px; }
+  .majors [role=option] > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .majors [role=option] small { color: var(--muted); font-size: 13px; font-weight: 500; }
+  .majors [role=option] .from { display: block; }
+  .majors [role=option] mark { background: none; color: inherit; font-weight: 800; text-decoration: underline 2px oklch(.7 .13 var(--hue)); text-underline-offset: 3px; }
+  .majors [role=option].on { background: oklch(.8 .135 var(--hue) / .22); box-shadow: inset 0 0 0 2px oklch(.7 .13 var(--hue)); }
+  .majors [role=option].on .buddy { animation: hopping .7s cubic-bezier(.4, 0, .3, 1) infinite; }
+  .majors [role=option][aria-selected=true]::after { content: "✓"; font-size: 17px; font-weight: 800; }
+  .majors .none { display: grid; justify-items: center; gap: 10px; padding: 28px 16px; color: var(--muted); text-align: center; }
+  .majors .none .buddy { animation: lookout 1.4s ease-in-out infinite; }
+  .only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .majors .undo { align-self: start; margin: 10px 16px 12px; font-size: 13px; }
+
+  /* Someone new tells Blocky what they study */
+  #welcome { padding: 24px; }
+  #welcome .hello { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0 16px; align-items: center; margin-bottom: 18px; }
+  #welcome .bubble { grid-column: 2; margin: 0; transform-origin: 0 50%; }
+  #welcome .bubble::before { left: auto; right: 100%; bottom: calc(50% - 7px); border: 7px solid transparent; border-left: 0; border-right-color: var(--bg); }
+  #welcome h2 { margin: 0 0 4px; }
+  #welcome .ideas { margin: 8px 0 12px; }
+  #welcome .ideas button[aria-pressed=true] { border-style: solid; background: oklch(.84 .12 var(--hue)); color: var(--ink); }
+  #welcome .finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 22px; }
+  #swap form { display: flex; gap: 8px; }
+  #swap form input { flex: 1; min-width: 0; }
+  #swap .list { margin: 8px 0 14px; }
+  #swap .list li { padding: 11px 0; }
+  #swap .top > div { min-width: 0; overflow-wrap: anywhere; }
   .sections .group { font-weight: 700; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 </style>
 </head>
 <body>
 <header hidden>
   <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2a313b"/><rect x="6" y="6" width="9" height="12" rx="2" fill="#f4c534"/><rect x="17" y="6" width="9" height="7" rx="2" fill="#7fc4ff"/><rect x="17" y="15" width="9" height="11" rx="2" fill="#ff9d86"/><rect x="6" y="20" width="9" height="6" rx="2" fill="#86dba4"/></svg><h1>Plan My Course</h1></div>
-  <nav aria-label="Pages"><a href="#profile">Profile</a><a href="#years">Degree plan</a><a href="#semester">Semester</a></nav>
+  <nav aria-label="Pages"><a href="#profile">Profile</a><a href="#years">Degree plan</a><a href="#semester">Semester</a><a href="#professors">Professors</a></nav>
   <div id="account" hidden><button type="button" class="theme" role="switch" aria-label="Dark mode"><span></span></button><button type="button" id="user" popovertarget="account-card"></button><button type="button" id="sign-out">Sign out</button></div>
 </header>
 <div id="error" class="alert" role="alert" hidden></div>
@@ -697,8 +853,8 @@
             <span class="pal" aria-hidden="true"></span>
             <h3>Your degree</h3>
             <div class="field">
-              <label for="major">Major</label>
-              <select id="major"></select>
+              <label for="major-button" id="major-label">Major</label>
+              <select id="major" hidden></select>
             </div>
             <div class="row">
               <div><label for="start">First semester</label><select id="start"></select></div>
@@ -780,7 +936,7 @@
         <p id="plan-line" class="hint" style="margin:3px 0 0"></p>
       </div>
       <div id="years-outcome" class="outcome" role="status" hidden></div>
-      <ul class="key hint"><li><i class="class done"></i>Done</li><li><i class="class chosen"></i>In your plan</li><li><i class="class suggested"></i>Suggested</li><li id="key-pick"><i class="class pick"></i>Top pick</li><li><i class="class open"></i>You choose</li></ul>
+      <ul class="key hint"><li><i class="class done"></i>Done</li><li><i class="class chosen"></i>In your plan</li><li><i class="class suggested"></i>Suggested</li><li id="key-pick"><i class="class pick"></i>Top pick</li><li><i class="class open"></i>You choose</li><li id="key-must"><span class="must">Required</span>By your major</li><li id="key-first"><span class="first">Prereq</span>Opens later courses</li></ul>
       <div class="years-tools">
         <a class="button" href="https://timetable.mypurdue.purdue.edu/Timetabling/sectioning#0" target="_blank" rel="noopener">Purdue's official Scheduling Assistant <span aria-hidden="true">↗</span></a>
         <label class="switch-row" title="Names a real course for every open place, from your major and interests"><input type="checkbox" role="switch" id="auto">Auto plot degree</label>
@@ -789,6 +945,19 @@
     <div id="track" aria-hidden="true" hidden></div>
     <div id="years"></div>
     <div id="years-notes" class="years-notes"></div>
+  </section>
+
+  <section id="faculty" aria-labelledby="faculty-title">
+    <div class="faculty-head">
+      <div>
+        <h2 id="faculty-title">Your professors</h2>
+        <p id="faculty-line" class="hint" style="margin:3px 0 0"></p>
+      </div>
+      <dl class="stats" id="faculty-stats"></dl>
+    </div>
+    <div id="faculty-picks" role="group" aria-label="Semester"></div>
+    <div id="faculty-terms"></div>
+    <div id="faculty-notes"></div>
   </section>
 
   <aside id="side" aria-label="Your progress">
@@ -807,7 +976,7 @@
     <h2 id="list-title" style="margin:20px 0 0;font-size:17px">Recommended</h2>
     <p id="list-note" class="hint" style="margin:4px 0 0"></p>
     <button type="button" class="link" id="list-close" hidden>Back to recommendations</button>
-    <div id="finding" role="status" hidden>
+    <div id="finding" class="finding" role="status" hidden>
       <div class="mascot" aria-hidden="true"><div class="face"><i></i><i></i></div><svg viewBox="0 0 46 46"><path d="m29 29 12 12" style="stroke:var(--text)" stroke-width="7" stroke-linecap="round"/><circle cx="19" cy="19" r="14" fill="#cfe9ff" fill-opacity=".55" stroke="#141a22" stroke-width="4"/><path d="M11 17c1-4 4-6 7-6.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div>
       <div class="blocks" aria-hidden="true"><i style="--n:0;--hue:25"></i><i style="--n:1;--hue:85"></i><i style="--n:2;--hue:155"></i><i style="--n:3;--hue:245"></i></div>
       <p>Finding your courses</p>
@@ -820,7 +989,9 @@
   <section id="plan">
     <h2><span class="step">2</span>Your plan <span id="credits" class="hint"></span></h2>
     <div id="problem" class="alert" role="status" hidden></div>
+    <p id="around-note" class="outcome" role="status" style="margin:0 0 12px;padding:9px 14px;background:var(--bg)" hidden></p>
     <div class="scroll"><div class="week" id="week"></div></div>
+    <p class="hint" id="outline-note" hidden></p>
     <ul class="list" id="chosen"></ul>
   </section>
   <section id="requirements" hidden></section>
@@ -840,6 +1011,25 @@
 </div>
 <div id="professor" popover role="dialog" aria-labelledby="professor-name" tabindex="-1" autofocus></div>
 
+<dialog id="swap" aria-labelledby="swap-title"></dialog>
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <div class="hello">
+    <div class="mascot" id="welcome-mascot" aria-hidden="true"><div class="face"><i></i><i></i></div></div>
+    <p class="bubble" id="welcome-bubble" role="status"></p>
+  </div>
+  <h2 id="welcome-title">What are you studying?</h2>
+  <p class="hint" style="margin:0 0 16px">Your degree plan and course suggestions are built from this. You can change it in your profile.</p>
+  <form id="welcome-form">
+    <div class="field"><label for="welcome-major-button" id="welcome-major-label">Major</label><select id="welcome-major" hidden></select></div>
+    <div class="field">
+      <label for="welcome-language" id="welcome-interests">Interests</label>
+      <div class="ideas" id="welcome-ideas" role="group" aria-labelledby="welcome-interests"></div>
+      <select id="welcome-language" aria-label="Add a language"></select>
+    </div>
+    <div class="alert" id="welcome-error" role="alert" hidden></div>
+    <div class="finish"><button type="button" class="link" id="welcome-skip">Skip for now</button><button class="primary" id="welcome-save" disabled>Build my plan</button></div>
+  </form>
+</dialog>
 <div id="echo" aria-hidden="true"><p class="bubble" id="echo-bubble"></p><div class="mascot" id="echo-mascot"><div class="face"><i></i><i></i><b class="shades"></b><b class="band"></b></div><b class="coin">$</b></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -1091,6 +1281,7 @@ $("login-form").onsubmit = event => {
         $("login-sent").focus();
         return;
       }
+      try { sessionStorage.removeItem("welcomed"); } catch {}
       const blocks = [...document.querySelectorAll(".poster div")];
       clearInterval(shuffling);
       if (!calm.matches) {
@@ -1161,8 +1352,9 @@ function hueOf({ id, code }) {
   return HUES[i];
 }
 function pickHues() {
-  hues = new Map([...hues].filter(([id]) => plan.courses.some(c => c.id === id)));
-  plan.courses.forEach(c => hues.set(c.id, hueOf(c)));
+  const drawn = [...plan.courses, ...outline.courses];
+  hues = new Map([...hues].filter(([id]) => drawn.some(c => c.id === id)));
+  drawn.forEach(c => hues.set(c.id, hueOf(c)));
 }
 
 // Summer classes run in different sessions, so their dates matter. Another summer's dates would only mislead.
@@ -1253,6 +1445,44 @@ function people(names) {
   });
 }
 
+// Everything we know about a professor or a course's past, asked for once a visit and two at a time.
+const known = new Map(), lines = [];
+let asking = 0;
+function ask(path) {
+  if (!known.has(path)) {
+    const answer = new Promise((done, failed) => lines.push(() => api(path).then(done, failed)));
+    known.set(path, answer);
+    answer.catch(() => known.delete(path)); // worth trying again later
+    next();
+  }
+  return known.get(path);
+}
+function next() {
+  while (asking < 2 && lines.length) {
+    asking++;
+    lines.shift()().finally(() => { asking--; next(); });
+  }
+}
+const hopping = text => [el("i", { className: "hopping", ariaHidden: "true" }), text];
+const about = name => ask(`/api/professor?${new URLSearchParams({ name })}`);
+const pastPath = code => `/api/instructors/${code.split(" ").map(encodeURIComponent).join("/")}`;
+const taughtBefore = code => ask(pastPath(code));
+// Answers the database already had come with the page. Old ones are shown, then quietly asked for again.
+let refreshed = new Set();
+function remember({ history, people, oldPeople, oldHistory }) {
+  const person = name => `/api/professor?${new URLSearchParams({ name })}`;
+  for (const [code, past] of Object.entries(history)) if (!known.has(pastPath(code))) known.set(pastPath(code), Promise.resolve(past));
+  for (const [name, facts] of Object.entries(people)) if (!known.has(person(name))) known.set(person(name), Promise.resolve(facts));
+  const shown = new Set(faculty.semesters.flatMap(s => s.courses.flatMap(c => [c.said, ...c.listed.map(p => p.name)])));
+  const again = [...oldHistory.map(code => [pastPath(code), "?fresh=1"]), ...oldPeople.filter(name => shown.has(name)).map(name => [person(name), "&fresh=1"])];
+  for (const [path, fresh] of again) {
+    if (refreshed.has(path)) continue;
+    refreshed.add(path);
+    // After whatever the cards are still waiting for.
+    setTimeout(() => ask(path + fresh).then(answer => known.set(path, Promise.resolve(answer)), () => {}), 3000);
+  }
+}
+
 let professorShown, professorMoved = () => 0;
 async function showProfessor(name, button) {
   const card = $("professor"), at = button.getBoundingClientRect();
@@ -1272,14 +1502,14 @@ async function showProfessor(name, button) {
   fill(el("p", { className: "note", textContent: "Loading…" }));
   let content;
   try {
-    const { courses, people: sharing, rating, ratingNote } = await api(`/api/professor?${new URLSearchParams({ name })}`);
+    const { courses, people: sharing, rating, ratingNote } = await about(name);
     const score = (value, label) => el("div", { className: "note" }, el("strong", { textContent: value, style: "color:var(--text)" }), label);
     content = [
       rating ? el("div", { className: "scores" }, score(rating.rating.toFixed(1), "out of 5"), score(rating.difficulty.toFixed(1), "difficulty"),
         score(rating.again === null ? "–" : `${Math.round(rating.again)}%`, "would take again")) : null,
       rating ? el("div", { className: "note", textContent: `From ${rating.count} rating${rating.count === 1 ? "" : "s"} on RateMyProfessors, listed as ${rating.listed}${rating.department ? ` (${rating.department})` : ""}` })
         : el("div", { className: "note", textContent: ratingNote }),
-      el("p", { style: "margin:14px 0 0;font-weight:600;font-size:13px", textContent: "Has taught" }),
+      el("p", { style: "margin:14px 0 0;font-weight:600;font-size:13px", textContent: courses.length ? "Has taught" : "Purdue.io doesn't list any classes under this name." }),
       el("ul", { className: "list" }, ...courses.slice(0, 6).map(c => el("li", {},
         el("span", { className: "code", textContent: c.code }), ` ${c.title}`,
         el("div", { className: "note", textContent: c.terms === 1 ? c.latest : `${c.terms} terms, latest ${c.latest}` })))),
@@ -1334,21 +1564,32 @@ const shortDate = iso => new Date(`${iso}T00:00`).toLocaleDateString("en-US", { 
 
 async function choose(course, section) {
   const path = `/api/choice/${encodeURIComponent(course.id)}/${section.crn}`;
+  const at = c => c.sections.map(s => s.crn).sort().join();
+  const before = new Map(plan.courses.map(c => [c.id, at(c)]));
   plan = await inOrder(() => api(path, { method: section.locked ? "DELETE" : "PUT" }));
   // Keep the sections in view: a recommended course leaves that list once it's in the plan.
   if (folds.has(`results ${course.id}`) && !folds.has(`plan ${course.id}`)) folds.set(`plan ${course.id}`, {});
   renderPlan();
+  const moved = plan.courses.filter(c => c.id !== course.id && before.get(c.id) && at(c) && at(c) !== before.get(c.id)).map(c => c.code);
+  const now = $("chosen").querySelector(`[data-key="${course.id}"]`);
+  if (now) {
+    if (moved.length) now.querySelector(".top").after(el("p", { className: "hint", role: "status", style: "margin:6px 0 0",
+      textContent: `To make room, ${moved.join(" and ")} moved to another section.` }));
+    flash(now);
+    now.querySelector(`.slot[data-type="${section.type}"] summary`)?.focus({ preventScroll: true });
+  }
   await refreshList();
 }
 
-function sectionList(course, classes, estimate) {
-  const labels = { chosen: "In your plan", fits: "Fits", blocked: "Doesn't fit", unknown: "Not checked" };
+// All of a course's sections, or with `type` only the ones that can replace that part of the plan.
+function sectionList(course, classes, estimate, type) {
+  const labels = { chosen: "In your plan now", fits: "Fits", blocked: "Doesn't fit", unknown: "Not checked" };
   const meetings = classes.flat().flatMap(s => s.meetings).filter(m => m.from && m.to);
   const first = meetings.map(m => m.from).sort()[0], last = meetings.map(m => m.to).sort().at(-1);
   // Dates only matter when a section doesn't run the whole term.
   const dates = m => m.from && m.from !== m.to && (m.from !== first || m.to !== last) ? `${shortDate(m.from)} to ${shortDate(m.to)}` : "";
   const button = s => {
-    const b = el("button", { type: "button", textContent: s.locked ? "Undo choice" : "Choose", disabled: s.status === "blocked" && !s.locked });
+    const b = el("button", { type: "button", textContent: s.locked ? "Undo choice" : s.status === "chosen" ? "Keep" : "Choose", disabled: s.status === "blocked" && !s.locked });
     b.setAttribute("aria-label", `${b.textContent}: ${course.code} ${s.type} ${s.crn}`);
     b.onclick = () => run(async () => {
       b.disabled = true;
@@ -1360,20 +1601,59 @@ function sectionList(course, classes, estimate) {
     el("div", { className: "top" },
       el("div", {}, el("strong", { textContent: s.type }), estimate ? "" : ` CRN ${s.crn}`),
       el("div", { className: "pick" },
-        el("span", { className: `status ${s.status}`, textContent: s.locked ? "Your choice" : labels[s.status] }), estimate ? "" : button(s))),
+        el("span", { className: `status ${s.status}`, textContent: s.locked ? "Your choice" : labels[s.status] }), button(s))),
     ...(s.meetings.length ? s.meetings : [null]).map(m => m
       ? el("div", { className: "note" }, [when(m), dates(m), m.room].filter(Boolean).join(" · "), ...(m.instructors.length ? [" · ", ...people(m.instructors)] : []))
       : el("div", { className: "note", textContent: "time not set" })),
     s.seats ? el("div", { className: "note", textContent: seatText(s.seats) }) : null,
     s.reason ? el("div", { className: "note", textContent: s.reason }) : null);
+  const held = estimate ? el("p", { className: "note", textContent: `These are ${semester.source}'s sections. Choosing one holds its time in your plan, and you choose again once ${semester.name} is published.` }) : null;
+  if (type) {
+    const start = s => Math.min(...s.meetings.map(m => m.start === null ? 9999 : m.start + 1440 * (m.days[0] ?? 7)));
+    const order = { chosen: 0, fits: 1, unknown: 1, blocked: 2 };
+    const list = sections => el("ul", {}, ...sections.sort((a, b) => order[a.status] - order[b.status] || start(a) - start(b)).map(row));
+    const all = classes.flat(), have = new Set(course.sections.map(s => s.type)).add(type);
+    // Some courses can be taken another way, such as online, which has none of these types.
+    const other = all.filter(s => !have.has(s.type));
+    return [held, list(all.filter(s => s.type === type)),
+      other.length ? el("div", { className: "group", textContent: "Other ways to take it" }) : null, other.length ? list(other) : null].filter(Boolean);
+  }
   const linked = classes.some(c => new Set(c.map(s => s.type)).size > 1);
   return [
+    held,
     linked ? el("p", { className: "note", textContent: classes.length > 1
       ? "Take one section of each type, all from the same group." : "Take one section of each type." }) : null,
     ...classes.map((c, i) => el("div", {},
       linked && classes.length > 1 ? el("div", { className: "group", textContent: `Group ${i + 1}` }) : null,
       el("ul", {}, ...[...c].sort((a, b) => a.type.localeCompare(b.type)).map(row)))),
   ].filter(Boolean);
+}
+
+// One part of a planned course, such as its lecture. Opens to the sections that could replace it.
+function slot(course, s) {
+  const time = s.meetings?.map(m => [when(m), session(m), m.room].filter(Boolean).join(", ")).join("; ") || (s.crn ? "no meetings" : "not placed yet");
+  const change = el("span", { className: "change", textContent: "Change" });
+  const summary = el("summary", {}, el("span", {},
+    el("strong", {}, `${s.type}${s.crn && !semester.estimate ? `, CRN ${s.crn}` : ""} `, s.locked ? el("span", { className: "mine", textContent: "Your choice" }) : ""),
+    time), change);
+  summary.setAttribute("aria-label", `Change ${course.code} ${s.type}, now ${time}${s.locked ? ", your choice" : ""}`);
+  const body = el("div", { className: "sections" }, el("p", { className: "note", textContent: "Loading…" }));
+  const box = el("details", { className: "slot" }, summary, body);
+  box.dataset.type = s.type;
+  let loaded = false;
+  box.ontoggle = async () => {
+    change.textContent = box.open ? "Close" : "Change";
+    if (!box.open || loaded) return;
+    loaded = true;
+    try {
+      const data = await api(`/api/sections/${encodeURIComponent(course.id)}`);
+      body.replaceChildren(...sectionList(course, data.classes, data.estimate, s.type));
+    } catch (e) {
+      loaded = false;
+      body.textContent = e.message;
+    }
+  };
+  return box;
 }
 
 function details(course, hue) {
@@ -1408,9 +1688,11 @@ function renderResults(courses, list = listed) {
         button.textContent = button.disabled ? "Added" : "Add";
       }
     });
+    // Only for courses auto plot has outlined, so markOutlined decides if it shows.
+    const take = el("button", { type: "button", className: "take", hidden: true, onclick: () => run(() => setOutlined([course.id], take.dataset.shown !== "yes")) });
     const flag = added ? "" : course.important ? "important" : course.pick ? "pick" : "";
     const item = el("li", { className: flag }, flag ? el("div", { className: "tab", textContent: flag === "pick" ? `Top pick: ${course.pick.name}` : "Important" }) : null,
-      el("div", { className: "top" }, el("div", {}, ...details(course)), button), more(course));
+      el("div", { className: "top" }, el("div", {}, ...details(course)), el("div", { className: "adds" }, button, take)), more(course));
     item.dataset.key = course.id;
     if (!seen.has(course.id) && !before.has(course.id)) enter(item, "rise", fresh++);
     seen.add(course.id);
@@ -1426,6 +1708,7 @@ function renderResults(courses, list = listed) {
     button.onblur = stopPreview;
     return item;
   })));
+  markOutlined();
   $("results-more").hidden = courses.length <= shown;
   $("results-more").onclick = () => {
     const first = shown;
@@ -1441,7 +1724,7 @@ const previews = new Map();
 function startPreview(course) {
   clearTimeout(previewTimer);
   if (!planVisible) return;
-  if (plan.courses.some(c => c.id === course.id)) return light(course.id);
+  if (plan.courses.some(c => c.id === course.id) || ideas().some(c => c.id === course.id && weekly(c).length)) return light(course.id);
   previewTimer = setTimeout(async () => {
     previewing = course.id;
     const base = plan;
@@ -1483,6 +1766,7 @@ function renderPlan() {
   previewing = null;
   previews.clear();
   showCredits();
+  $("around-note").hidden = true;
   $("problem").hidden = !plan.problem;
   $("problem").textContent = plan.problem || "";
 
@@ -1493,8 +1777,8 @@ function renderPlan() {
     remove.onclick = () => run(() => changePlan("DELETE", course.id));
     const item = el("li", { onpointerenter: e => { if (e.pointerType === "mouse") light(course.id); }, onpointerleave: () => light(null) },
       el("div", { className: "top" }, el("div", {}, ...details(course, hueOf(course))), remove),
-      ...course.sections.map(s => el("div", { className: "note", textContent:
-        `${s.type}${semester.estimate ? "" : `, CRN ${s.crn}`}${s.locked ? " (your choice)" : ""}: ` + (s.meetings.map(m => [when(m), session(m), m.room].filter(Boolean).join(", ")).join("; ") || "no meetings") })),
+      // With a conflict nothing is placed, but changing a section may be what solves it.
+      ...(course.sections.length ? course.sections : course.types.map(type => ({ type }))).map(s => slot(course, s)),
       more(course, "plan"));
     item.dataset.key = course.id;
     item.style.setProperty("--hue", hueOf(course));
@@ -1503,6 +1787,9 @@ function renderPlan() {
     return item;
   }) : [el("li", { className: "hint", textContent: "Your week is empty. Add a course and its times appear here." })])));
   renderWeek();
+  showOutlineNote();
+  markOutlined();
+  drawOutline().catch(() => {});
   renderLoad();
   renderRequirements();
 }
@@ -1629,9 +1916,78 @@ function renderRequirements() {
   ].filter(Boolean));
 }
 
+// Auto plot's suggestions for the open semester, outlined in the week around the student's own classes.
+// They're extra, so the page works without them if they can't be loaded.
+let outline = { term: null, base: null, courses: [], left: [], removed: [] };
+let outlining = null; // the plan being asked about
+const weekly = c => c.sections.flatMap(s => s.meetings).filter(m => m.start !== null && m.from !== m.to);
+// After a change the last outlines stay until new ones come, except where they'd now overlap a class.
+function ideas() {
+  if (outline.term !== semester.term || !$("auto").checked || plan.problem) return [];
+  const mine = plan.courses.flatMap(weekly);
+  return outline.courses.filter(c => !plan.courses.some(p => p.id === c.id)
+    && (outline.base === plan || !weekly(c).some(a => mine.some(b => a.start < b.end && b.start < a.end && a.days.some(d => b.days.includes(d))))));
+}
+async function drawOutline() {
+  if (page !== "semester" || outline.base === plan || outlining === plan) return;
+  const base = outlining = plan;
+  try {
+    const found = await api("/api/outline");
+    if (base !== plan || found.term !== semester.term) return; // it changed meanwhile, and that asks again
+    showOutline(found, base);
+  } finally { if (outlining === base) outlining = null; }
+}
+function showOutline(found, base) {
+  outline = { ...found, base };
+  pickHues();
+  if (!previewing) renderWeek();
+  showOutlineNote();
+  markOutlined();
+}
+// Takes suggestions out of the week, or puts them back. The rest are fitted again.
+async function setOutlined(ids, shown) {
+  const base = plan;
+  for (const button of $("results").querySelectorAll(".take")) button.disabled = true;
+  try {
+    let found;
+    for (const id of ids) found = await inOrder(() => api(`/api/outline/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ shown }) }));
+    stopPreview(); // the pointer is still on the card, and a preview hides the outlines
+    if (base === plan && found.term === semester.term) showOutline(found, base);
+  } finally { for (const button of $("results").querySelectorAll(".take")) button.disabled = false; }
+}
+const takenOut = () => outline.term === semester.term && $("auto").checked && !plan.problem ? outline.removed.filter(r => !plan.courses.some(c => c.id === r.id)) : [];
+// The button beside Add, for suggestions that are in the week or were taken out of it.
+function markOutlined() {
+  const drawn = new Set(ideas().filter(c => weekly(c).length).map(c => c.id)), out = new Set(takenOut().map(c => c.id));
+  for (const item of $("results").children) {
+    const button = item.querySelector(".take"), id = item.dataset.key;
+    if (!button) continue;
+    const shown = drawn.has(id);
+    button.hidden = !shown && !out.has(id);
+    button.dataset.shown = shown ? "yes" : "no";
+    button.textContent = shown ? "Remove from schedule" : "Show in schedule";
+    button.setAttribute("aria-label", `${shown ? "Remove" : "Show"} ${item.querySelector(".code")?.textContent || "this course"}'s outline ${shown ? "from" : "in"} the schedule`);
+  }
+}
+function showOutlineNote() {
+  const drawn = ideas(), left = drawn.length || outline.base === plan ? outline.left.filter(() => outline.term === semester.term && $("auto").checked && !plan.problem) : [];
+  const names = list => list.map(c => c.code).join(", ");
+  const timeless = drawn.filter(c => !weekly(c).length), shown = drawn.filter(c => weekly(c).length);
+  const crowded = left.filter(c => c.offered), missing = semester.source ? left.filter(c => !c.offered) : [];
+  const parts = [shown.length ? `Auto plot suggests ${names(shown)}. Click an outline to add it.` : "",
+    timeless.length ? `${names(timeless)} ${timeless.length === 1 ? "is" : "are"} suggested too, with no set time.` : "",
+    crowded.length ? `${names(crowded)} ${crowded.length === 1 ? "doesn't" : "don't"} fit around these.` : "",
+    missing.length ? `${names(missing)} ${missing.length === 1 ? "has" : "have"} no classes to outline.` : ""].filter(Boolean);
+  const out = takenOut();
+  $("outline-note").hidden = !parts.length && !out.length;
+  $("outline-note").replaceChildren(el("i", { ariaHidden: "true" }), parts.join(" "), ...(out.length ? [` You removed ${names(out)}. `,
+    el("button", { type: "button", className: "link", style: "font-size:13px", textContent: out.length === 1 ? "Put it back" : "Put them back", onclick: () => run(() => setOutlined(out.map(c => c.id), true)) })] : []));
+}
+
 // The plan's week, or a preview of it with one more course.
 function renderWeek(shownPlan = plan, extra = null) {
-  const blocks = shownPlan.courses.flatMap(course => course.sections.flatMap(s => s.meetings
+  const suggested = extra ? [] : ideas(), isIdea = c => suggested.includes(c);
+  const blocks = [...shownPlan.courses, ...suggested].flatMap(course => course.sections.flatMap(s => s.meetings
     // One-off meetings such as evening exams are listed below, not drawn weekly.
     .filter(m => m.start !== null && m.from !== m.to)
     .flatMap(m => m.days.map(day => ({ course, s, m, day })))));
@@ -1676,7 +2032,7 @@ function renderWeek(shownPlan = plan, extra = null) {
     let fresh = 0;
     for (const b of keyed) {
       const { course, s, m, day, key } = b, lanes = sharing(b);
-      const block = el("div", { className: "block", title: [`${course.code} ${s.type}`, when(m), session(m), m.room].filter(Boolean).join(", ") },
+      const block = el("div", { className: "block", title: [`${course.code} ${s.type}`, when(m), session(m), m.room].filter(Boolean).join(", ") + (course.id === extra ? "" : isIdea(course) ? ". Suggested by auto plot. Click to add" : ". Click to change section") },
         el("strong", { textContent: course.code }), el("div", { textContent: lanes.length > 1 && session(m) ? session(m) : s.type }), el("div", { textContent: m.room || "" }));
       if (lanes.length > 1) {
         block.classList.add("shared");
@@ -1687,9 +2043,15 @@ function renderWeek(shownPlan = plan, extra = null) {
       block.style.setProperty("--hue", hueOf(course));
       block.dataset.course = course.id;
       block.dataset.key = key;
-      block.classList.toggle("ghost", course.id === extra);
-      if (course.id !== extra) block.onclick = () => reveal(course.id);
-      if (arriving.has(course.id)) block.classList.add("arriving");
+      block.classList.toggle("ghost", course.id === extra || isIdea(course));
+      block.classList.toggle("idea", isIdea(course));
+      if (isIdea(course)) {
+        block.onclick = () => run(() => changePlan("POST", course.id));
+        block.onpointerenter = event => { if (event.pointerType === "mouse") light(course.id); };
+        block.onpointerleave = () => light(null);
+      } else if (course.id !== extra) block.onclick = () => reveal(course.id, s.type);
+      if (isIdea(course)) { if (!before.has(key)) enter(block, "sketched", fresh++); }
+      else if (arriving.has(course.id)) block.classList.add("arriving");
       else if (!before.has(key) || (before.get(key).node.matches(".ghost") && course.id !== extra)) enter(block, "pop", fresh++);
       cells.push(block);
     }
@@ -1697,7 +2059,7 @@ function renderWeek(shownPlan = plan, extra = null) {
   }, was => {
     // A class that left the week shrinks away. A previewed one stays an outline and only fades.
     const ghost = was.node.matches(".ghost");
-    was.node.className = ghost ? "block ghost" : "block";
+    was.node.className = ghost ? `block ghost ${was.node.matches(".idea") ? "idea" : ""}` : "block";
     was.node.style.cssText += `;grid-area:auto;position:absolute;margin:0;left:${was.x}px;top:${was.y}px;width:${was.width}px;height:${was.height}px;pointer-events:none`;
     delete was.node.dataset.key;
     was.node.dataset.course = "";
@@ -1706,10 +2068,15 @@ function renderWeek(shownPlan = plan, extra = null) {
   });
 }
 
-// Selecting a class in the week shows it in the list below.
-function reveal(id) {
+// Selecting a class in the week opens its sections in the list below.
+function reveal(id, type) {
   const item = $("chosen").querySelector(`[data-key="${id}"]`);
-  item.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+  const box = item.querySelector(`.slot[data-type="${type}"]`);
+  if (box) box.open = true;
+  (box || item).scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
+  flash(item);
+}
+function flash(item) {
   item.classList.remove("flash", "rise");
   item.offsetWidth; // lets the same animation start again
   item.classList.add("flash");
@@ -1723,7 +2090,9 @@ $("jump").onclick = () => $("plan").scrollIntoView({ behavior: calm.matches ? "a
 
 async function changePlan(method, id, from) {
   const before = plan.credits;
-  plan = await inOrder(() => api(`/api/plan/${encodeURIComponent(id)}`, { method }));
+  // An outlined course goes where its outline is.
+  const drawn = method === "POST" && ideas().find(c => c.id === id);
+  plan = await inOrder(() => api(`/api/plan/${encodeURIComponent(id)}`, { method, ...(drawn ? { body: JSON.stringify({ placed: drawn.sections.map(s => s.crn) }) } : {}) }));
   const added = from && !calm.matches && plan.courses.find(c => c.id === id);
   if (added) arriving.add(id);
   renderPlan();
@@ -1756,6 +2125,7 @@ function finding(on) {
   $("results-more").hidden = true;
 }
 async function refreshList() {
+  drawOutline().catch(() => {}); // coming from another page
   const request = ++latestRequest;
   const q = $("q").value.trim();
   // Filling a requirement closes its list.
@@ -1927,7 +2297,7 @@ $("mascot").onanimationend = event => { if (event.animationName === "jump") $("m
 // Blocky and the helpers each watch the pointer from where they are, and the card leans toward it.
 addEventListener("pointermove", event => {
   if (page === "years" || event.pointerType !== "mouse" || calm.matches) return;
-  const looks = [...document.querySelectorAll(".mascot:not(#finding *), .pal")].map(node => {
+  const looks = [...document.querySelectorAll(".mascot:not(.finding *), .pal")].map(node => {
     const box = node.getBoundingClientRect(), dx = event.clientX - box.x - box.width / 2, dy = event.clientY - box.y - box.height / 2;
     return [node, dx, dy, Math.max(Math.hypot(dx, dy), 60)];
   });
@@ -2153,6 +2523,151 @@ function renderInterests() {
     changed();
   });
 }
+// Major pickers. The hidden select holds the value, so setting it from anywhere also updates the button.
+const COLLEGES = [["College of Science", "Science", 250], ["College of Engineering", "Engineering", 120], ["College of Agriculture", "Agriculture", 155],
+  ["College of Liberal Arts", "Liberal Arts", 25], ["College of Pharmacy", "Pharmacy", 310], ["College of Veterinary Medicine", "Veterinary", 200]];
+const collegeOf = label => { const c = COLLEGES.find(c => c[0] === label); return c ? { label, short: c[1], hue: c[2] } : label.startsWith("Other majors") ? { label: "Other majors", short: "Other", hue: 350, core: true } : { label, short: label.replace("College of ", ""), hue: hueFor(label) }; };
+// What people type for majors whose own words don't start that way. Initials like CS and AAE work by themselves.
+const NICKNAMES = { compsci: "computer science", cse: "computer science", stats: "statistics", bme: "biomedical", mse: "materials", ee: "electrical", chemeng: "chemical engineering", cheme: "chemical engineering", polisci: "political science", vet: "veterinary", film: "film", it: "information technology" };
+const firsts = name => name.replace(/\(.*/, "").split(/[^\p{L}]+/u).filter(w => w && !/^(and|of)$/i.test(w)).map(w => w[0]).join("").toLowerCase();
+function majorPicker(select) {
+  const id = select.id, list = () => [...select.querySelectorAll("optgroup")].map(g => ({ ...collegeOf(g.label), names: [...g.children].map(o => o.value) }));
+  const buddy = hue => { const b = el("i", { className: `buddy ${hue === null ? "nobody" : ""}`, ariaHidden: "true" }); b.style.setProperty("--hue", hue ?? 250); return b; };
+  const button = el("button", { type: "button", id: `${id}-button`, className: "major-button" });
+  const search = el("input", { type: "search", placeholder: "Search majors, like CS or history", autocomplete: "off", spellcheck: false });
+  const chips = el("div", { className: "colleges" }), found = el("div", { className: "all-majors", id: `${id}-list` }), status = el("div", { className: "only-heard" });
+  const undo = el("button", { type: "button", className: "link undo", textContent: "Clear my major" });
+  const panel = el("div", { className: "majors", id: `${id}-panel`, popover: "auto", tabIndex: -1 }, search, chips, found, undo, status);
+  const set = (node, names) => { for (const [k, v] of Object.entries(names)) node.setAttribute(k, v); };
+  set(button, { "aria-haspopup": "dialog", "aria-expanded": false, "aria-labelledby": `${id}-label ${id}-button` });
+  set(panel, { role: "dialog", "aria-label": "Choose your major" });
+  set(search, { role: "combobox", "aria-label": "Search majors", "aria-expanded": true, "aria-autocomplete": "list", "aria-controls": found.id });
+  set(chips, { role: "group", "aria-label": "College" });
+  set(found, { role: "listbox", "aria-label": "Majors" });
+  set(status, { role: "status" });
+  select.after(button, panel);
+  let college = "", rows = [], active = -1;
+
+  const paint = () => {
+    const name = select.value, home = list().find(c => c.names.includes(name));
+    button.replaceChildren(buddy(home ? home.hue : null), el("span", {}, el("strong", { textContent: name || "Choose a major" }),
+      el("small", { textContent: home ? home.label : `Search or browse ${list().reduce((n, c) => n + c.names.length, 0)} majors` })));
+  };
+  const own = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+  Object.defineProperty(select, "value", { get() { return own.get.call(this); }, set(v) { own.set.call(this, v); paint(); } });
+
+  const point = (at, scroll = true) => {
+    active = at;
+    rows.forEach((row, i) => row.classList.toggle("on", i === at));
+    if (at < 0) search.removeAttribute("aria-activedescendant"); else search.setAttribute("aria-activedescendant", rows[at].id);
+    if (at >= 0 && scroll) rows[at].scrollIntoView({ block: "nearest" });
+  };
+  const choose = name => {
+    panel.hidePopover();
+    if (name === select.value) return;
+    select.value = name;
+    if (name) replay(button.querySelector(".buddy"), "jump");
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  // The part a search matched stands out, and the part in brackets steps back.
+  const written = (name, words) => {
+    const [, main, rest] = name.match(/^(.*?)( \(.*\))?$/);
+    const mark = text => text.split(/(?<=[^\p{L}])(?=\p{L})/u).flatMap(part => {
+      const w = words.filter(w => part.toLowerCase().startsWith(w)).sort((a, b) => b.length - a.length)[0];
+      return w ? [el("mark", { textContent: part.slice(0, w.length) }), part.slice(w.length)] : [part];
+    });
+    return [...mark(main), ...(rest ? [el("small", {}, ...mark(rest))] : [])];
+  };
+  const draw = () => {
+    const typed = search.value.trim().toLowerCase(), squeezed = typed.replace(/[^\p{L}]/gu, "");
+    const words = (NICKNAMES[squeezed] || typed).split(/[^\p{L}]+/u).filter(Boolean), colleges = list();
+    rows = [];
+    const row = (name, c, showCollege) => {
+      const node = el("li", { id: `${id}-option-${rows.length}` }, buddy(c.hue), el("span", {}, ...written(name, words), showCollege ? el("small", { className: "from", textContent: c.core ? "University core only" : c.label }) : null));
+      const at = rows.length;
+      set(node, { role: "option", "aria-selected": name === select.value });
+      node.dataset.name = name;
+      node.style.setProperty("--hue", c.hue);
+      node.onmousedown = event => event.preventDefault(); // keeps focus in the search box
+      node.onclick = () => choose(name);
+      node.onpointermove = () => { if (active !== at) point(at, false); };
+      rows.push(node);
+      return enter(node, "rise", at);
+    };
+    const pill = (value, text, hue) => {
+      const b = el("button", { type: "button", textContent: text, onclick: () => { college = value; search.value = ""; draw(); found.scrollTop = 0; [...chips.children].find(x => x.dataset.college === value).focus({ preventScroll: true }); } });
+      b.dataset.college = value;
+      b.style.setProperty("--hue", hue);
+      b.setAttribute("aria-pressed", !typed && college === value);
+      return b;
+    };
+    chips.replaceChildren(pill("", "All", 85), ...colleges.map(c => pill(c.label, c.short, c.hue)));
+    if (typed) {
+      const fits = colleges.flatMap(c => c.names.map(name => {
+        const parts = name.toLowerCase().split(/[^\p{L}]+/u), short = firsts(name);
+        const score = short === squeezed ? 0 : !words.length || !words.every(w => parts.some(p => p.startsWith(w))) ? (squeezed.length > 1 && short.startsWith(squeezed) ? 3 : null) : parts[0].startsWith(words[0]) ? 1 : 2;
+        return { name, c, score };
+      })).filter(f => f.score !== null).sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+      const group = el("ul", { className: "group", style: "padding-top:8px" }, ...fits.map(f => row(f.name, f.c, true)));
+      group.setAttribute("role", "presentation");
+      found.replaceChildren(fits.length ? group : el("div", { className: "none" }, buddy(85), el("div", { textContent: `No major matches “${search.value.trim()}”. Try a shorter word, or pick a college above.` })));
+    } else found.replaceChildren(...colleges.filter(c => !college || c.label === college).map((c, i) => {
+      const title = el("li", { id: `${id}-group-${i}`, className: "title", textContent: c.label }, c.core ? el("small", { textContent: "Your plan covers the university core. Add these majors' own courses yourself." }) : null);
+      title.setAttribute("role", "presentation");
+      const group = el("ul", { className: "group" }, title, ...c.names.map(name => row(name, c)));
+      set(group, { role: "group", "aria-label": c.label });
+      return group;
+    }));
+    status.textContent = `${plural(rows.length, "major")}`;
+    undo.hidden = !select.value;
+    point(typed && rows.length ? 0 : -1);
+  };
+  // Over the button, like a menu, so there's room for a long list. On a phone it fills most of the screen.
+  const place = () => {
+    if (innerWidth < 620) { panel.style.cssText = "left:10px;right:10px;top:10px;height:min(620px, calc(100dvh - 20px))"; return; }
+    const at = button.getBoundingClientRect(), width = Math.max(at.width, 420), height = Math.min(520, innerHeight - 16);
+    panel.style.cssText = `left:${Math.max(10, Math.min(at.left, innerWidth - width - 10))}px;top:${Math.max(8, Math.min(at.top, innerHeight - height - 8))}px;width:${width}px;height:${height}px`;
+  };
+  button.onclick = () => {
+    if (panel.matches(":popover-open")) return panel.hidePopover();
+    college = search.value = "";
+    draw();
+    place();
+    panel.showPopover();
+    // A touch keyboard would cover the list, so there it waits until the search box is tapped.
+    (matchMedia("(pointer: coarse)").matches ? panel : search).focus({ preventScroll: true });
+    found.scrollTop = 0;
+    const mine = rows.findIndex(row => row.dataset.name === select.value);
+    if (mine >= 0) { point(mine, false); rows[mine].scrollIntoView({ block: "center" }); }
+  };
+  // Pressing the button would close the panel first, and the click would open it again.
+  button.onpointerdown = event => { if (panel.matches(":popover-open")) event.preventDefault(); };
+  panel.ontoggle = event => button.setAttribute("aria-expanded", event.newState === "open");
+  panel.onbeforetoggle = event => { if (event.newState === "closed" && panel.contains(document.activeElement)) button.focus({ preventScroll: true }); };
+  panel.addEventListener("focusout", event => { if (event.relatedTarget && event.relatedTarget !== button && !panel.contains(event.relatedTarget) && panel.matches(":popover-open")) panel.hidePopover(); });
+  for (const type of ["scroll", "resize"]) addEventListener(type, event => { if (panel.matches(":popover-open") && !panel.contains(event.target)) place(); }, { passive: true, capture: true });
+  search.addEventListener("change", event => event.stopPropagation());
+  // Escape clears the search, then closes the list, and never the dialog around it.
+  panel.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!search.value) return panel.hidePopover();
+    search.value = "";
+    draw();
+  });
+  search.oninput = () => { draw(); found.scrollTop = 0; };
+  search.onkeydown = event => {
+    const to = { ArrowDown: active + 1, ArrowUp: active < 0 ? rows.length - 1 : active - 1 }[event.key];
+    if (to !== undefined && rows.length) { event.preventDefault(); point((to + rows.length) % rows.length); }
+    else if (event.key === "Enter") { event.preventDefault(); if (active >= 0) choose(rows[active].dataset.name); }
+  };
+  undo.onclick = () => choose("");
+}
+majorPicker($("major"));
+majorPicker($("welcome-major"));
+$("welcome-major-button").autofocus = true;
+
 $("major").onchange = () => { renderInterests(); renderCompleted(); renderCard(); flip($("mascot")); talk($("major").value ? `${$("major").value}? Great choice!` : "Still deciding? No rush."); changed(); };
 $("interests").onchange = () => {
   if ($("interests").value) addInterest($("interests").value);
@@ -2164,6 +2679,84 @@ function addInterest(interest) {
   talk(`${interest}? Ooh, tell me more!`);
   changed();
 }
+
+// Asks someone with no major and no interests what they study. Skipping lasts until they sign in again or open a new tab.
+function welcome() {
+  try { if (sessionStorage.getItem("welcomed")) return; } catch {}
+  let picked = [];
+  const major = $("welcome-major"), language = $("welcome-language"), ideas = $("welcome-ideas");
+  const say = text => { $("welcome-bubble").textContent = text; replay($("welcome-bubble"), "speak"); };
+  const draw = () => {
+    const option = i => el("option", { value: i, textContent: i });
+    const listed = [...(majors[major.value] || []), ...picked.filter(i => languages.includes(i))];
+    glide(ideas, "button", before => ideas.replaceChildren(...[...new Set(listed)].map((interest, i) => {
+      const on = picked.includes(interest), idea = el("button", { type: "button", textContent: interest });
+      idea.dataset.key = interest;
+      idea.setAttribute("aria-pressed", on);
+      idea.style.setProperty("--hue", hueFor(interest));
+      idea.onclick = () => {
+        picked = on ? picked.filter(x => x !== interest) : [...picked, interest];
+        if (!on) say(`${interest}? Ooh, tell me more!`);
+        draw();
+        ([...ideas.children].find(b => b.dataset.key === interest) || language).focus({ preventScroll: true });
+      };
+      return before.has(interest) ? idea : enter(idea, "rise", i);
+    })));
+    language.replaceChildren(el("option", { value: "", textContent: major.value ? "Add a language" : "Choose a major for more, or add a language" }), ...languages.filter(l => !listed.includes(l)).map(option));
+    $("welcome-save").disabled = !major.value && !picked.length;
+  };
+  major.replaceChildren(...[...$("major").children].map(n => n.cloneNode(true)));
+  major.value = "";
+  major.onchange = () => {
+    picked = picked.filter(i => languages.includes(i) || majors[major.value]?.includes(i));
+    draw();
+    flip($("welcome-mascot"));
+    say(major.value ? `${major.value}? Great choice! What are you into?` : "Still deciding? No rush.");
+  };
+  language.onchange = () => {
+    if (!language.value) return;
+    const added = language.value;
+    picked = [...picked, added];
+    say(`${added}? Ooh, tell me more!`);
+    draw();
+  };
+  $("welcome-skip").onclick = () => $("welcome").close();
+  $("welcome").onclose = () => { try { sessionStorage.setItem("welcomed", "1"); } catch {} };
+  $("welcome-form").onsubmit = async event => {
+    event.preventDefault();
+    const save = $("welcome-save");
+    save.disabled = true;
+    save.textContent = "Saving…";
+    $("welcome-error").hidden = true;
+    const show = (name, wants) => { $("major").value = name; interests = wants; renderInterests(); renderCompleted(); renderCard(); };
+    show(major.value, picked);
+    edits++;
+    try {
+      await saveProfile(() => {});
+    } catch (e) {
+      show("", []);
+      if (!$("login").hidden) return $("welcome").close(); // signed out meanwhile
+      $("welcome-error").textContent = e.message;
+      $("welcome-error").hidden = false;
+      return;
+    } finally {
+      save.disabled = false;
+      save.textContent = "Build my plan";
+    }
+    $("welcome").close();
+    if (page === "profile") {
+      celebrate($("idcard"), 30);
+      flip($("mascot"));
+      talk(completed.length ? "All set! Let's build your plan." : "All set! Next, add any courses you've finished.");
+    }
+    run(refresh);
+  };
+  draw();
+  $("welcome").showModal();
+  say("Hi, I'm Blocky! I'll help you plan your degree.");
+}
+$("welcome-mascot").onclick = () => flip($("welcome-mascot"));
+$("welcome-mascot").onanimationend = event => { if (event.animationName === "jump") $("welcome-mascot").classList.remove("jump"); };
 
 // The list stays folded or open between visits on this device.
 try { $("completed-list").open = localStorage.getItem("completed-list") !== "folded"; } catch {}
@@ -2274,7 +2867,7 @@ function changed() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => run(saveProfile), 450);
 }
-async function saveProfile() {
+async function saveProfile(then = refresh) {
   clearTimeout(saveTimer);
   saveTimer = null;
   const edit = edits;
@@ -2291,7 +2884,7 @@ async function saveProfile() {
     $("years").classList.remove("plotting");
     throw e;
   }
-  await refresh();
+  await then();
 }
 $("profile").onsubmit = event => {
   event.preventDefault();
@@ -2323,9 +2916,9 @@ addEventListener("pagehide", () => {
 // --- Pages -------------------------------------------------------------------
 
 let semester, page;
-const PAGES = { profile: "Profile", years: "Degree plan", semester: "Semester" };
+const PAGES = { profile: "Profile", years: "Degree plan", semester: "Semester", professors: "Professors" };
 const pageFor = hash => hash.slice(1) in PAGES ? hash.slice(1) : "years";
-const refresh = () => page === "semester" ? refreshList() : loadYears();
+const refresh = () => page === "semester" ? refreshList() : page === "professors" ? loadProfessors() : loadYears();
 
 function setPage(name) {
   page = document.body.dataset.page = document.querySelector("main").dataset.page = name;
@@ -2399,17 +2992,21 @@ addEventListener("hashchange", () => run(async () => {
   const name = pageFor(location.hash), from = page;
   if (name === page) return;
   if (saveTimer) await saveProfile();
-  if (name === "profile") {
+  if (name === "professors") {
+    await slide(1, () => { setPage(name); seeking.hidden = $("faculty-terms").children.length > 0; scrollTo(0, 0); });
+    await loadProfessors(true);
+  } else if (name === "profile") {
     await slide(-1, () => { setPage(name); scrollTo(0, 0); dealProfile(); });
     await loadYears();
   } else if (name === "semester") {
     const change = () => { setPage(name); scrollTo(0, 0); };
-    await (from === "profile" ? slide(1, change) : turn(semesterBox(), change, () => $("plan")));
+    await (from === "profile" ? slide(1, change) : from === "professors" ? slide(-1, change) : turn(semesterBox(), change, () => $("plan")));
     await refreshList();
   } else {
     const data = await api("/api/years");
+    if (pageFor(location.hash) !== name) return; // another tab was opened meanwhile
     const change = () => { setPage(name); renderYears(data, from !== "semester"); scrollTo(0, 0); };
-    await (from === "profile" ? slide(1, change) : turn($("plan"), change, semesterBox));
+    await (from === "profile" ? slide(1, change) : from === "professors" ? slide(-1, change) : turn($("plan"), change, semesterBox));
   }
 }));
 
@@ -2424,7 +3021,7 @@ function renderSemester() {
   }
   $("semester-note").textContent = `Year ${year}` + (!source ? `. No ${name.split(" ")[0].toLowerCase()} classes are loaded yet, so there is nothing to pick from.`
     : estimate && past ? `. This semester is over. These classes are from ${source}.`
-    : estimate ? `. ${name} classes aren't out yet, so these are from ${source}. Pick courses now, and sections once they're published.`
+    : estimate ? `. ${name} classes aren't out yet, so these are from ${source}. Sections you choose hold their time until the real ones are published.`
     : past ? ". This semester is over." : "");
 }
 
@@ -2507,9 +3104,11 @@ function renderTrack(data, arriving) {
 }
 
 // Resting the pointer on a course for a second draws a line to each course it opens up, and to the ones it needs.
-let leadsTo = new Map(), resting;
+let leadsTo = new Map(), resting, traced = null;
 function untrace() {
   clearTimeout(resting);
+  traced = null;
+  $("years").querySelectorAll(".beyond").forEach(n => n.remove());
   $("links")?.remove();
   $("years").classList.remove("tracing");
   $("years").querySelectorAll(".linked").forEach(n => n.classList.remove("linked"));
@@ -2520,6 +3119,7 @@ function trace(node) {
   const pairs = [...(leadsTo.get(code) || []).map(c => [node, find(c), ""]),
     ...[...leadsTo].filter(([, later]) => later.includes(code)).map(([c]) => [find(c), node, "needs"])].filter(([a, b]) => a && b);
   if (!pairs.length) return;
+  traced = node;
   const NS = "http://www.w3.org/2000/svg", at = $("years").getBoundingClientRect();
   const svg = document.createElementNS(NS, "svg");
   svg.id = "links";
@@ -2529,20 +3129,47 @@ function trace(node) {
     shape.style.setProperty("--n", n);
     svg.append(shape);
   };
+  // A course scrolled out of the window gets a label at the edge, so its line doesn't just run off.
+  const stacks = {}, TALL = 24;
+  const ends = (other, n, kind) => {
+    const r = other.getBoundingClientRect(), middle = r.y + r.height / 2;
+    if (other === node || (middle >= 8 && middle <= innerHeight - 8)) return { left: r.left, right: r.right, x: r.x, y: Math.min(Math.max(middle, 4), innerHeight - 4) };
+    const up = middle < 8, key = `${up} ${Math.round(r.x)}`;
+    const place = stacks[key] = (stacks[key] || 0) + 1;
+    const top = up ? 6 + (place - 1) * (TALL + 4) : innerHeight - 6 - place * (TALL + 4) + 4;
+    const label = el("div", { className: `beyond ${kind}`, textContent: `${up ? "↑" : "↓"} ${other.dataset.key}, ${other.closest(".semester")?.querySelector("h4").textContent || "earlier credit"}` });
+    const width = Math.max(r.width, 170), left = Math.max(4, Math.min(r.left, document.documentElement.clientWidth - width - 4));
+    label.style.cssText = `left:${left - at.x}px;top:${top - at.y}px;width:${width}px;height:${TALL}px`;
+    label.style.setProperty("--n", n);
+    $("years").append(label);
+    return { left, right: left + width, x: left, y: top + TALL / 2, away: true };
+  };
   pairs.forEach(([a, b, kind], n) => {
-    const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
-    const side = Math.sign(Math.round((q.x - p.x) / 20)); // 0 in the same column
+    const p = ends(a, n, kind), q = ends(b, n, kind);
+    // 0 when one is above the other, even partly: both ends then use the right side, or the line would loop back past the left edge.
+    const side = q.left >= p.right ? 1 : q.right <= p.left ? -1 : 0;
     const x1 = (side < 0 ? p.left : p.right) - at.x, x2 = (side > 0 ? q.left : q.right) - at.x;
-    const y1 = p.y + p.height / 2 - at.y, y2 = q.y + q.height / 2 - at.y;
+    const y1 = p.y - at.y, y2 = q.y - at.y;
     const bend = side ? Math.max(24, Math.abs(x2 - x1) / 2) : 16;
-    draw("path", { d: `M${x1} ${y1}C${x1 + (side || 1) * bend} ${y1} ${x2 - (side || -1) * bend} ${y2} ${x2} ${y2}`, pathLength: 1, class: kind }, n);
-    draw("circle", { cx: x2, cy: y2, r: 5, class: kind }, n);
+    // However it bends, it stays inside the window.
+    const inside = x => Math.min(Math.max(x, 6 - at.x), document.documentElement.clientWidth - 6 - at.x);
+    const turn = side ? [x1 + side * bend, x2 - side * bend] : [Math.max(x1, x2) + bend, Math.max(x1, x2) + bend];
+    draw("path", { d: `M${x1} ${y1}C${inside(turn[0])} ${y1} ${inside(turn[1])} ${y2} ${x2} ${y2}`, pathLength: 1, class: kind }, n);
+    if (!q.away) draw("circle", { cx: x2, cy: y2, r: 5, class: kind }, n);
     a.classList.add("linked");
     b.classList.add("linked");
   });
   $("years").classList.add("tracing");
   $("years").append(svg);
 }
+
+// The labels belong to one scroll position, so scrolling starts the lines over.
+addEventListener("scroll", () => {
+  const node = traced;
+  if (!node) return;
+  untrace();
+  resting = setTimeout(() => { if (node.matches(":hover")) trace(node); }, 250);
+}, { passive: true });
 
 // A semester leans toward the pointer.
 function lean(node) {
@@ -2569,10 +3196,15 @@ function renderYears(data, arriving = false) {
   leadsTo = new Map([...data.earlier, ...data.semesters.flatMap(s => [...s.done, ...s.chosen, ...s.suggested])].filter(c => c.before?.length).map(c => [c.code, c.before]));
   const subjectHue = code => HUES[[...code.split(" ")[0]].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % HUES.length];
   const names = {}; // several places can share a name
+  const tags = (kind, c) => {
+    const list = [c.before?.length && kind !== "done" ? el("span", { className: "first", textContent: "Prereq" }) : null,
+      c.required ? el("span", { className: "must", textContent: "Required" }) : null].filter(Boolean);
+    return list.length ? el("div", { className: "tags" }, ...list) : null;
+  };
   const item = (kind, c, before, fresh) => {
     const node = c.code
       ? el("li", { className: `class ${c.pick ? "pick" : kind}` },
-          c.before?.length && kind !== "done" ? el("span", { className: "first", textContent: "Prereq" }) : null,
+          tags(kind, c),
           el("strong", { textContent: c.code + (c.or?.length ? ` or ${c.or[0].replace(`${c.code.split(" ")[0]} `, "")}` : "") }),
           el("div", { className: "note" }, ...(c.pick ? [el("b", { textContent: c.pick }), ` ${c.title}`] : [c.title])))
       : el("li", { className: "class open" }, el("strong", { textContent: c.title }),
@@ -2628,6 +3260,9 @@ function renderYears(data, arriving = false) {
   renderOutcome(data);
 
   $("key-pick").hidden = !$("auto").checked;
+  const shown = data.semesters.flatMap(s => [...s.done, ...s.chosen, ...s.suggested]);
+  $("key-must").hidden = !shown.some(c => c.required);
+  $("key-first").hidden = !shown.some(c => c.before?.length);
   const note = text => el("p", { className: "hint", textContent: text });
   $("years-notes").replaceChildren(...[
     data.outside.length ? note(`Courses you added in semesters that aren't in this plan any more: ${data.outside.join(", ")}. They come back if you change your dates or summers back.`) : null,
@@ -2639,6 +3274,516 @@ function renderYears(data, arriving = false) {
     note($("auto").checked ? "Top picks are on the approved lists and offered now, but the app can't see every prerequisite or who a class is reserved for. Check them, and the plan, with your advisor."
       : "Credits are approximate. Check your plan with your advisor."),
   ].filter(Boolean));
+}
+
+// --- Professors ---------------------------------------------------------------
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
+const initials = name => { const w = name.split(" ").filter(x => /^\p{L}/u.test(x)); return ((w[0]?.[0] || "") + (w.length > 1 ? w.at(-1)[0] : "")).toUpperCase(); };
+
+let facultyRequest = 0, faculty = { semesters: [], undated: [] };
+// The first visit has nothing to show yet, so Blocky looks for them. Later ones update the cards in place.
+const seeking = $("finding").cloneNode(true);
+seeking.id = "faculty-finding";
+seeking.querySelector("p").textContent = "Looking for your professors";
+$("faculty-picks").before(seeking);
+async function loadProfessors(arriving = false) {
+  const request = ++facultyRequest;
+  const empty = !$("faculty-terms").children.length;
+  if (empty) {
+    seeking.hidden = false;
+    $("faculty-line").textContent = "Ratings and teaching history, semester by semester";
+  }
+  try {
+    const data = await api("/api/professors");
+    if (request === facultyRequest && page === "professors") {
+      seeking.hidden = true;
+      renderProfessors(data, arriving && empty);
+    }
+  } finally {
+    if (request === facultyRequest) seeking.hidden = true;
+  }
+}
+
+// [2021, 2023, 2024, 2025] -> "2021, 2023–2025"
+function span(years) {
+  const runs = [];
+  for (const y of [...new Set(years)].sort()) {
+    if (runs.at(-1)?.[1] === y - 1) runs.at(-1)[1] = y; else runs.push([y, y]);
+  }
+  return runs.map(([a, b]) => a === b ? `${a}` : `${a}–${b}`).join(", ");
+}
+
+// A course's lecturers from past terms, newest first: [{name, terms, latest, years}].
+async function lecturers(code) {
+  const found = new Map();
+  for (const { term, instructors } of await taughtBefore(code)) for (const name of instructors) {
+    if (!found.has(name)) found.set(name, { name, terms: 0, latest: term, years: [] });
+    found.get(name).terms++;
+    found.get(name).years.push(+term.split(" ").at(-1));
+  }
+  return [...found.values()];
+}
+
+// Ways to order the professors to choose from. Everything but the first needs their ratings.
+const SORTS = { recent: "Most recent", rating: "Highest rating", difficulty: "Easiest", again: "Most would take again" };
+const SORTED = 15; // the newest ones compared, because every rating is a lookup
+function sorter(onchange) {
+  const select = el("select", { onchange: () => onchange(select.value) }, ...Object.entries(SORTS).map(([value, textContent]) => el("option", { value, textContent })));
+  return el("label", { className: "sorter" }, "Sort by", select);
+}
+// [{...person, rating}], best first. People without the number go last, in the order they came.
+async function ranked(list, by) {
+  if (by === "recent") return list;
+  const rated = await Promise.all(list.slice(0, SORTED).map(p => about(p.name).then(a => ({ ...p, rating: a.rating }), () => ({ ...p, rating: null }))));
+  const value = p => p.rating?.[by] ?? null;
+  rated.sort((a, b) => (value(a) === null) - (value(b) === null) || (by === "difficulty" ? value(a) - value(b) : value(b) - value(a)));
+  return [...rated, ...list.slice(SORTED)];
+}
+const facts = r => `${r.rating.toFixed(1)} of 5, difficulty ${r.difficulty.toFixed(1)}` + (r.again === null ? "" : `, ${Math.round(r.again)}% again`);
+
+// Past courses wait until they're nearly on the screen, since each one is a question to Purdue.io.
+const nearby = new IntersectionObserver(entries => entries.forEach(e => {
+  if (!e.isIntersecting) return;
+  nearby.unobserve(e.target);
+  e.target.fill();
+}), { rootMargin: "250px" });
+
+// Blocky sits on the chosen semester's tile, and hops over to the next one.
+const sitter = el("span", { className: "blocky", ariaHidden: "true" });
+async function hopTo(tile) {
+  const was = sitter.isConnected && sitter.getBoundingClientRect();
+  tile.append(sitter);
+  if (calm.matches) return;
+  sitter.getAnimations().forEach(a => a.cancel());
+  const now = sitter.getBoundingClientRect(), dx = was ? was.x - now.x : 0;
+  const time = { duration: Math.min(480 + Math.abs(dx) * .35, 800) }, height = was ? 24 : 40;
+  // Across, up and over, and around are separate, so each one stays smooth.
+  if (was) {
+    sitter.animate({ translate: [`${dx}px 0`, "0 0"] }, { ...time, easing: "cubic-bezier(.4, .1, .6, .9)" });
+    sitter.animate({ rotate: ["0deg", `${dx < 0 ? 360 : -360}deg`] }, { ...time, easing: "cubic-bezier(.45, .05, .5, 1)" });
+  }
+  const hop = sitter.animate(was ? [{ transform: "none", easing: "cubic-bezier(.3, .5, .5, 1)" }, { transform: `translateY(${-height}px)`, easing: "cubic-bezier(.5, 0, .7, .5)" }, { transform: "none" }]
+    : [{ transform: `translateY(${-height}px)`, opacity: 0, easing: "ease-in" }, { transform: "none", opacity: 1 }], time);
+  try { await hop.finished; } catch { return false; } // he's already off to another one
+  sitter.animate({ transform: ["none", "scale(1.2, .75)", "none"], transformOrigin: ["50% 100%", "50% 100%", "50% 100%"] }, 220);
+  tile.animate({ transform: ["none", "translateY(4px)", "none"] }, { duration: 260, easing: "ease-out" });
+  return true;
+}
+
+let facultyTerm, facultyDrawn = 0; // the semester being looked at
+function renderProfessors(data, arriving = false) {
+  faculty = data;
+  remember(data.saved);
+  const busy = data.semesters.filter(s => s.courses.length), shown = data.semesters.filter(s => s.courses.length || !s.past);
+  if (!shown.some(s => s.term === facultyTerm)) facultyTerm = (busy.find(s => s.term === semester.term) || busy.find(s => !s.past) || busy.at(-1) || shown[0])?.term;
+  // Card key: {term, name, rating}, for the averages and the tiles. A past class with one lecturer on record has its name too.
+  const found = new Map(busy.flatMap(s => s.courses.map(c => {
+    const then = s.past && !c.said && !c.listed.length ? data.saved.history[c.code]?.find(t => t.term === s.name)?.instructors : null;
+    return [c.key, { term: s.term, name: c.said || c.listed[0]?.name || (then?.length === 1 ? then[0] : null) }];
+  })).filter(([, f]) => f.name));
+  const total = busy.reduce((n, s) => n + s.courses.length, 0), ideas = busy.reduce((n, s) => n + s.courses.filter(c => c.suggested).length, 0);
+
+  let line; // the chosen semester's averages
+  const tiles = new Map();
+  const pile = s => {
+    const extra = s.courses.length > 4 ? s.courses.length - 3 : 0;
+    return [...s.courses.slice(0, extra ? 3 : 4).map(c => {
+      const name = found.get(c.key)?.name, one = el("i", { className: name && !c.suggested ? "" : "who-knows", textContent: name ? initials(name) : "?" });
+      one.style.setProperty("--hue", hueOf({ id: c.key, code: c.code }));
+      return one;
+    }), ...(extra ? [el("i", { className: "extra", textContent: `+${extra}` })] : [])].map((one, i) => { one.style.setProperty("--n", i); return one; });
+  };
+  const average = () => {
+    const people = [...new Map([...found.values()].map(f => [f.name, f])).values()];
+    const rated = people.filter(p => p.rating);
+    const stat = (label, value) => el("div", {}, el("dt", { textContent: label }), el("dd", { textContent: value }));
+    $("faculty-stats").replaceChildren(...(rated.length ? [stat("average rating, of 5", mean(rated.map(p => p.rating.rating)).toFixed(1)),
+      stat("average difficulty", mean(rated.map(p => p.rating.difficulty)).toFixed(1)), stat("professors rated", `${rated.length} of ${people.length}`)] : []));
+    for (const s of shown) {
+      const { tile, faces, text } = tiles.get(s.term), there = [...found.values()].filter(f => f.term === s.term && f.rating);
+      const score = there.length ? mean(there.map(f => f.rating.rating)).toFixed(1) : "", size = s.courses.length;
+      if (s.term === facultyTerm && line) line.textContent = score ? `Average ${score} of 5, difficulty ${mean(there.map(f => f.rating.difficulty)).toFixed(1)}` : "";
+      text.textContent = !size ? "Nothing yet" : s.courses.every(c => c.suggested) ? `${size} suggested` : plural(size, "course") + (score ? `, ${score} ★` : "");
+      tile.dataset.score = score;
+      tile.setAttribute("aria-label", `${s.name}, ${size ? plural(size, "course") : "no courses"}${score ? `, average rating ${score} of 5` : ""}`);
+      const next = pile(s);
+      if (next.map(i => i.textContent).join() !== [...faces.children].map(i => i.textContent).join()) faces.replaceChildren(...next);
+    }
+  };
+
+  const card = (s, c) => {
+    const node = el("li", { className: `prof ${c.suggested ? "idea" : ""}` });
+    node.dataset.key = c.key;
+    node.style.setProperty("--hue", hueOf({ id: c.key, code: c.code }));
+    const nowhere = c.suggested && !c.id; // nothing we can schedule
+    const actions = el("div", { className: "acts" },
+      el("button", { type: "button", textContent: "Change professor", hidden: nowhere, onclick: () => pickProfessor(s, c) }),
+      c.id && !c.suggested ? el("button", { type: "button", textContent: "Change course", onclick: () => pickCourse(s, c) }) : null,
+      c.id && c.suggested ? el("button", { type: "button", className: "primary", textContent: "Add to schedule", onclick: e => run(() => schedule(s, c, e.target)) }) : null);
+    const tag = () => c.suggested ? el("span", { className: "plan-tag", textContent: "Suggested" }) : "";
+    actions.querySelectorAll("button").forEach(b => b.setAttribute("aria-label", `${b.textContent} for ${c.code}`));
+    const course = el("div", { className: "note" }, el("span", { className: "code", textContent: c.code }), ` ${c.title}`);
+    const body = el("div", { className: "note" }, ...hopping("Looking them up"));
+
+    const show = async (name, source) => {
+      node.classList.remove("open");
+      actions.firstChild.textContent = "Change professor";
+      const others = c.listed.filter(p => p.name !== name).map(p => p.name);
+      node.replaceChildren(el("div", { className: "who" }, el("div", { className: "initials", ariaHidden: "true", textContent: initials(name) }),
+        el("div", {}, tag(), ...people([name]), course)), body, actions);
+      if (c.id && !c.suggested && !s.past && !actions.querySelector(".wide")) {
+        const around = el("button", { type: "button", className: "wide", textContent: "Build schedule around this class", onclick: () => buildAround(s, c, name) });
+        around.setAttribute("aria-label", `Build ${s.name} around ${name}'s ${c.code}`);
+        actions.append(around);
+      }
+      if (found.get(c.key)?.name !== name) found.set(c.key, { term: s.term, name });
+      let nodes;
+      try {
+        const p = await about(name);
+        if (!node.isConnected) return;
+        found.get(c.key).rating = p.rating;
+        const here = p.courses.find(x => x.code === c.code);
+        // Answers saved before years were kept get them from the course's own history.
+        const years = !here ? [] : here.years || (await lecturers(c.code).catch(() => [])).find(x => x.name === name)?.years || [];
+        if (!node.isConnected) return;
+        const score = (value, label, stars) => el("div", { className: "note" }, el("strong", { textContent: value, style: "color:var(--text)" }), stars || "", label);
+        const stars = () => { const n = el("i", { className: "stars", ariaHidden: "true" }); n.style.setProperty("--full", `${p.rating.rating * 20}%`); return n; };
+        nodes = [
+          p.rating ? el("div", { className: "scores" }, score(p.rating.rating.toFixed(1), "out of 5", stars()), score(p.rating.difficulty.toFixed(1), "difficulty"),
+            score(p.rating.again === null ? "–" : `${Math.round(p.rating.again)}%`, "would take again")) : null,
+          el("div", { textContent: p.rating ? `From ${plural(p.rating.count, "rating")} on RateMyProfessors` : p.ratingNote }),
+          p.courses.length ? el("div", { textContent: (here ? `Taught this course in ${years.length ? span(years) : plural(here.terms, "term")} (${years.length ? `${plural(here.terms, "term")}, ` : ""}latest ${here.latest})` : "No record of teaching this course")
+            + `. ${plural(p.courses.length, "course")} in all.` }) : null];
+      } catch (e) { nodes = [el("div", { textContent: e.message })]; }
+      if (!node.isConnected) return;
+      if (node.closest(".lively")) nodes[0]?.querySelectorAll("strong").forEach(n => { // the numbers count up
+        const all = n.textContent, places = all.includes(".") ? 10 : 1, to = Math.round(parseFloat(all) * places);
+        if (to) count(n, to, v => places > 1 ? (v / 10).toFixed(1) : `${v}%`);
+      });
+      body.replaceChildren(...[...nodes, el("div", { textContent: source }),
+        others.length ? el("div", {}, "Also listed: ", ...people(others)) : null].filter(Boolean));
+      average();
+    };
+
+    node.fill = async () => {
+      if (nowhere) { body.textContent = s.source ? `${s.source}'s classes on your campus don't include this course, so it can't be scheduled yet.` : `No classes are loaded for ${s.name} yet, so this can't be scheduled.`; return; }
+      let past;
+      try { past = await taughtBefore(c.code); } catch (e) { body.textContent = e.message; return; }
+      const then = s.past && past.find(t => t.term === s.name)?.instructors;
+      if (then?.length === 1) return show(then[0], "The only lecturer Purdue.io lists for that semester");
+      const everyone = await lecturers(c.code);
+      const names = then?.length ? everyone.filter(p => then.includes(p.name)) : everyone;
+      if (!node.isConnected) return;
+      const chips = el("div", { className: "recent" });
+      const fill = list => chips.replaceChildren(...list.slice(0, 3).map(p => {
+        const b = el("button", { type: "button", onclick: () => run(() => setProfessor(c, p.name)) }, p.name, el("b", { textContent: `Taught it ${span(p.years)}` }), p.rating === undefined ? "" : el("b", { textContent: p.rating ? facts(p.rating) : "Not rated" }));
+        b.setAttribute("aria-label", `Set ${p.name} as your ${c.code} professor${p.rating ? `, ${facts(p.rating)}` : ""}`);
+        return b;
+      }));
+      fill(names);
+      let sort;
+      const order = names.length > 1 ? sorter(async by => {
+        sort = by;
+        chips.replaceChildren(el("div", {}, ...hopping(`Comparing ${Math.min(names.length, SORTED)} professors`)));
+        const list = await ranked(names, by);
+        if (sort === by) fill(list);
+      }) : "";
+      order && order.querySelector("select").setAttribute("aria-label", `Sort professors for ${c.code}`);
+      body.replaceChildren(...(names.length ? [
+        el("div", { textContent: then?.length ? "Purdue.io lists more than one that semester. Pick yours:" : s.past ? "Pick yours. These have taught it:" : "Not announced here. These taught it lately:" }),
+        order, chips] : ["No past lecturers on record. Use Change professor to type a name."]));
+    };
+
+    if (c.said) show(c.said, "Chosen by you");
+    else if (c.listed.length) show(c.listed[0].name, s.estimate ? `Teaches your section in ${s.source}'s schedule` : "Listed by Purdue for your section");
+    else {
+      node.classList.add("open");
+      actions.firstChild.textContent = "Choose professor";
+      node.append(el("div", { className: "who" }, el("div", { className: "initials", ariaHidden: "true", textContent: "?" }),
+        el("div", {}, tag(), el("strong", { textContent: "Who's teaching?" }), course)), body, actions);
+      nearby.observe(node);
+    }
+    return node;
+  };
+
+  // `show` skips cards that aren't on the page, so they're attached before any answer arrives.
+  const panel = (s, fresh) => {
+    let n = 0;
+    nearby.disconnect();
+    glide($("faculty-terms"), ".prof", before => {
+      line = el("span", { className: "hint" });
+      const open = s.year && s.courses.length ? el("button", { type: "button", className: "link", textContent: "Open semester", onclick: () => run(() => visit(s.term)) }) : null;
+      open?.setAttribute("aria-label", `Open ${s.name}`);
+      if (fresh) before.clear(); // nothing here was on the last semester's page
+      const box = el("section", { className: `faculty-term ${fresh ? "lively" : ""}` },
+        el("header", {}, el("h3", { textContent: s.name }), line, open),
+        s.problem ? el("div", { className: "alert", textContent: s.problem }) : null);
+      $("faculty-terms").replaceChildren(box);
+      if (s.courses.length) {
+        const list = el("ul", { className: "profs" });
+        box.append(list);
+        list.append(...s.courses.map(c => {
+          const node = card(s, c);
+          return fresh || !before.has(c.key) ? enter(node, fresh ? "dealt" : "rise", n++) : node;
+        }));
+      } else box.append(el("div", { id: "faculty-empty" },
+        el("p", { style: "margin:0", textContent: `Nothing in ${s.name} yet. Add courses and their professors show up here.` }),
+        el("button", { type: "button", className: "primary", textContent: `Open ${s.name}`, onclick: () => run(() => visit(s.term)) })));
+    });
+  };
+  const mark = () => tiles.forEach(({ tile }, term) => tile.setAttribute("aria-pressed", term === facultyTerm));
+  const center = (tile, behavior) => { const box = $("faculty-picks"); box.scrollTo({ left: tile.offsetLeft - box.offsetLeft - (box.clientWidth - tile.offsetWidth) / 2, behavior }); };
+  const choose = async s => {
+    if (s.term === facultyTerm) return;
+    const way = s.term > facultyTerm ? 1 : -1, turn = ++facultyDrawn, { tile } = tiles.get(s.term);
+    facultyTerm = s.term;
+    mark();
+    hopTo(tile).then(landed => {
+      if (!landed || tile.dataset.score < 4 || !tile.isConnected) return;
+      const at = tile.getBoundingClientRect();
+      burst(at.x + at.width / 2, at.y, 8, 45); // a good set of professors
+    });
+    center(tile, calm.matches ? "auto" : "smooth");
+    const box = $("faculty-terms");
+    if (!calm.matches) {
+      const out = box.firstElementChild?.animate({ opacity: 0, transform: `translateX(${way * -50}px)` }, { duration: 130, easing: "ease-in", fill: "forwards" });
+      await out?.finished.catch(() => {});
+      if (turn !== facultyDrawn) return; // another semester was chosen, or new data came
+    }
+    box.style.setProperty("--way", way);
+    panel(s, true);
+    average();
+  };
+
+  facultyDrawn++;
+  const focused = document.activeElement?.closest?.(".pick-term")?.dataset.term;
+  const seated = sitter.isConnected, scrolled = $("faculty-picks").scrollLeft;
+  $("faculty-picks").replaceChildren(...shown.map((s, i) => {
+    const faces = el("span", { className: "pile", ariaHidden: "true" }), text = el("small");
+    const tile = el("button", { type: "button", className: `pick-term ${s.courses.length ? "" : "bare"}`, onclick: () => run(() => choose(s)) }, el("strong", { textContent: s.name }), faces, text);
+    tile.dataset.term = s.term;
+    tiles.set(s.term, { tile, faces, text });
+    return arriving ? enter(tile, "rise", i) : tile;
+  }));
+  mark();
+  const now = shown.find(s => s.term === facultyTerm);
+  if (now) {
+    const { tile } = tiles.get(now.term);
+    if (seated) tile.append(sitter); else hopTo(tile);
+    $("faculty-picks").scrollLeft = scrolled;
+    if (!seated) center(tile, "auto");
+    if (focused) tiles.get(focused)?.tile.focus({ preventScroll: true });
+    $("faculty-terms").style.setProperty("--way", 1);
+    panel(now, arriving);
+  }
+  average();
+  // The other semesters' ratings follow one at a time, so whichever is opened next doesn't wait behind them.
+  (async () => {
+    for (const f of [...found.values()]) {
+      if (faculty !== data || page !== "professors") return;
+      if (f.rating !== undefined) continue;
+      try { f.rating = (await about(f.name)).rating; } catch { continue; }
+      if (faculty === data) average();
+    }
+  })();
+
+  $("faculty-line").textContent = total ? `${plural(total, "course")} in ${plural(busy.length, "semester")}${ideas ? `, ${ideas} suggested by auto plot` : ""}` : "Ratings and teaching history, semester by semester";
+  const note = (...content) => el("p", { className: "hint" }, ...content);
+  $("faculty-notes").replaceChildren(...[
+    total ? note("Purdue doesn't make every semester's names public, so find yours in MyPurdue and set it here. Ratings are RateMyProfessors' and only show when the name clearly matches one person.") : null,
+    data.auto ? null : note("Turn on Auto plot degree in your ", el("a", { href: "#years", style: "color:var(--accent)", textContent: "degree plan" }), " to see its suggested courses here too."),
+    data.undated.length ? note(`${plural(data.undated.length, "finished course")} without a semester ${data.undated.length === 1 ? "isn't" : "aren't"} shown. `,
+      el("a", { href: "#profile", style: "color:var(--accent)", textContent: "Say when you took them" }), " to add their professors.") : null,
+  ].filter(Boolean));
+}
+
+// Opens a semester from another page.
+async function visit(term) {
+  if (term !== semester.term) {
+    renderState(await inOrder(() => api(`/api/semester/${term}`, { method: "PUT" })));
+    $("results").replaceChildren();
+  }
+  location.hash = "#semester";
+}
+
+// Moves a suggested course into its semester's plan.
+async function schedule(s, c, button) {
+  button.disabled = true;
+  button.textContent = "Adding…";
+  try {
+    plan = await inOrder(() => api(`/api/plan/${encodeURIComponent(c.id)}`, { method: "POST" }));
+    renderPlan();
+    await loadProfessors();
+  } finally {
+    button.disabled = false;
+    button.textContent = "Add to schedule";
+  }
+  const card = $("faculty-terms").querySelector(`[data-key="${c.id}"]`);
+  if (card) celebrate(card, 14);
+  card?.querySelector(".acts button").focus({ preventScroll: true });
+}
+
+// Holds the section one professor teaches, and arranges the semester's other courses around it.
+function buildAround(s, c, name) {
+  const list = el("ul", { className: "list" }, el("li", { className: "note" }, ...hopping("Trying each section")));
+  const line = el("p", { className: "hint", style: "margin:0" });
+  const attempt = openSwap(`Build ${s.name} around ${name}`, line, list);
+  attempt(async () => {
+    let data;
+    try { data = await api(`/api/around/${encodeURIComponent(c.id)}?${new URLSearchParams({ name })}`); }
+    catch (e) { list.replaceChildren(); throw e; }
+    line.textContent = (data.named ? `Purdue lists ${name} for ${data.options.length === 1 ? "this section" : "these sections"} of ${c.code}.`
+      : `Purdue doesn't say which section of ${c.code} ${name} teaches. Find it in MyPurdue, then pick it here.`)
+      + (data.estimate ? ` These times are from ${s.source}, because ${s.name} isn't published yet.` : "") + " Your other courses move only if they have to.";
+    const both = names => names.join(" and ");
+    const row = o => {
+      const button = el("button", { type: "button", textContent: "Build around it", disabled: !o.works, onclick: () => attempt(async () => {
+        button.disabled = true;
+        let answer;
+        try { answer = await inOrder(() => api(`/api/around/${encodeURIComponent(c.id)}/${o.crn}`, { method: "POST" })); }
+        finally { button.disabled = false; }
+        plan = answer.plan;
+        renderPlan();
+        $("swap").close();
+        await visit(s.term);
+        $("around-note").textContent = `Built around ${name}'s ${c.code}. ${answer.moves.length ? `${both(answer.moves)} moved to fit.` : "Nothing else had to move."}`;
+        $("around-note").hidden = false;
+      }) });
+      const times = o.meetings.map(m => [when(m), m.room].filter(Boolean).join(", ")).join("; ") || "no set time";
+      button.setAttribute("aria-label", `Build around ${o.type} ${times}`);
+      const effect = o.works ? [o.chosen ? "The section you chose." : "", o.moves.length ? `Moves ${both(o.moves)}${o.released ? ", replacing a section you chose" : ""}.` : "Nothing else moves."].filter(Boolean).join(" ")
+        : `${o.why}.`;
+      return el("li", {}, el("div", { className: "top" }, el("div", {}, el("strong", { textContent: times }),
+        el("div", { className: "note", textContent: `${o.type}${data.estimate ? "" : `, CRN ${o.crn}`}` }),
+        el("div", { className: `status ${o.works ? "fits" : ""}`, style: "white-space:normal", textContent: effect })), button));
+    };
+    const rank = o => o.works ? o.moves.length : 99;
+    list.replaceChildren(...data.options.sort((a, b) => rank(a) - rank(b)).map(row));
+  });
+}
+
+async function setProfessor(course, name) {
+  const answer = await inOrder(() => api(`/api/professors/${encodeURIComponent(course.key)}`, { method: "PUT", body: JSON.stringify({ name }) }));
+  plan = answer.plan;
+  renderPlan();
+  $("swap").close();
+  await loadProfessors();
+  const card = $("faculty-terms").querySelector(`[data-key="${course.key}"]`);
+  if (card && name) celebrate(card, 14);
+  card?.querySelector(".acts button").focus({ preventScroll: true });
+}
+
+function openSwap(title, ...content) {
+  const close = el("button", { type: "button", className: "close", textContent: "×", onclick: () => $("swap").close() });
+  close.setAttribute("aria-label", "Close");
+  const error = el("div", { className: "alert", role: "alert", hidden: true, style: "margin:10px 0 0" });
+  $("swap").replaceChildren(el("h2", { id: "swap-title", textContent: title }), close, error, ...content.filter(Boolean));
+  $("swap").showModal();
+  $("swap").scrollTop = 0;
+  // The page's own error box is behind this one.
+  return async action => {
+    try { error.hidden = true; await action(); }
+    catch (e) { error.textContent = e.message; error.hidden = false; error.scrollIntoView({ block: "nearest" }); }
+  };
+}
+$("swap").onclick = e => { if (e.target === $("swap")) { // the backdrop, not the padding
+  const box = $("swap").getBoundingClientRect();
+  if (e.clientX < box.x || e.clientX > box.right || e.clientY < box.y || e.clientY > box.bottom) $("swap").close();
+} };
+
+function pickProfessor(s, c) {
+  const list = el("ul", { className: "list" }, el("li", { className: "note" }, ...hopping("Finding who has taught it")));
+  const more = el("button", { type: "button", textContent: "Show more", hidden: true });
+  const typed = el("input", { id: "swap-name", placeholder: "Jane Smith", maxLength: 80, autocomplete: "off", required: true });
+  let resort = () => {};
+  const order = sorter(by => resort(by));
+  order.style.marginTop = "12px";
+  const attempt = openSwap(`${c.code} in ${s.name}`,
+    el("p", { className: "hint", style: "margin:0", textContent: s.past ? "Who taught your class? These have taught it." : "Who teaches your section? MyPurdue shows the name. These have taught it before." }),
+    order, list, more,
+    el("label", { htmlFor: "swap-name", textContent: "Someone else", style: "margin-top:16px" }),
+    el("form", { onsubmit: e => { e.preventDefault(); attempt(() => setProfessor(c, typed.value)); } }, typed, el("button", { textContent: "Save" })),
+    c.said ? el("button", { type: "button", className: "link", style: "margin-top:14px;font-size:13px", textContent: `Clear ${c.said}`, onclick: () => attempt(() => setProfessor(c, "")) }) : null);
+  const row = p => {
+    const line = el("div", { className: "note", textContent: "Loading rating…" });
+    const mine = p.name === c.said;
+    const button = el("button", { type: "button", textContent: mine ? "Chosen" : "Choose", disabled: mine, onclick: () => attempt(() => setProfessor(c, p.name)) });
+    button.setAttribute("aria-label", `${button.textContent} ${p.name}`);
+    about(p.name).then(({ rating, ratingNote }) => {
+      line.textContent = rating ? `${rating.rating.toFixed(1)} of 5, difficulty ${rating.difficulty.toFixed(1)}`
+        + (rating.again === null ? "" : `, ${Math.round(rating.again)}% would take again`) + ` (${plural(rating.count, "rating")})` : ratingNote;
+    }, e => { line.textContent = e.message; });
+    return el("li", {}, el("div", { className: "top" }, el("div", {}, el("strong", { textContent: p.name }), line,
+      el("div", { className: "note", textContent: p.now ? "Listed for your section" : `Taught it in ${span(p.years)} (${plural(p.terms, "term")}, latest ${p.latest})` })), button));
+  };
+  attempt(async () => {
+    let past = [];
+    try { past = await lecturers(c.code); }
+    catch (e) { list.replaceChildren(el("li", { className: "note", textContent: e.message })); if (!c.listed.length) return; }
+    const listed = c.listed.map(p => ({ name: p.name, now: true }));
+    let everyone = [...listed, ...past.filter(p => !listed.some(l => l.name === p.name))], sort;
+    const first = everyone;
+    order.hidden = first.length < 2;
+    resort = async by => {
+      sort = by;
+      more.hidden = true;
+      if (by !== "recent") list.replaceChildren(el("li", { className: "note" }, ...hopping(`Comparing the ${Math.min(first.length, SORTED)} newest`)));
+      const found = await ranked(first, by);
+      if (sort !== by) return;
+      everyone = found;
+      shown = 0;
+      more.onclick();
+    };
+    let shown = 0;
+    // Six at a time, because every rating is a lookup.
+    more.onclick = () => {
+      const from = shown;
+      if (!from) list.replaceChildren();
+      list.append(...everyone.slice(from, shown += 6).map(row));
+      more.hidden = shown >= everyone.length;
+      if (from) list.children[from]?.querySelector("button").focus({ preventScroll: true });
+    };
+    if (everyone.length) more.onclick();
+    else list.replaceChildren(el("li", { className: "note", textContent: "No past lecturers on record." }));
+  });
+}
+
+function pickCourse(s, c) {
+  const list = el("ul", { className: "list" });
+  const line = el("p", { className: "hint", role: "status", style: "margin:12px 0 0" });
+  const search = el("input", { type: "search", id: "swap-q", placeholder: "CS 251, or a word from the title" });
+  const attempt = openSwap(`Swap ${c.code} for another course`,
+    el("p", { className: "hint", style: "margin:0 0 12px", textContent: `Takes ${c.code}'s place in ${s.name}. Check prerequisites before you switch.` }),
+    el("label", { htmlFor: "swap-q", textContent: "Search every course" }), search, line, list);
+  let latest = 0, timer;
+  const load = async () => {
+    const request = ++latest, q = search.value.trim();
+    line.textContent = "Finding courses…";
+    const { courses, more, needs } = await api(`/api/swap/${encodeURIComponent(c.id)}?${new URLSearchParams({ q })}`);
+    if (request !== latest) return;
+    line.textContent = q ? (courses.length ? `${plural(courses.length + more, "match").replace("matchs", "matches")}${more ? `. Showing ${courses.length}, so add a number to narrow it` : ""}.` : "Nothing matches in this semester.")
+      : courses.length ? `These also count for ${[...new Set(needs)].join(", ")}.`
+      : needs.length ? `Nothing else offered this semester meets the same requirement (${[...new Set(needs)].join(", ")}). Search to pick something different.`
+      : "This course isn't meeting a requirement, so search for anything you like.";
+    list.replaceChildren(...courses.map(o => {
+      const button = el("button", { type: "button", textContent: "Switch", onclick: () => attempt(async () => {
+        button.disabled = true;
+        try { plan = await inOrder(() => api(`/api/swap/${encodeURIComponent(c.id)}/${encodeURIComponent(o.id)}`, { method: "POST" })); }
+        finally { button.disabled = false; }
+        renderPlan();
+        $("swap").close();
+        await loadProfessors();
+        $("faculty-terms").querySelector(`[data-key="${o.id}"] .acts button`)?.focus({ preventScroll: true });
+      }) });
+      button.setAttribute("aria-label", `Switch to ${o.code}`);
+      return el("li", {}, el("div", { className: "top" }, el("div", {}, ...details(o),
+        el("div", { className: `status ${o.fits ? "fits" : ""}`, textContent: o.fits ? "Fits your week" : o.fits === null ? "Fit not checked" : "Doesn't fit with your other courses" })), button));
+    }));
+  };
+  search.oninput = () => { clearTimeout(timer); timer = setTimeout(() => attempt(load), 250); };
+  attempt(load);
 }
 
 let typing;
@@ -2675,7 +3820,11 @@ run(async () => {
   renderState(state);
   planWatcher.observe($("plan"));
   // The page opens complete, or with the error if its courses couldn't load.
-  try { await refresh(); } finally { opened(); }
+  if (page === "professors") opened(); // Blocky takes over from the loading screen
+  try { await refresh(); } finally {
+    if (page !== "professors") opened();
+    if (!state.profile.major && !state.profile.interests.length && $("login").hidden) welcome();
+  }
 });
 </script>
 </body>

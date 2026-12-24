@@ -66,6 +66,7 @@ def taught_by(name):
         "title": c["title"][max(c["title"])],
         "latest": c["terms"][max(c["terms"])],
         "terms": len(c["terms"]),
+        "years": sorted({int(name.split()[-1]) for name in c["terms"].values()}),
     } for code, c in ordered], len(people)
 
 

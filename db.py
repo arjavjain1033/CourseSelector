@@ -28,7 +28,7 @@ def ensure_indexes():
     db.sessions.create_index("expires", expireAfterSeconds=0)
     db.attempts.create_index("expires", expireAfterSeconds=0)
     db.resets.create_index("expires", expireAfterSeconds=0)
-    # Instructor history and ratings are cached for a week, then fetched again.
-    db.instructors.create_index("fetchedAt", expireAfterSeconds=7 * 24 * 3600)
-    db.professors.create_index("fetchedAt", expireAfterSeconds=7 * 24 * 3600)
-    db.ratings.create_index("fetchedAt", expireAfterSeconds=7 * 24 * 3600)
+    # Professors, ratings and teaching history used to delete themselves after a week. Now they stay, and old ones are refreshed.
+    for kept in (db.instructors, db.professors, db.ratings):
+        if "fetchedAt_1" in kept.index_information():
+            kept.drop_index("fetchedAt_1")

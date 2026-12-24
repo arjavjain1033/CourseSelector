@@ -45,7 +45,7 @@ Git ignores `.env`; never commit it, because it contains your password.
 | `app.py`, `static/index.html` | Web app |
 
 Collections: `offerings` (one document per course per term, with its sections),
-`catalog` (every course code and title, for autofill), `terms`, `instructors` and `professors` (cached teaching history), `ratings` (cached for a week),
+`catalog` (every course code and title, for autofill), `terms`, `instructors` and `professors` (teaching history) and `ratings`, all kept once looked up and refreshed when 30 days old,
 `profiles` (one per account), `users`, `sessions`, `resets` (unused reset links) and `attempts` (recent wrong passwords and reset emails).
 
 ## Accounts
@@ -72,7 +72,13 @@ Sending email needs a mailbox. Put these in `.env`, and in Vercel's environment 
 `.env.example` has these ready to copy. Restart the app after changing `.env`, then send
 yourself a test with `python mailer.py you@example.com`, which says what's wrong if it fails.
 
-## The three pages
+## The four pages
+
+Someone with no major and no interests is asked for them after signing in. They can skip it, and are
+asked again the next time they sign in or open the app in a new tab.
+
+The major list can be searched by name, initials (CS, AAE) or a few nicknames (`NICKNAMES` in
+`static/index.html`), or browsed by college.
 
 "Profile" holds the major, first semester, graduation date, goals, completed courses and
 interests. New accounts start there. Students can start in a fall or spring, from six years
@@ -98,18 +104,37 @@ stretched or squeezed to fit the student's. The credit sizes are set at the top 
 "Degree plan" shows every semester until graduation. Solid courses are ones you added, dashed ones are
 suggestions, and plain dashed boxes are places for a course you choose. Suggestions follow
 the degree guide's semesters, keep prerequisites in order, skip seasons a course isn't
-offered in, and move when you add or finish something. Click a semester to open it in the
+offered in, and move when you add or finish something. "Required" marks courses your major names, alone or
+as one of a few choices. Electives, core courses and general education don't have it. "Prereq" marks ones a later course needs. Click a semester to open it in the
 scheduler, on the "Semester" page. Each semester has its own courses and timetable.
 
 Terms Purdue hasn't published yet show the newest classes we have from the same season.
-You can add courses there, but not choose sections. Once `sync.py` loads the real term,
-the same courses show its times.
+Sections chosen there hold their time in the plan. Once `sync.py` loads the real term,
+the same courses show its times, and sections have to be chosen again.
+
+To change a section on the "Semester" page, click the class in the week, or "Change" next to it in the
+list. Other courses keep their sections unless one has to move, and the page says which did.
+
+"Professors" shows one semester at a time. Click a semester at the top to see its courses, each with
+the professor's rating, difficulty and how often they've taught it. "Change professor" lists who has taught it before, or takes a typed name. "Change
+course" swaps in one that meets the same requirement, or any other from a search. The professors to choose
+from can be sorted by rating, difficulty or "would take again", comparing the 15 newest. With auto plot on,
+its suggestions have cards too, and "Add to schedule" moves one into its semester. "Build schedule around
+this class" holds the professor's section and moves the other courses only if they have to, even ones whose
+section was chosen; if nothing works, it says why and changes nothing. Neither Purdue.io nor
+Purdue's class search has names for terms after Summer 2026, so students set their own. If a name is listed for
+a section, it's used, and choosing that professor also chooses their section. Finished courses appear
+once the profile says when they were taken. Someone nobody has looked up before is
+looked up then, two at a time. After that every student gets the saved answer with the page. One older than
+30 days is still shown, and refreshed in the background.
 
 "Auto plot degree" names a real course for every open place. Each pick is on the approved
 list for its requirement and offered on your campus. It prefers your interests, then the
 major's, then courses that cover more than one requirement or have many sections, and
 checks the whole degree after each pick. Picks are blue, important courses are gold. Turn
-it off to choose those places yourself. It knows the prerequisites in the degree guides
+it off to choose those places yourself. "Semester" outlines its suggestions in the week, in sections that
+fit around the classes already there, and a click adds one in that section. "Remove from schedule" next to "Add"
+takes one out of the week and fits the rest again; the degree plan still suggests it. It knows the prerequisites in the degree guides
 and any checked with Purdue, but not the rest, or which classes are reserved.
 
 ## Limits
@@ -151,8 +176,8 @@ campus set to West Lafayette, a course that only has those is labelled "Dual
 campus". The label gives the city of the listed room, which can be wrong, so it
 never affects the timetable.
 
-Purdue.io has no prerequisites, seat counts or ratings. Opening a professor's card
-looks up that one person on RateMyProfessors, and shows a rating only when the name
+Purdue.io has no prerequisites, seat counts or ratings. Opening a professor's card, or the
+"Professors" page, looks up those people by name on RateMyProfessors, and shows a rating only when the name
 clearly matches one person at Purdue West Lafayette. Its terms allow automated
 access only with its permission.
 

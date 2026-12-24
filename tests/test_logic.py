@@ -205,7 +205,7 @@ def test_choosing_replaces_the_same_type_and_other_groups():
     c = two_groups()
     assert schedule.choose(c, [], "1") == ["1"]
     assert schedule.choose(c, ["1"], "2") == ["1", "2"]
-    assert schedule.choose(c, ["1", "2"], "3") == ["1", "3"]
+    assert schedule.choose(c, ["1", "2"], "3") == ["3"]  # at the same time as the lecture
     assert schedule.choose(c, ["1", "2"], "5") == ["5"]
 
 
@@ -225,6 +225,7 @@ def test_choices_within_a_course():
     )
     marks = {s["crn"]: (status, why) for cls in schedule.section_fits(c, [schedule.keep(c, ["1"])], PREFS, ["1"]) for s, status, why in cls}
     assert marks["1"][0] == marks["2"][0] == "chosen"
-    assert marks["3"] == ("blocked", "Conflicts with your other choice for this course")
+    assert marks["3"] == ("fits", "At the same time, so this replaces your Lecture")
     assert marks["4"] == marks["6"] == ("fits", "")  # another lecture simply replaces this one
-    assert marks["5"] == ("fits", "In another group, so this replaces your Lecture 1")
+    assert marks["5"] == ("fits", "In another group, so this replaces your Lecture")
+    assert schedule.choose(c, ["1"], "3") == ["3"]

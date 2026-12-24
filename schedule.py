@@ -72,10 +72,11 @@ def class_options(course, prefs):
     A Purdue "class" is a set of linked sections, so a lecture and its lab must
     come from the same class.
     """
-    options = []
+    options, placed = [], set(course.get("placed", ()))
     for cls in classes_for(course, prefs["campus"]):
         groups = {}
-        for section in cls["sections"]:
+        # The section the student already has comes first, so it only moves if it must.
+        for section in sorted(cls["sections"], key=lambda s: s["crn"] not in placed):
             groups.setdefault(section["type"], {})
             if allowed(section, prefs):
                 # Sections at identical times are interchangeable; keep the first.
@@ -83,6 +84,7 @@ def class_options(course, prefs):
                 groups[section["type"]].setdefault(key, section)
         if all(groups.values()):
             options.append(sorted((list(g.values()) for g in groups.values()), key=len))
+    options.sort(key=lambda groups: not any(s["crn"] in placed for g in groups for s in g))
     return options
 
 
@@ -147,8 +149,8 @@ def keep(course, crns):
 def choose(course, crns, crn):
     """Add a section to the student's choices, dropping any it replaces or can't be linked with."""
     cls = next(c for c in course["classes"] if any(s["crn"] == crn for s in c["sections"]))
-    types = {s["crn"]: s["type"] for s in cls["sections"]}
-    return [c for c in crns if c in types and types[c] != types[crn]] + [crn]
+    here = {s["crn"]: s for s in cls["sections"]}
+    return [c for c in crns if c in here and here[c]["type"] != here[crn]["type"] and not clash(here[c], here[crn])] + [crn]
 
 
 def section_fits(course, plan, prefs, locked=()):
@@ -178,18 +180,18 @@ def section_fits(course, plan, prefs, locked=()):
             return "blocked", "Outside your days or times"
         if stopped:
             return "unknown", stopped
-        alone = keep(course, [section["crn"]])
         one = keep(course, choose(course, locked, section["crn"]))
         try:
             if build([*others, one], prefs) is not None:
-                # Choosing from another group can't keep the lecture or lab chosen before.
+                # Choosing from another group, or at the same time, can't keep the lecture or lab chosen before.
                 here = {s["crn"] for s in cls["sections"]}
-                lost = [f"{s['type']} {s['crn']}" for c in course["classes"] for s in c["sections"]
-                        if s["crn"] in locked and s["crn"] not in here and s["type"] != section["type"]]
-                return "fits", f"In another group, so this replaces your {' and '.join(lost)}" if lost else ""
+                kept = choose(course, locked, section["crn"])
+                lost = [s for c in course["classes"] for s in c["sections"]
+                        if s["crn"] in locked and s["crn"] not in kept and s["type"] != section["type"]]
+                why = "At the same time" if all(s["crn"] in here for s in lost) else "In another group"
+                return "fits", f"{why}, so this replaces your {' and '.join(s['type'] for s in lost)}" if lost else ""
             if build([one], prefs) is None:
-                return "blocked", ("Conflicts with your other choice for this course" if build([alone], prefs)
-                                   else "No linked section fits with it")
+                return "blocked", "No linked section fits with it"
             clashing = [c["code"] for c in others if build([c, one], prefs) is None]
         except TooManySteps:
             stopped = "Too many combinations to check"  # the rest would be just as slow

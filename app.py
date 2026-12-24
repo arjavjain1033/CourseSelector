@@ -51,7 +51,10 @@ DEFAULTS = {
     "earliest": 0,
     "latest": 24 * 60,
     "selected": [],
-    "locked": {},  # sections the student chose: {offering _id: [crn]}
+    "locked": {},  # sections the student chose: {lock_key(course): [crn]}
+    "placed": {},  # the sections last shown, so changing one course leaves the others alone: {lock_key(course): [crn]}
+    "unoutlined": [],  # suggested courses the student took out of the week's outlines: [course id]
+    "professors": {},  # who teaches it, as the student says: {course id, or "202610-CS 18000" for a finished one: name}
 }
 RECHECK = timedelta(minutes=1)  # pressing the button again sooner shows the last answer
 GENERIC = re.compile(r"[A-Z&]{2,5} \dX{2,4}")
@@ -94,6 +97,24 @@ def is_estimate(course):
     return not course["_id"].startswith(f"{course['term']}-")
 
 
+def lock_key(course):
+    """Where a course's chosen sections are kept. Sections of a stand-in term are kept apart, because
+    the same CRN can mean something else once the real term is out."""
+    return f"{course['_id']}@{course['term']}" if is_estimate(course) else course["_id"]
+
+
+def locks(profile, course):
+    return profile["locked"].get(lock_key(course), [])
+
+
+def in_term(profile, course_id):
+    """The profile as if this course's semester were the open one."""
+    term = course_id.partition("-")[0]
+    if term not in terms_of(profile):
+        abort(404, "That semester isn't in your plan.")
+    return profile | {"term": term}
+
+
 def find_course(course_id):
     term, _, rest = course_id.partition("-")
     course = db.offerings.find_one({"_id": f"{stand_in(term)}-{rest}"})
@@ -133,9 +154,26 @@ def on_campus(campus):
 def selected_courses(profile):
     """The open semester's courses, limited to any sections the student chose."""
     source = stand_in(profile["term"])
+    if not any(i.startswith(f"{profile['term']}-") for i in profile["selected"]):
+        return []
     ids = [f"{source}-{i.split('-', 1)[1]}" for i in profile["selected"] if i.startswith(f"{profile['term']}-")]
     found = sorted(find_offerings(profile["term"], {"_id": {"$in": ids}}), key=lambda c: c["code"])
-    return [schedule.keep(c, profile["locked"].get(c["_id"], [])) for c in found]
+    return [schedule.keep(c, locks(profile, c)) | {"placed": profile["placed"].get(lock_key(c), [])} for c in found]
+
+
+def stay_put(profile, moving=None):
+    """Remember where a semester's sections are before a change, except for the course that's `moving`."""
+    courses = selected_courses(profile)
+    try:
+        built = schedule.build(courses, profile)
+    except schedule.TooManySteps:
+        built = None
+    if built:
+        kept = {f"placed.{lock_key(c)}": [s["crn"] for s in built[c["_id"]]] for c in courses if c["_id"] != moving}
+        if kept:
+            db.profiles.update_one({"_id": g.user}, {"$set": kept})
+    if moving:
+        db.profiles.update_one({"_id": g.user}, {"$unset": {f"placed.{k}": "" for k in (moving, f"{moving}@{stand_in(moving[:6])}")}})
 
 
 def chosen_courses(profile):
@@ -348,7 +386,7 @@ def timetable(profile, courses):
     except schedule.TooManySteps:
         problem = "Too many combinations to check. Remove a course or narrow your times."
     def picked(course):
-        locked = profile["locked"].get(course["_id"], [])
+        locked = locks(profile, course)
         return [s | {"locked": s["crn"] in locked} for s in sections.get(course["_id"], [])]
 
     return {
@@ -536,6 +574,15 @@ def mark_links(profile, semesters, earlier):
                                          if c["code"] in needed[later["code"]] and (taken or not done or m > n)))
 
 
+def firm_courses(result):
+    """(courses filling a place the major names, courses that could fill one that's open).
+
+    A place with a long list, a range or nearly any course is an elective, so it isn't one of these."""
+    firm = [i for i in (result["groups"] if result else []) if not autoplot.is_elective(i)]
+    return ({c for i in firm for c in i["courses"]},
+            {c for i in firm if i["status"] == "open" for o in i["options"] for c in requirements.codes(o)})
+
+
 @app.get("/api/years")
 def years():
     """The degree plan page: every semester with finished, chosen and suggested courses."""
@@ -550,19 +597,22 @@ def years():
     when = {c: data["terms"].index(t) + 1 for c, t in profile["taken"].items() if t in data["terms"]}
     past = roadmap.place_completed(profile["major"], [c for c in finished if c not in credit], data["ahead"] - 1, when, data["pace"])
 
+    filling, could_fill = firm_courses(result)
+
     def suggestion(item):
         code = item["code"]
         if code:
             return {"code": code, "title": titles.get(code, item["name"]), "or": item["or"], "credits": credits.get(code, roadmap.CREDITS),
-                    "pick": item["name"] if item.get("pick") else None, "why": item.get("why", []), "before": item.get("before", [])}
+                    "pick": item["name"] if item.get("pick") else None, "why": item.get("why", []), "before": item.get("before", []),
+                    "required": code in could_fill and not item.get("pick")}
         return {"code": None, "title": item["name"], "note": item["note"], "count": len(item["options"]), "idea": item["idea"],
                 "ideaTitle": titles.get(item["idea"]), "credits": roadmap.CREDITS}
 
     semesters = []
     numbers = roadmap.years_of(data["terms"])
     for n, term in enumerate(data["terms"], 1):
-        done = [{"code": c, "title": titles.get(c, ""), "credits": credits.get(c, roadmap.CREDITS)} for c in past.get(n, [])]
-        chosen = [{k: c[k] for k in ("id", "code", "title", "credits")} for c in data["chosen"][n]]
+        done = [{"code": c, "title": titles.get(c, ""), "credits": credits.get(c, roadmap.CREDITS), "required": c in filling} for c in past.get(n, [])]
+        chosen = [{k: c[k] for k in ("id", "code", "title", "credits")} | {"required": c["code"] in filling} for c in data["chosen"][n]]
         suggested = [suggestion(i) for i in data["suggested"][n]]
         semesters.append({
             "term": term, "name": roadmap.term_name(term), "year": numbers[n - 1], "past": n < data["ahead"], "next": n == data["ahead"],
@@ -760,11 +810,78 @@ def recommendations():
     ])
 
 
+@app.get("/api/outline")
+def outline():
+    """Auto plot's suggestions for the open semester, in sections that fit around the plan as it stands. Saves nothing."""
+    return jsonify(outline_json(load_profile()))
+
+
+@app.put("/api/outline/<course_id>")
+def set_outline(course_id):
+    """Take a suggestion out of the week's outlines, or put it back, and fit the others again."""
+    shown = (request.get_json(silent=True) or {}).get("shown")
+    if not isinstance(shown, bool):
+        abort(400, "Say whether to show it.")
+    if not shown and not find_course(course_id):
+        abort(404, "That course is no longer offered.")
+    db.profiles.update_one({"_id": g.user}, {"$pull" if shown else "$addToSet": {"unoutlined": course_id}}, upsert=True)
+    return jsonify(outline_json(load_profile()))
+
+
+def outline_json(profile):
+    empty = {"term": profile["term"], "courses": [], "left": [], "removed": []}
+    if not profile["auto"]:
+        return empty
+    plan = selected_courses(profile)
+    try:
+        now = schedule.build(plan, profile)
+    except schedule.TooManySteps:
+        now = None
+    ideas = suggested_courses(profile).get(profile["term"], []) if now is not None else []
+    empty["removed"] = [{"id": i["id"], "code": i["code"]} for i in ideas if i["id"] in profile["unoutlined"]]
+    ideas = [i for i in ideas if i["id"] not in profile["unoutlined"]]
+    if not ideas:
+        return empty
+    # Nothing already in the plan moves to make room.
+    held = [schedule.keep(c, [s["crn"] for s in now[c["_id"]]]) for c in plan]
+    offered = {c["_id"]: c for c in find_offerings(profile["term"], {"_id": {"$in": [
+        f"{stand_in(profile['term'])}-{i['id'].split('-', 1)[1]}" for i in ideas if i["id"]]}})}
+    wanted = [offered[i["id"]] for i in ideas if i["id"] in offered]
+
+    def arrange(courses):
+        try:
+            return schedule.build([*held, *courses], profile)
+        except schedule.TooManySteps:
+            return None
+    built, placed = arrange(wanted), wanted
+    if built is None:  # not all of them, so as many as fit, in the plan's order
+        built, placed = now, []
+        for c in wanted:
+            more = arrange([*placed, c])
+            if more is not None:
+                built, placed = more, [*placed, c]
+    drawn = {c["code"] for c in placed}
+    return empty | {
+        "courses": [summary(c, profile["campus"]) | {"sections": built[c["_id"]]} for c in placed],
+        "left": [{"code": i["code"], "offered": i["id"] in offered} for i in ideas if i["code"] not in drawn],
+    }
+
+
 @app.post("/api/plan/<course_id>")
 def add_course(course_id):
-    if not find_course(course_id):
+    """Add a course. `placed` can name the sections it was outlined in, which it then keeps while they fit."""
+    course = find_course(course_id)
+    if not course:
         abort(404, "That course is no longer offered.")
-    db.profiles.update_one({"_id": g.user}, {"$addToSet": {"selected": course_id}}, upsert=True)
+    crns = (request.get_json(silent=True) or {}).get("placed") or []
+    if not isinstance(crns, list) or not all(isinstance(c, str) for c in crns):
+        abort(400, "Those sections don't look right.")
+    profile = load_profile()
+    if course_id[:6] in terms_of(profile):
+        stay_put(profile | {"term": course_id[:6]})
+    offered = {s["crn"] for cls in course["classes"] for s in cls["sections"]}
+    keep = {"$set": {f"placed.{lock_key(course)}": [c for c in crns if c in offered]}} if crns else {}
+    db.profiles.update_one({"_id": g.user}, {"$addToSet": {"selected": course_id}, "$pull": {"unoutlined": course_id}} | keep, upsert=True)
     return jsonify(plan_json(load_profile()))
 
 
@@ -778,8 +895,17 @@ def preview(course_id):
 
 @app.delete("/api/plan/<course_id>")
 def remove_course(course_id):
-    db.profiles.update_one({"_id": g.user}, {"$pull": {"selected": course_id}, "$unset": {f"locked.{course_id}": ""}})
+    profile = load_profile()
+    if course_id[:6] in terms_of(profile):
+        stay_put(profile | {"term": course_id[:6]}, course_id)
+    db.profiles.update_one({"_id": g.user}, {"$pull": {"selected": course_id}, "$unset": forget(load_profile(), course_id)})
     return jsonify(plan_json(load_profile()))
+
+
+def forget(profile, course_id):
+    """What to unset when a course leaves the plan: its chosen sections and its professor."""
+    chosen = [k for k in profile["locked"] if k.partition("@")[0] == course_id]
+    return {f"professors.{course_id}": "", **{f"locked.{k}": "" for k in chosen}}
 
 
 @app.put("/api/choice/<course_id>/<crn>")
@@ -788,20 +914,23 @@ def choose_section(course_id, crn):
     course = find_course(course_id)
     profile = load_profile()
     offered = {s["crn"] for cls in schedule.classes_for(course, profile["campus"]) for s in cls["sections"]} if course else set()
-    if course and is_estimate(course):
-        abort(400, "This semester's sections aren't published yet, so there's nothing to choose.")
     if crn not in offered:
         abort(404, "That section is no longer offered on this campus.")
-    chosen = schedule.choose(course, profile["locked"].get(course_id, []), crn)
+    if course_id[:6] in terms_of(profile):
+        stay_put(profile | {"term": course_id[:6]})
+    chosen = schedule.choose(course, locks(profile, course), crn)
     db.profiles.update_one({"_id": g.user}, {
-        "$addToSet": {"selected": course_id}, "$set": {f"locked.{course_id}": chosen},
+        "$addToSet": {"selected": course_id}, "$set": {f"locked.{lock_key(course)}": chosen},
     }, upsert=True)
     return jsonify(plan_json(load_profile()))
 
 
 @app.delete("/api/choice/<course_id>/<crn>")
 def undo_choice(course_id, crn):
-    db.profiles.update_one({"_id": g.user}, {"$pull": {f"locked.{course_id}": crn}})
+    course = find_course(course_id)
+    if course:
+        stay_put(in_term(load_profile(), course_id), course_id)
+        db.profiles.update_one({"_id": g.user}, {"$pull": {f"locked.{lock_key(course)}": crn}})
     return jsonify(plan_json(load_profile()))
 
 
@@ -811,12 +940,11 @@ def sections(course_id):
     course = find_course(course_id)
     if not course:
         abort(404, "That course is no longer offered.")
-    profile = load_profile()
-    return jsonify(sections_json(course, profile))
+    return jsonify(sections_json(course, in_term(load_profile(), course_id)))
 
 
 def sections_json(course, profile):
-    locked = profile["locked"].get(course["_id"], [])
+    locked = locks(profile, course)
     classes = schedule.section_fits(course, selected_courses(profile), profile, locked)
     checked = None if is_estimate(course) else course.get("checked")
     seats = checked["seats"] if checked else {}
@@ -872,47 +1000,344 @@ def verify(course_id):
     return jsonify(sections_json(course, profile) | {"plan": plan_json(profile)})
 
 
+STALE = timedelta(days=30)  # older answers are still shown, but looked up again
+NO_RATINGS = "No ratings found on RateMyProfessors."
+
+
+def is_stale(saved, age=STALE):
+    return datetime.now(timezone.utc) - saved["fetchedAt"].replace(tzinfo=timezone.utc) > age
+
+
+def looked_up(collection, key, fetch, fresh=False):
+    """A saved answer, or a new one from fetch(), which returns the fields to save, or None to save nothing.
+
+    Answers are kept for good. `fresh` asks again unless it's from today, and keeps the old one if that fails.
+    """
+    saved = collection.find_one({"_id": key})
+    if saved and not (fresh and is_stale(saved, timedelta(days=1))):
+        return saved
+    try:
+        fields = fetch()
+    except (requests.RequestException, ratings.Unavailable):
+        if saved:
+            return saved
+        raise
+    if fields is None:
+        return saved
+    new = {"_id": key, **fields, "fetchedAt": datetime.now(timezone.utc)}
+    collection.replace_one({"_id": key}, new, upsert=True)
+    return new
+
+
 @app.get("/api/instructors/<subject>/<number>")
 def instructors(subject, number):
-    key = f"{subject} {number}"
-    cached = db.instructors.find_one({"_id": key})
-    if not cached:
-        cached = {
-            "_id": key,
-            "history": purdue.instructors_for(subject, number),
-            "fetchedAt": datetime.now(timezone.utc),
-        }
-        db.instructors.replace_one({"_id": key}, cached, upsert=True)
-    return jsonify(cached["history"])
+    return jsonify(looked_up(db.instructors, f"{subject} {number}", lambda: {"history": purdue.instructors_for(subject, number)}, "fresh" in request.args)["history"])
 
 
 @app.get("/api/professor")
 def professor():
     """What one professor has taught, and their rating if we have it."""
-    name = request.args.get("name", "").strip()
-    found = db.professors.find_one({"_id": name})
-    if not found:
+    name, fresh = request.args.get("name", "").strip(), "fresh" in request.args
+
+    def fetch():
         courses, people = purdue.taught_by(name)
-        if not people:
-            abort(404, "Purdue.io doesn't list this professor.")
-        found = {"_id": name, "courses": courses, "people": people, "fetchedAt": datetime.now(timezone.utc)}
-        db.professors.replace_one({"_id": name}, found, upsert=True)
-    rating, note = professor_rating(name, found["people"])
-    return jsonify(name=name, courses=found["courses"], people=found["people"], rating=rating, ratingNote=note)
+        return {"courses": courses, "people": people} if people else None
+    found = looked_up(db.professors, name, fetch, fresh)
+    if not found:
+        # Someone new, or a name typed a little differently.
+        rating, note = professor_rating(name, 1, fresh)
+        if note == NO_RATINGS:
+            abort(404, "Nothing is listed under this name. Check the spelling.")
+        return jsonify(name=name, courses=[], people=0, rating=rating, ratingNote=note)
+    rating, note = professor_rating(name, found["people"], fresh)
+    return jsonify(professor_json(found, rating, note))
 
 
-def professor_rating(name, people):
+def professor_json(found, rating, note):
+    return {"name": found["_id"], "courses": found["courses"], "people": found["people"], "rating": rating, "ratingNote": note}
+
+
+def professor_rating(name, people, fresh=False):
     """(rating, None), or (None, why there isn't one)."""
     if people > 1:
         return None, "Ratings aren't shown because we can't tell which person they're for."
-    saved = db.ratings.find_one({"_id": name})
-    if not saved:
+    try:
+        return rating_of(looked_up(db.ratings, name, lambda: {"found": ratings.find(name)}, fresh))
+    except ratings.Unavailable:
+        return None, "Ratings aren't available right now."
+
+
+def rating_of(saved):
+    return saved["found"], None if saved["found"] else NO_RATINGS
+
+
+def saved_answers(codes, names):
+    """Everything already looked up for these courses and people, so the page doesn't have to ask one by one.
+
+    Covers the newest lecturers of each course too, because those are the ones a student chooses from.
+    """
+    history = {c["_id"]: c for c in db.instructors.find({"_id": {"$in": sorted(codes)}})}
+    names = set(names)
+    for c in history.values():
+        names |= set(list(dict.fromkeys(p for t in c["history"] for p in t["instructors"]))[:15])
+    found = {p["_id"]: p for p in db.professors.find({"_id": {"$in": sorted(names)}})}
+    rated = {r["_id"]: r for r in db.ratings.find({"_id": {"$in": sorted(names)}})}
+    people = {}
+    for name, p in found.items():
+        if p["people"] > 1:
+            people[name] = professor_json(p, *professor_rating(name, p["people"]))
+        elif name in rated:
+            people[name] = professor_json(p, *rating_of(rated[name]))
+    old = [n for n in people if is_stale(found[n]) or n in rated and is_stale(rated[n]) or any("years" not in c for c in found[n]["courses"])]
+    return {"history": {code: c["history"] for code, c in history.items()}, "people": people,
+            "oldPeople": old, "oldHistory": [code for code, c in history.items() if is_stale(c)]}
+
+
+def teachers(sections):
+    """[{name, types}] for the names Purdue gives these sections, lecturers first."""
+    found = {}
+    for s in sorted(sections, key=lambda s: s["type"] != "Lecture"):
+        for name in sorted({p for m in s["meetings"] for p in m["instructors"]}):
+            found.setdefault(name, []).append(s["type"])
+    return [{"name": name, "types": types} for name, types in found.items()]
+
+
+def finished_courses(profile):
+    """[(term, code)] for finished courses whose semester the student has given. Another entry covers planned ones."""
+    return [(t, c) for c, t in sorted(profile["taken"].items()) if t != "credit" and c in profile["completed"]]
+
+
+def suggested_courses(profile):
+    """{term: [course]} for what auto plot suggests, with the class to schedule, or no id if none is offered."""
+    if not profile["auto"]:
+        return {}
+    data, found = degree_plan(profile), {}
+    wanted = {term: [i["code"] for i in data["suggested"][n] if i["code"]] for n, term in enumerate(data["terms"], 1)}
+    wanted = {term: codes for term, codes in wanted.items() if codes}
+    if not wanted:
+        return {}
+    # One question for every semester, without the parts that only the timetable needs.
+    listed = sorted(db.offerings.find({"$or": [{"term": stand_in(term), "code": {"$in": codes}} for term, codes in wanted.items()],
+                                       "classes.campus": on_campus(profile["campus"])},
+                                      {"code": 1, "title": 1, "credits": 1, "term": 1, "classes.campus": 1, "classes.sections.type": 1}), key=lambda c: c["title"])
+    for term, codes in wanted.items():
+        offered = {}
+        for c in (as_planned(c, term) for c in listed if c["term"] == stand_in(term) and c["code"] in codes):
+            types = {s["type"] for cls in schedule.classes_for(c, profile["campus"]) for s in cls["sections"]}
+            if not types <= recommend.ARRANGED:
+                offered.setdefault(c["code"], c)
+        found[term] = [{
+            "key": offered[code]["_id"] if code in offered else f"{term}-{code}", "id": offered[code]["_id"] if code in offered else None, "code": code,
+            "title": offered[code]["title"] if code in offered else data["titles"].get(code, ""),
+            "credits": offered[code]["credits"] if code in offered else data["credits"].get(code),
+            "said": profile["professors"].get(offered[code]["_id"]) if code in offered else None, "listed": [], "sections": [], "suggested": True,
+        } for code in codes]
+    return found
+
+
+@app.get("/api/professors")
+def professors():
+    """The professors page: each semester's courses and who teaches them, as far as anyone has said."""
+    profile = load_profile()
+    terms = terms_of(profile)
+    done = finished_courses(profile)
+    titles = {c["_id"]: c["title"] for c in db.catalog.find({"_id": {"$in": [c for _, c in done]}}, {"title": 1})}
+    years = dict(zip(terms, roadmap.years_of(terms)))
+    ideas = suggested_courses(profile)
+    semesters = []
+    for term in sorted({*terms, *(t for t, _ in done)}):
+        courses, problem = [], None
+        if term in years:
+            there = profile | {"term": term}
+            chosen = selected_courses(there)
+            planned = timetable(there, chosen) if chosen else {"courses": [], "problem": None}
+            problem = planned["problem"]
+            for c in planned["courses"]:
+                courses.append({"key": c["id"], "id": c["id"], "code": c["code"], "title": c["title"], "credits": c["credits"],
+                                "said": profile["professors"].get(c["id"]), "listed": teachers(c["sections"]),
+                                "sections": c["sections"]})
+        codes = {c["code"] for c in courses}
+        for t, code in done:
+            if t == term and code not in codes:
+                key = f"{term}-{code}"
+                courses.append({"key": key, "id": None, "code": code, "title": titles.get(code, ""), "credits": None,
+                                "said": profile["professors"].get(key), "listed": [], "sections": []})
+        courses += [c for c in ideas.get(term, []) if c["code"] not in {x["code"] for x in courses}]
+        source = stand_in(term)
+        semesters.append({"problem": problem, "term": term, "name": roadmap.term_name(term), "year": years.get(term), "past": term < roadmap.current_term(),
+                          "source": source and roadmap.term_name(source), "estimate": source != term, "courses": courses})
+    listed = [c for s in semesters for c in s["courses"]]
+    saved = saved_answers({c["code"] for c in listed}, {n for c in listed for n in (c["said"], *(p["name"] for p in c["listed"])) if n})
+    return jsonify(semesters=semesters, saved=saved, auto=profile["auto"], undated=sorted(c for c in profile["completed"] if c not in profile["taken"]))
+
+
+@app.put("/api/professors/<key>")
+def set_professor(key):
+    """Remember who teaches a course. An empty name forgets it. Moves to a section Purdue lists under that name, if one fits."""
+    name = (request.get_json() or {}).get("name")
+    if not isinstance(name, str) or len(name) > 80 or not re.fullmatch(r"[^\W\d_][\w .,'’()-]*|", name.strip()):
+        abort(400, "Type the professor's name, such as Jane Smith.")
+    name = " ".join(name.split())
+    profile = load_profile()
+    # A suggested course can have one before it's scheduled.
+    course = find_course(key) if key.partition("-")[0] in terms_of(profile) else None
+    if not course and key not in profile["selected"] and key not in {f"{t}-{c}" for t, c in finished_courses(profile)}:
+        abort(404, "That course isn't in your plan any more.")
+    if not name:
+        db.profiles.update_one({"_id": g.user}, {"$unset": {f"professors.{key}": ""}})
+        return jsonify(moved=None, plan=plan_json(load_profile()))
+    changes, moved = {f"professors.{key}": name}, None
+    if course and key in profile["selected"]:
+        there = in_term(profile, key)
+        fits = [(s, status) for cls in schedule.section_fits(course, selected_courses(there), there, locks(profile, course))
+                for s, status, _ in cls if status in ("chosen", "fits") and any(name in m["instructors"] for m in s["meetings"])]
+        fits.sort(key=lambda f: (f[0]["type"] != "Lecture", f[1] != "chosen"))
+        if fits:
+            stay_put(there)
+            section, status = fits[0]
+            changes[f"locked.{lock_key(course)}"] = schedule.choose(course, locks(profile, course), section["crn"])
+            moved = section["type"] if status == "fits" else None
+    db.profiles.update_one({"_id": g.user}, {"$set": changes})
+    return jsonify(moved=moved, plan=plan_json(load_profile()))
+
+
+def week_around(profile, course):
+    """How the semester could be arranged around each section of one course.
+
+    Returns a function: crn -> {works, why, moves, released, built, locked}. The other courses stay where they
+    are when they can. If one must move although the student chose its section, that choice is given up.
+    """
+    kept = [c for c in selected_courses(profile) if c["_id"] != course["_id"]]
+    free = {}
+    for c in find_offerings(profile["term"], {"_id": {"$in": [f"{stand_in(profile['term'])}-{c['_id'].split('-', 1)[1]}" for c in kept]}}):
+        free[c["_id"]] = c | {"placed": [*locks(profile, c), *profile["placed"].get(lock_key(c), [])]}
+    held = [c["_id"] for c in kept if locks(profile, c)]
+    try:
+        now = schedule.build(selected_courses(profile), profile) or {}
+    except schedule.TooManySteps:
+        now = {}
+    crns = lambda sections: {s["crn"] for s in sections}
+
+    def plan(crn):
+        locked = schedule.choose(course, locks(profile, course), crn)
+        anchor = schedule.keep(course, locked) | {"placed": list(crns(now.get(course["_id"], [])))}
+        section = next(s for cls in course["classes"] for s in cls["sections"] if s["crn"] == crn)
+        no = {"works": False, "moves": [], "released": [], "built": None, "locked": locked}
+        if not schedule.allowed(section, profile):
+            return no | {"why": "Outside your days or times"}
         try:
-            saved = {"_id": name, "found": ratings.find(name), "fetchedAt": datetime.now(timezone.utc)}
-        except ratings.Unavailable:
-            return None, "Ratings aren't available right now."
-        db.ratings.replace_one({"_id": name}, saved, upsert=True)
-    return saved["found"], None if saved["found"] else "No ratings found on RateMyProfessors."
+            if schedule.build([anchor], profile) is None:
+                return no | {"why": "No linked section fits with it"}
+            # Give up as few choices as possible: none, then any one of them, then all.
+            for release in [(), *((i,) for i in held), held] if held else [()]:
+                built = schedule.build([anchor, *(free[c["_id"]] if c["_id"] in release else c for c in kept)], profile)
+                if built:
+                    moves = [c["code"] for c in kept if c["_id"] in now and crns(now[c["_id"]]) != crns(built[c["_id"]])]
+                    released = [i for i in release if not set(locks(profile, free[i])) <= crns(built[i])]
+                    return {"works": True, "why": "", "moves": moves, "released": released, "built": built, "locked": locked}
+            clashing = [c["code"] for c in kept if schedule.build([anchor, free[c["_id"]]], profile) is None]
+        except schedule.TooManySteps:
+            return no | {"works": None, "why": "Too many combinations to check"}
+        return no | {"why": f"Always overlaps {' and '.join(clashing)}" if clashing else "Your other courses can't all fit around it"}
+    return plan
+
+
+def planned_course(course_id):
+    """(the profile with this course's semester open, the course), for a course in the student's plan."""
+    profile = in_term(load_profile(), course_id)
+    course = find_course(course_id)
+    if not course or course_id not in profile["selected"]:
+        abort(404, "That course isn't in your plan any more.")
+    return profile, course
+
+
+@app.get("/api/around/<course_id>")
+def around(course_id):
+    """The sections a professor could be teaching, and what building the week around each one would change."""
+    profile, course = planned_course(course_id)
+    name = request.args.get("name", "")
+    listed = [s for cls in schedule.classes_for(course, profile["campus"]) for s in cls["sections"]]
+    theirs = [s for s in listed if any(name in m["instructors"] for m in s["meetings"])]
+    # Without a name on any section, it's one of the lectures, or whatever the course has instead.
+    offered = theirs or [s for s in listed if s["type"] == "Lecture"] or listed
+    plan, chosen = week_around(profile, course), locks(profile, course)
+    options, stopped = [], False
+    for s in offered:
+        found = {"works": None, "why": "Not checked", "moves": [], "released": []} if stopped else plan(s["crn"])
+        stopped = stopped or found["works"] is None  # the rest would be just as slow
+        options.append({**{k: s[k] for k in ("crn", "type", "meetings")}, "chosen": s["crn"] in chosen,
+                        **{k: found[k] for k in ("works", "why", "moves")}, "released": len(found["released"])})
+    return jsonify(options=options, named=bool(theirs), estimate=is_estimate(course))
+
+
+@app.post("/api/around/<course_id>/<crn>")
+def build_around(course_id, crn):
+    """Hold this section and arrange the semester's other courses around it."""
+    profile, course = planned_course(course_id)
+    if crn not in {s["crn"] for cls in schedule.classes_for(course, profile["campus"]) for s in cls["sections"]}:
+        abort(404, "That section is no longer offered on this campus.")
+    found = week_around(profile, course)(crn)
+    if not found["works"]:
+        return jsonify(error=f"This week can't be built around that section. {found['why']}."), 409
+    keys = {c["_id"]: lock_key(c) for c in selected_courses(profile)}
+    changes = {f"placed.{keys[i]}": [s["crn"] for s in sections] for i, sections in found["built"].items()}
+    update = {"$set": changes | {f"locked.{lock_key(course)}": found["locked"]}}
+    if found["released"]:
+        update["$unset"] = {f"locked.{keys[i]}": "" for i in found["released"]}
+    db.profiles.update_one({"_id": g.user}, update)
+    return jsonify(plan=plan_json(load_profile()), moves=found["moves"])
+
+
+@app.get("/api/swap/<course_id>")
+def alternatives(course_id):
+    """Courses to take instead of this one: others that meet the same requirement, or a search."""
+    profile = in_term(load_profile(), course_id)
+    course = find_course(course_id)
+    if not course or course_id not in profile["selected"]:
+        abort(404, "That course isn't in your plan any more.")
+    q = request.args.get("q", "").strip()
+    chosen = chosen_courses(profile)
+    planned = {c["code"] for listed in chosen.values() for c in listed}
+    others = [c for c in selected_courses(profile) if c["_id"] != course_id]
+    result = audit_plan(profile, chosen)
+    groups = [i for i in (result["groups"] + result["core"] if result else []) if course["code"] in i["courses"]]
+    base = {"classes.campus": on_campus(profile["campus"])}
+    if q:
+        found = find_offerings(profile["term"], base | course_query(q))
+    else:
+        ways = [requirements.option_query(part) for i in groups if not i.get("broad") for o in i["options"] for part in requirements.codes(o)]
+        either = [{"code": {"$in": [w for w in ways if isinstance(w, str)]}}, *(w for w in ways if isinstance(w, dict))]
+        found = find_offerings(profile["term"], base | {"$or": either}) if ways else []
+    found = [c for c in found if c["code"] not in planned and c["code"] not in profile["completed"] and prerequisites_met(c, profile) is not False]
+    if q:
+        found.sort(key=lambda c: (c["code"], c["title"]))
+    else:
+        without = audit_plan(profile, {n: [c for c in listed if c["code"] != course["code"]] for n, listed in chosen.items()})
+        rank = {c["_id"]: recommend.score(c, profile["interests"], profile["completed"], without)[0] for c in found}
+        found.sort(key=lambda c: (-rank[c["_id"]], c["code"], c["title"]))
+
+    def works(c):
+        try:
+            return schedule.build([*others, c], profile) is not None
+        except schedule.TooManySteps:
+            return None
+    listed = [summary(c, profile["campus"]) | {"fits": works(c)} for c in found[:30]]
+    listed.sort(key=lambda c: c["fits"] is False)
+    return jsonify(courses=listed[:20], more=max(0, len(found) - 20), needs=[i.get("name") or course["code"] for i in groups])
+
+
+@app.post("/api/swap/<course_id>/<new_id>")
+def swap(course_id, new_id):
+    """Put another course from the same semester in this one's place."""
+    profile = in_term(load_profile(), course_id)
+    if new_id.partition("-")[0] != profile["term"] or not find_course(new_id):
+        abort(404, "That course is no longer offered.")
+    if course_id not in profile["selected"]:
+        abort(404, "That course isn't in your plan any more.")
+    stay_put(profile, course_id)
+    selected = [new_id if i == course_id else i for i in profile["selected"] if i != new_id]
+    db.profiles.update_one({"_id": g.user}, {"$set": {"selected": selected}, "$unset": forget(profile, course_id)})
+    return jsonify(plan_json(load_profile()))
 
 
 @app.errorhandler(accounts.Refused)

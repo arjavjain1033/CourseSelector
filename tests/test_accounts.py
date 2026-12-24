@@ -1,7 +1,7 @@
 """Accounts, against a temporary database in the local Docker MongoDB (never the one in .env)."""
 import sys
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -120,8 +120,8 @@ def test_professor_card(browser, db, monkeypatch):
     card = client.get("/api/professor?name=Pat O'Neil").json
     assert calls == ["Name eq 'Pat O''Neil'"]
     assert card["courses"] == [
-        {"code": "CS 24000", "title": "C", "latest": "Spring 2026", "terms": 1},
-        {"code": "CS 18000", "title": "Programming", "latest": "Fall 2025", "terms": 2}]
+        {"code": "CS 24000", "title": "C", "latest": "Spring 2026", "terms": 1, "years": [2026]},
+        {"code": "CS 18000", "title": "Programming", "latest": "Fall 2025", "terms": 2, "years": [2024, 2025]}]
     assert card["rating"] is None and card["ratingNote"].startswith("Ratings aren't available")
     assert "private@example.com" not in str(card)
     looked_up = []
@@ -136,9 +136,11 @@ def test_professor_card(browser, db, monkeypatch):
 
 def test_unknown_professor(browser, db, monkeypatch):
     monkeypatch.setattr(web.purdue, "get", lambda *a, **k: [])
+    monkeypatch.setattr(web.ratings, "find", lambda name: {"count": 3} if name == "New Hire" else None)
     client = browser()
     client.post("/api/signup", json=LOGIN)
     assert client.get("/api/professor?name=Nobody").status_code == 404
+    assert client.get("/api/professor?name=New Hire").json["rating"]["count"] == 3  # rated, but new to Purdue.io
     assert db.professors.count_documents({}) == 0
 
 
@@ -228,6 +230,21 @@ def test_four_years(student):
     assert "CS 25100" in suggested(student, 3)
 
 
+@pytest.mark.parametrize("auto", [True, False])
+def test_required_courses_are_marked(student, db, auto):
+    poetry = db.offerings.find_one({"code": "MA 16200"}) | {"_id": "202620-ENGL-23700", "code": "ENGL 23700", "subject": "ENGL", "number": "23700"}
+    db.offerings.insert_one(poetry)
+    student.put("/api/profile", json=PROFILE | {"auto": auto, "completed": ["CS 18000", "HIST 10300"]})
+    student.post("/api/plan/202620-CS-18200")
+    student.post("/api/plan/202620-ENGL-23700")
+    marks = {c["code"]: c["required"] for s in student.get("/api/years").json["semesters"]
+             for kind in ("done", "chosen", "suggested") for c in s[kind] if c["code"]}
+    assert marks["CS 18000"] and marks["CS 18200"] and marks["CS 24000"] and marks["CS 25200"]
+    assert not marks["HIST 10300"] and not marks["ENGL 23700"] and not marks["ENGL 10600"]
+    student.put("/api/profile", json=PROFILE | {"auto": auto, "major": "Nursing"})  # no course list, so nothing to go by
+    assert not any(c.get("required") for s in student.get("/api/years").json["semesters"] for c in s["suggested"])
+
+
 def leads_to(client):
     """{code: what it's needed for} for everything on the degree plan page."""
     years = client.get("/api/years").json
@@ -289,10 +306,252 @@ def test_recommendations_follow_the_four_year_plan(student):
     assert not later & {"CS 18200", "CS 24000", "MA 16200"}  # the plan has those done by then
 
 
-def test_another_years_sections_cannot_be_chosen_or_checked(student):
+def crns(plan):
+    return {c["code"]: [(s["crn"], s["locked"]) for s in c["sections"]] for c in plan["courses"]}
+
+
+def two_lectures(db, code="CS 25100", people=()):
+    """A second lecture, 222, at another time. Lectures are taught by `people`, in order."""
+    people = [*people, None, None]
+    meeting = lambda day, name: {"days": [day], "start": 600, "end": 650, "from": None, "to": None, "room": "", "instructors": [name] if name else []}
+    db.offerings.update_one({"code": code}, {"$set": {"classes.0.sections": [
+        {"crn": "111", "type": "Lecture", "meetings": [meeting(0, people[0])]}, {"crn": "222", "type": "Lecture", "meetings": [meeting(1, people[1])]}]}})
+
+
+def test_sections_can_be_chosen_before_a_term_is_published(student, db):
+    two_lectures(db)
+    student.put("/api/semester/202720")
+    plan = student.put("/api/choice/202720-CS-25100/222").json
+    assert crns(plan) == {"CS 25100": [("222", True)]}
+    new = db.offerings.find_one({"_id": "202620-CS-25100"}) | {"_id": "202720-CS-25100", "term": "202720"}
+    db.offerings.insert_one(new)
+    db.terms.insert_one({"_id": "202720", "name": "Spring 2027"})
+    # The same CRN could now be anything, so the old choice doesn't count.
+    assert crns(student.get("/api/state").json["plan"]) == {"CS 25100": [("111", False)]}
+
+
+def test_undoing_and_removing_a_choice(student, db):
+    two_lectures(db)
+    for course in ("202620-CS-25100", "202820-CS-25100"):
+        student.put(f"/api/semester/{course[:6]}")
+        student.put(f"/api/choice/{course}/222")
+        assert crns(student.delete(f"/api/choice/{course}/222").json) == {"CS 25100": [("111", False)]}
+        student.put(f"/api/choice/{course}/222")
+        student.delete(f"/api/plan/{course}")
+        assert crns(student.post(f"/api/plan/{course}").json) == {"CS 25100": [("111", False)]}
+
+
+def test_choosing_a_section_leaves_other_courses_alone(student, db):
+    at = lambda crn, day: {"crn": crn, "type": "Lecture", "meetings": [
+        {"days": [day], "start": 600, "end": 650, "from": None, "to": None, "room": "", "instructors": []}]}
+    for code, days in (("CS 18200", (0, 1, 2)), ("CS 24000", (0, 1, 2)), ("CS 25100", (0, 1, 2, 3))):
+        db.offerings.update_one({"code": code}, {"$set": {"classes.0.sections": [at(f"{code[3:]}{d}", d) for d in days]}})
+        student.post(f"/api/plan/202620-{code[:2]}-{code[3:]}")
+    before = crns(student.get("/api/state").json["plan"])
+    free = {"0", "1", "2", "3"} - {s[0][0][-1] for s in before.values()}
+    assert free == {"3"}
+    after = crns(student.put("/api/choice/202620-CS-25100/251003").json)
+    assert after == before | {"CS 25100": [("251003", True)]}
+    # Taking someone else's time moves only them.
+    after = crns(student.put(f"/api/choice/202620-CS-25100/{before['CS 25100'][0][0]}").json)
+    assert after == before | {"CS 25100": [(before["CS 25100"][0][0], True)]}
+
+
+def lectures(db, code, *days, people=()):
+    """Replace a course's sections: one lecture on each of these days, all at 10. CRNs are the number and the day."""
+    people = [*people, *[None] * len(days)]
+    db.offerings.update_one({"code": code}, {"$set": {"classes.0.sections": [
+        {"crn": f"{code[3:]}{d}", "type": "Lecture", "meetings": [{"days": [d], "start": 600, "end": 650, "from": None, "to": None, "room": "",
+                                                                    "instructors": [people[i]] if people[i] else []}]} for i, d in enumerate(days)]}})
+
+
+def test_building_a_week_around_a_section(student, db):
+    lectures(db, "CS 25100", 0, 1, people=["Ada Example", "Bo Sample"])
+    lectures(db, "CS 18200", 0, 1, 2)
+    lectures(db, "CS 24000", 3)
+    ids = {c: f"202620-{c.replace(' ', '-')}" for c in ("CS 25100", "CS 18200", "CS 24000")}
+    student.put(f"/api/choice/{ids['CS 25100']}/251000")
+    student.put(f"/api/choice/{ids['CS 18200']}/182001")
+    student.post(f"/api/plan/{ids['CS 24000']}")
+    student.put("/api/semester/202820")  # works whichever semester is open
+    options = lambda name="": {o["crn"]: o for o in student.get(f"/api/around/{ids['CS 25100']}?name={name}").json["options"]}
+    assert set(options("Bo Sample")) == {"251001"} and set(options("Someone Else")) == {"251000", "251001"}
+    # 182001 was chosen, but it's in the way.
+    assert (options()["251001"]["moves"], options()["251001"]["released"]) == (["CS 18200"], 1)
+    assert (options()["251000"]["moves"], options()["251000"]["released"], options()["251000"]["chosen"]) == ([], 0, True)
+    assert student.post(f"/api/around/{ids['CS 25100']}/251001").json["moves"] == ["CS 18200"]
+    plan = crns(student.put("/api/semester/202620").json["plan"])
+    assert plan["CS 25100"] == [("251001", True)] and plan["CS 24000"] == [("240003", False)]
+    assert plan["CS 18200"][0][0] in ("182000", "182002") and not plan["CS 18200"][0][1]
+
+
+def test_a_week_that_cannot_be_built_changes_nothing(student, db):
+    lectures(db, "CS 25100", 0, 1)
+    lectures(db, "CS 24000", 1)
+    student.post("/api/plan/202620-CS-25100")
+    student.post("/api/plan/202620-CS-24000")
+    before = crns(student.get("/api/state").json["plan"])
+    option = student.get("/api/around/202620-CS-25100").json["options"][1]
+    assert option["works"] is False and "CS 24000" in option["why"]
+    answer = student.post("/api/around/202620-CS-25100/251001")
+    assert answer.status_code == 409 and "CS 24000" in answer.json["error"]
+    assert crns(student.get("/api/state").json["plan"]) == before
+    assert student.get("/api/around/202620-CS-18200").status_code == 404  # not in the plan
+    assert student.post("/api/around/202620-CS-25100/999").status_code == 404
+
+
+def test_saved_professors_come_with_the_page(student, db, monkeypatch):
+    calls = []
+    monkeypatch.setattr(web.purdue, "instructors_for", lambda *a: calls.append(a) or [{"term": "Fall 2025", "instructors": ["Ada Example", "Bo Sample"]}])
+    monkeypatch.setattr(web.purdue, "taught_by", lambda name: calls.append(name) or ([{"code": "CS 25100", "title": "T", "latest": "Fall 2025", "terms": 1, "years": [2025]}], 1))
+    monkeypatch.setattr(web.ratings, "find", lambda name: calls.append(name) or {"rating": len(calls)})
+    student.put("/api/profile", json=PROFILE | {"auto": False})
+    student.post("/api/plan/202620-CS-25100")
+    page = lambda: student.get("/api/professors").json["saved"]
+    assert page() == {"history": {}, "people": {}, "oldPeople": [], "oldHistory": []}
+    student.get("/api/instructors/CS/25100")
+    first = student.get("/api/professor?name=Ada Example").json
+    asked = len(calls)
+    saved = page()
+    assert saved["people"] == {"Ada Example": first} and saved["history"]["CS 25100"][0]["term"] == "Fall 2025"
+    assert not saved["oldPeople"] and len(calls) == asked  # the page itself never asks anyone
+    # Old answers are still shown, and marked so the page can ask for new ones.
+    for c in (db.professors, db.ratings, db.instructors):
+        c.update_many({}, {"$set": {"fetchedAt": datetime.now(timezone.utc) - timedelta(days=90)}})
+    saved = page()
+    assert saved["people"] == {"Ada Example": first} and saved["oldPeople"] == ["Ada Example"] and saved["oldHistory"] == ["CS 25100"]
+    assert student.get("/api/professor?name=Ada Example").json == first and len(calls) == asked
+    def down(name):
+        raise web.ratings.Unavailable
+    monkeypatch.setattr(web.ratings, "find", down)
+    assert student.get("/api/professor?name=Ada Example&fresh=1").json["rating"] == first["rating"]  # better than nothing
+    monkeypatch.setattr(web.ratings, "find", lambda name: {"rating": 99})
+    assert student.get("/api/professor?name=Ada Example&fresh=1").json["rating"] == {"rating": 99}
+    assert page()["oldPeople"] == []
+
+
+def test_auto_plot_fills_the_professors_page(student):
+    student.put("/api/profile", json=PROFILE | {"auto": True})
+    found = by_code(student)
+    assert found["CS 18200"]["suggested"] and found["CS 18200"]["term"] == "202620"
+    assert student.put(f"/api/professors/{found['CS 18200']['id']}", json={"name": "Cy Test"}).status_code == 200
+    student.post(f"/api/plan/{found['CS 18200']['id']}")
+    now = by_code(student)["CS 18200"]
+    assert not now.get("suggested") and now["said"] == "Cy Test"  # scheduling it keeps the professor
+    student.put("/api/profile", json=PROFILE | {"auto": False})
+    assert set(by_code(student)) == {"CS 18200"}
+
+
+def test_auto_plot_is_outlined_in_the_week(student, db):
+    student.put("/api/profile", json=PROFILE | {"auto": True})
+    before = student.get("/api/state").json
+    found = student.get("/api/outline").json
+    assert found["term"] == "202620" and "CS 18200" in {c["code"] for c in found["courses"]}
+    assert student.get("/api/state").json == before  # looking changes nothing
+    drawn = {c["code"]: [s["crn"] for s in c["sections"]] for c in found["courses"]}
+    ideas = {c["code"]: c["id"] for c in found["courses"]}
+    # Adding one keeps the section it was outlined in, and it's no longer an outline.
+    plan = student.post(f"/api/plan/{ideas['CS 18200']}", json={"placed": drawn["CS 18200"]}).json
+    assert [crn for crn, _ in crns(plan)["CS 18200"]] == drawn["CS 18200"]
+    assert "CS 18200" not in {c["code"] for c in student.get("/api/outline").json["courses"]}
+    assert student.post(f"/api/plan/{ideas['CS 18200']}", json={"placed": "x"}).status_code == 400
+    student.put("/api/profile", json=PROFILE | {"auto": False})
+    assert student.get("/api/outline").json == {"term": "202620", "courses": [], "left": [], "removed": []}
+
+
+def test_outlines_fit_around_the_plan(student, db):
+    student.put("/api/profile", json=PROFILE | {"auto": True})
+    lectures(db, "CS 18200", 0, 1)
+    lectures(db, "CS 25100", 0)
+    student.post("/api/plan/202620-CS-25100")
+    student.put("/api/choice/202620-CS-25100/251000")
+    mine = {c["code"]: c for c in student.get("/api/outline").json["courses"]}
+    assert [s["crn"] for s in mine["CS 18200"]["sections"]] == ["182001"]  # the free time, not the taken one
+    lectures(db, "CS 18200", 0)
+    found = student.get("/api/outline").json
+    assert "CS 18200" not in {c["code"] for c in found["courses"]} and {"code": "CS 18200", "offered": True} in found["left"]
+
+
+def test_an_outline_can_be_removed_and_put_back(student, db):
+    student.put("/api/profile", json=PROFILE | {"auto": True})
+    lectures(db, "CS 18200", 0)
+    lectures(db, "CS 24000", 0)  # the same time, so only one can be outlined
+    codes = lambda found: {c["code"] for c in found["courses"]}
+    ids = {"CS 18200": "202620-CS-18200", "CS 24000": "202620-CS-24000"}
+    first = student.get("/api/outline").json
+    (shown,), (other,) = codes(first) & set(ids), set(ids) - codes(first)
+    put = lambda course, value: student.put(f"/api/outline/{course}", json={"shown": value})
+    now = put(ids[shown], False).json
+    assert shown not in codes(now) and other in codes(now)  # the time it left goes to the other one
+    assert now["removed"] == [{"id": ids[shown], "code": shown}]
+    assert student.get("/api/outline").json == now and shown in suggested(student, 2)  # kept, and still in the degree plan
+    assert codes(put(ids[shown], True).json) == codes(first)
+    put(ids[shown], False)
+    student.post(f"/api/plan/{ids[shown]}")
+    student.delete(f"/api/plan/{ids[shown]}")
+    assert student.get("/api/outline").json["removed"] == []  # adding it counts as wanting it again
+    assert put("202620-CS-99900", False).status_code == 404 and put(ids[shown], "no").status_code == 400
+
+
+def by_code(client):
+    return {c["code"]: c | {"term": s["term"]} for s in client.get("/api/professors").json["semesters"] for c in s["courses"]}
+
+
+def test_professors_are_listed_by_semester(student, db):
+    two_lectures(db, people=["Ada Example"])
+    student.post("/api/plan/202620-CS-25100")
+    student.post("/api/plan/202820-CS-24000")
+    student.put("/api/profile", json=PROFILE | {"auto": False, "taken": {"CS 18000": "202610", "MA 16100": "credit"}})
+    found = by_code(student)
+    assert {code: c["term"] for code, c in found.items()} == {"CS 18000": "202610", "CS 25100": "202620", "CS 24000": "202820"}
+    assert found["CS 25100"]["listed"] == [{"name": "Ada Example", "types": ["Lecture"]}]
+    assert student.get("/api/state").json["semester"]["term"] == "202620"  # looking changes nothing
+
+
+def test_setting_a_professor(student, db):
+    two_lectures(db, people=["Ada Example", "Bo Sample"])
+    student.post("/api/plan/202620-CS-25100")
+    student.put("/api/profile", json=PROFILE | {"taken": {"CS 18000": "202610"}})
+    put = lambda key, name: student.put(f"/api/professors/{key}", json={"name": name})
+    assert put("202610-CS 18000", " Cy   Test ").status_code == 200
+    answer = put("202620-CS-25100", "Bo Sample").json
+    assert answer["moved"] == "Lecture" and crns(answer["plan"]) == {"CS 25100": [("222", True)]}
+    found = by_code(student)
+    assert (found["CS 18000"]["said"], found["CS 25100"]["said"]) == ("Cy Test", "Bo Sample")
+    put("202610-CS 18000", "")
+    assert by_code(student)["CS 18000"]["said"] is None
+    assert put("202620-CS-99900", "Cy Test").status_code == 404
+    for bad in ("$where", "<b>", "x" * 81, 5, None):
+        assert put("202620-CS-25100", bad).status_code == 400
+
+
+def test_swapping_a_course(student):
+    student.put("/api/profile", json=PROFILE | {"auto": False})
+    student.post("/api/plan/202620-CS-24000")
+    student.put("/api/professors/202620-CS-24000", json={"name": "Cy Test"})
+    student.put("/api/semester/202820")  # swapping works from any semester
+    found = student.get("/api/swap/202620-CS-24000?q=CS").json["courses"]
+    assert [c["code"] for c in found] == ["CS 18200", "CS 25100"]  # not itself, or one that's finished
+    assert student.post("/api/swap/202620-CS-24000/202820-CS-25100").status_code == 404
+    assert student.post("/api/swap/202620-CS-24000/202620-CS-25100").status_code == 200
+    found = by_code(student)
+    assert "CS 24000" not in found and found["CS 25100"]["said"] is None
+    assert student.post("/api/swap/202620-CS-24000/202620-CS-18200").status_code == 404
+    student.post("/api/plan/202620-CS-24000")
+    assert by_code(student)["CS 24000"]["said"] is None
+
+
+def test_alternatives_meet_the_same_requirement(student, db):
+    math = db.offerings.find_one({"code": "MA 16200"})
+    db.offerings.insert_one(math | {"_id": "202620-MA-16600", "code": "MA 16600", "number": "16600"})
+    student.post("/api/plan/202620-MA-16600")
+    answer = student.get("/api/swap/202620-MA-16600").json
+    assert [c["code"] for c in answer["courses"]] == ["MA 16200"] and answer["needs"]
+
+
+def test_another_years_sections_cannot_be_checked(student):
     student.put("/api/semester/202720")
     assert student.get("/api/sections/202720-CS-25100").json["estimate"]
-    assert student.put("/api/choice/202720-CS-25100/111").status_code == 400
     assert student.post("/api/verify/202720-CS-25100").status_code == 400
     assert student.put("/api/choice/202620-CS-24000/111").status_code == 200
 
