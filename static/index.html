@@ -180,7 +180,7 @@
   nav a { padding: 7px 14px; border-radius: 8px; color: #c3cad3; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s; }
   nav a:hover { background: #2a313b; }
   nav a[aria-current] { background: var(--gold); color: var(--ink); }
-  [data-page=years] :is(#pick, #right, #jump, #about), [data-page=profile] :is(#pick, #right, #jump, #four-years), [data-page=semester] :is(#four-years, .profile-only) { display: none !important; }
+  [data-page=years] :is(#pick, #right, #side, #jump, #about), [data-page=profile] :is(#pick, #right, #side, #jump, #four-years), [data-page=semester] :is(#four-years, .profile-only) { display: none !important; }
   main:is([data-page=years], [data-page=profile]) { padding-top: 20px; padding-bottom: 16px; }
   #summer-hint:empty { display: none; }
   #goals:not(:has(#limit:not([hidden]))) .goals:not(:has(+ #summer-hint:not(:empty))) { margin-bottom: 0; }
@@ -241,8 +241,17 @@
   .cool .shades { transform: translate(var(--look-x, 0), var(--look-y, 0)); }
   .quick .face { animation: jog .42s ease-in-out 8; }
   @keyframes jog { 50% { transform: translateY(-6px) rotate(5deg); } }
-  .mascot.jump { animation: jump .7s cubic-bezier(.3, 0, .4, 1); }
-  @keyframes jump { 0%, 100% { transform: none; } 15% { transform: scale(1.12, .82); } 50% { transform: translateY(-26px) rotate(180deg); } 85% { transform: rotate(360deg) scale(1.1, .86); } }
+  /* The spin is one smooth turn, and the hop is an arc of its own: up slowing, down speeding up, then a soft landing */
+  .mascot.jump { animation: jump .95s, flip .95s cubic-bezier(.45, .05, .4, 1); }
+  @keyframes jump {
+    0% { translate: 0; scale: 1; animation-timing-function: ease-in-out; }
+    16% { translate: 0 3px; scale: 1.07 .92; animation-timing-function: cubic-bezier(.3, .5, .5, 1); }
+    47% { translate: 0 -28px; scale: 1; animation-timing-function: cubic-bezier(.5, 0, .7, .5); }
+    76% { translate: 0; scale: 1; animation-timing-function: ease-out; }
+    86% { translate: 0 3px; scale: 1.06 .93; animation-timing-function: ease-in-out; }
+    100% { translate: 0; scale: 1; }
+  }
+  @keyframes flip { 0%, 8% { rotate: 0deg; } 80%, 100% { rotate: 360deg; } }
   .ideas { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
   .ideas:empty { display: none; }
   .ideas button { padding: 5px 12px; border: 2px dashed oklch(.68 .13 var(--hue)); border-radius: 16px; background: none; font-size: 13px; white-space: normal; }
@@ -309,21 +318,47 @@
   [data-page=semester] #about-line { margin-bottom: 10px; }
   [data-page=semester] #options, [data-page=semester] #options:not([open]) summary { margin-bottom: 0; }
   [data-page=semester] #profile:not(:has(#options[open])) #saved { display: none; } /* only while times are being changed */
-  @media (max-width: 1180px) { [data-page=semester] #about-line { display: none; } }
+  @media (max-width: 1180px) { [data-page=semester] #about-line { display: none; } #side { display: none; } }
+  /* The left column: how full the semester is, and what the degree still needs. Narrower screens show the second under the plan. */
+  @media (min-width: 1181px) {
+    main[data-page=semester] { grid-template-rows: auto 1fr; }
+    [data-page=semester] #pick { grid-area: 1 / 2 / span 2; }
+    [data-page=semester] #right { grid-area: 1 / 3 / span 2; }
+    #side { grid-area: 2 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius); scrollbar-width: thin; }
+    #side #requirements { padding: 14px 16px 16px; font-size: 14px; }
+    #side #requirements h2 { margin-bottom: 8px; font-size: 16px; }
+    #side #requirements summary { margin-top: 7px; }
+    #side :is(#university-requirements, #core-requirements) { margin-top: 13px; padding-top: 12px; }
+  }
+  #load { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; padding: 12px 16px 14px; border-radius: var(--radius); background: var(--panel); }
+  #load .mascot { zoom: .64; }
+  #load strong { display: block; font-size: 17px; font-stretch: 112%; line-height: 1.2; }
+  #load p { margin: 2px 0 0; line-height: 1.3; } #load p:empty { display: none; }
+  #load-bar { grid-column: 1 / -1; display: flex; gap: 3px; height: 12px; border-radius: 6px; overflow: hidden; }
+  #load-bar i { flex: 1 1 0; min-width: 0; background: light-dark(#d8dde4, #2e353f); }
+  #load-bar .course { background: oklch(.8 .135 var(--hue)); }
+  #load.over #load-bar { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--warn); }
+  #side-tip { margin: 0; padding: 0 4px; }
   @media (max-width: 760px) { #semester-bar { padding: 10px 16px 0; } }
   #semester-bar .top { justify-content: flex-start; align-items: center; }
   #semester-bar h2 { margin: 0; font-size: 22px; outline: none; }
   #semester-bar button { padding: 5px 13px; font-size: 17px; line-height: 1.4; }
   #semester-bar p { margin: 0; }
-  .years-head { display: flex; justify-content: space-between; align-items: start; gap: 12px 24px; margin-bottom: 10px; }
-  .years-head > * { flex: 1 1 300px; min-width: 0; }
+  .years-head { display: grid; grid-template: "title tools" auto "key tools" 1fr / minmax(0, 1fr) auto; gap: 10px 24px; margin-bottom: 14px; }
+  .years-head > :first-child { grid-area: title; }
   .years-head h2 { margin: 0; }
-  .years-head .outcome { flex: 0 1 680px; width: fit-content; margin: 0; padding: 9px 16px; }
-  .years-head .outcome:not([hidden]):not(.short) { flex: none; }
-  @media (max-width: 760px) { .years-head { flex-direction: column; } .years-head > * { flex: none !important; width: 100% !important; } }
+  .years-head .key { grid-area: key; align-self: end; }
+  .years-tools { grid-area: tools; display: grid; justify-items: end; align-content: end; gap: 8px; }
+  .years-tools .button { padding: 4px 12px; font-size: 13px; }
+  .years-head .outcome { grid-area: outcome; justify-self: end; max-width: 680px; margin: 0; padding: 9px 16px; }
+  .years-head:has(> .outcome:not([hidden])) { grid-template: "title outcome outcome" auto "key key tools" auto / minmax(300px, 1fr) auto auto; }
+  @media (max-width: 760px) {
+    .years-head, .years-head:has(> .outcome:not([hidden])) { display: flex; flex-direction: column; }
+    .years-head .key { align-self: start; }
+    .years-tools { justify-items: start; }
+  }
   @media (min-width: 1080px) { .years-head .short { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; } .years-head .short > * { grid-column: 1; } .years-head .short > button { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; } }
-  .years-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; margin-bottom: 14px; }
-  .years-bar label { margin: 0; white-space: nowrap; }
+  .years-tools label { margin: 0; white-space: nowrap; }
   .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
   .key li { display: flex; align-items: center; gap: 7px; }
   .key i { width: 20px; height: 14px; border-radius: 4px; --hue: 250; }
@@ -356,6 +391,8 @@
   .switch-row input::before { content: ""; display: block; width: 19px; height: 19px; margin: 3px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
   .switch-row input:checked { background: light-dark(#0a5fae, #3d95dd); }
   .switch-row input:checked::before { transform: translateX(19px); }
+  #completed-list summary { width: fit-content; margin-top: 12px; }
+  #completed-list .swapped { animation: swapped .45s cubic-bezier(.2, .9, .3, 1.2); }
   #completed-chips { display: grid; gap: 5px 18px; }
   .took { display: grid; grid-template-columns: minmax(82px, 1fr) minmax(0, 132px) auto; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
   .took button { padding: 3px 7px; border: 0; background: none; }
@@ -407,6 +444,7 @@
   .semester.spotted { outline: 3px dotted var(--pick); outline-offset: 4px; animation: spot .45s cubic-bezier(.3, 1.6, .5, 1); }
   .semester.spotted.leap { animation: leap .6s cubic-bezier(.3, 1.2, .5, 1), spot .45s cubic-bezier(.3, 1.6, .5, 1); }
   @keyframes spot { from { outline-color: transparent; outline-offset: 16px; } }
+  .leaving { list-style: none; }
   .leap { animation: leap .6s cubic-bezier(.3, 1.2, .5, 1); }
   @keyframes leap { 35% { transform: translateY(-16px) rotate(1.5deg); } 70% { transform: translateY(3px); } }
 
@@ -434,9 +472,9 @@
 
   /* With room beside the plan, the track is a tower that stays in view, and Blocky climbs to the cap */
   @media (min-width: 761px) {
-    #four-years { display: grid; grid-template-columns: minmax(0, 1fr) 52px; grid-template-rows: auto auto auto 1fr; column-gap: 16px; align-items: start; }
+    #four-years { display: grid; grid-template-columns: minmax(0, 1fr) 52px; grid-template-rows: auto auto 1fr; column-gap: 16px; align-items: start; }
     #four-years > * { grid-column: 1; min-width: 0; }
-    #four-years > #track { grid-area: 1 / 2 / span 4; position: sticky; top: 16px; flex-direction: column-reverse; align-items: stretch; height: calc(100vh - 104px); min-height: min-content; max-height: 780px; margin: 0; padding: 12px 0 16px; border-radius: 26px; background: var(--panel); }
+    #four-years > #track { grid-area: 1 / 2 / span 3; position: sticky; top: 16px; flex-direction: column-reverse; align-items: stretch; height: calc(100vh - 104px); min-height: min-content; max-height: 780px; margin: 0; padding: 12px 0 16px; border-radius: 26px; background: var(--panel); }
     #track .leg { position: relative; display: flex; justify-content: center; min-height: 14px; }
     #track .leg i { flex: none; width: 14px; height: auto; transform-origin: bottom; }
     #track .leg:first-child i { border-radius: 0 0 7px 7px; }
@@ -716,8 +754,11 @@
               <input id="completed" placeholder="CS 180 or calculus" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="completed-options">
               <ul class="options" id="completed-options" role="listbox" aria-label="Matching courses" hidden></ul>
             </div>
-            <div class="chips" id="completed-chips"></div>
-            <p class="hint" id="grade-hint" style="margin:6px 0 0" hidden>Got below a C? Tap the course to mark it. Leave out courses you failed.</p>
+            <details id="completed-list" open hidden>
+              <summary id="completed-count"></summary>
+              <div class="chips" id="completed-chips"></div>
+              <p class="hint" id="grade-hint" style="margin:6px 0 0" hidden>Got below a C? Tap the course to mark it. Leave out courses you failed.</p>
+            </details>
           </div>
           <div class="card profile-only" style="--hue:310">
             <span class="pal" aria-hidden="true"></span>
@@ -739,15 +780,25 @@
         <p id="plan-line" class="hint" style="margin:3px 0 0"></p>
       </div>
       <div id="years-outcome" class="outcome" role="status" hidden></div>
-    </div>
-    <div class="years-bar">
       <ul class="key hint"><li><i class="class done"></i>Done</li><li><i class="class chosen"></i>In your plan</li><li><i class="class suggested"></i>Suggested</li><li id="key-pick"><i class="class pick"></i>Top pick</li><li><i class="class open"></i>You choose</li></ul>
-      <label class="switch-row" title="Names a real course for every open place, from your major and interests"><input type="checkbox" role="switch" id="auto">Auto plot degree</label>
+      <div class="years-tools">
+        <a class="button" href="https://timetable.mypurdue.purdue.edu/Timetabling/sectioning#0" target="_blank" rel="noopener">Purdue's official Scheduling Assistant <span aria-hidden="true">↗</span></a>
+        <label class="switch-row" title="Names a real course for every open place, from your major and interests"><input type="checkbox" role="switch" id="auto">Auto plot degree</label>
+      </div>
     </div>
     <div id="track" aria-hidden="true" hidden></div>
     <div id="years"></div>
     <div id="years-notes" class="years-notes"></div>
   </section>
+
+  <aside id="side" aria-label="Your progress">
+    <div id="load">
+      <div class="mascot" id="load-mascot" aria-hidden="true"><div class="face"><i></i><i></i><b class="shades"></b><b class="band"></b></div><b class="coin">$</b></div>
+      <div><strong id="load-count"></strong><p id="load-line" class="hint"></p></div>
+      <div id="load-bar" aria-hidden="true"></div>
+    </div>
+    <p id="side-tip" class="hint" hidden><a href="#profile" style="color:var(--accent)">Choose your major</a> to see what your degree still needs here.</p>
+  </aside>
 
   <section id="pick">
     <h2><label for="q" style="font:inherit;font-stretch:inherit;margin:0"><span class="step">1</span>Pick courses</label></h2>
@@ -1452,14 +1503,49 @@ function renderPlan() {
     return item;
   }) : [el("li", { className: "hint", textContent: "Your week is empty. Add a course and its times appear here." })])));
   renderWeek();
+  renderLoad();
   renderRequirements();
 }
+
+// Blocky's meter: each course fills its share of a usual semester, or of the student's own limit.
+let loaded = null; // what the meter last showed
+function renderLoad() {
+  const summer = semester.term.endsWith("30"), n = plan.credits;
+  const goal = Math.min(summer ? 6 : 15, creditLimit || 18), most = creditLimit || (summer ? 9 : 18), over = n > most;
+  const was = loaded?.term === semester.term ? loaded : null;
+  loaded = { term: semester.term, credits: n, ids: new Set(plan.courses.map(c => c.id)) };
+  $("load").classList.toggle("over", over);
+  $("load-count").textContent = n > goal ? credits(n) : `${n} of ${credits(goal)}`;
+  $("load-line").textContent = over ? (creditLimit ? `${n - most} over your limit of ${most}.` : "Whoa, that's a lot of work!")
+    : !n ? ""
+    : n >= goal ? (n > goal ? "That's a full plate!" : "Just right. I'm full!")
+    : !summer && n < 12 && goal >= 12 ? `${12 - n} more to be full-time.` : `Room for ${goal - n} more.`;
+  $("load-bar").replaceChildren(...plan.courses.filter(c => c.credits).map(c => {
+    const piece = el("i", { className: "course" });
+    piece.style.flexGrow = c.credits;
+    piece.style.setProperty("--hue", hueOf(c));
+    return was && !was.ids.has(c.id) ? enter(piece, "grow", 0) : piece;
+  }), ...(n < goal ? [el("i", { style: `flex-grow:${goal - n}` })] : []));
+  if (was && n > was.credits && page === "semester") {
+    flip($("load-mascot"));
+    if (n >= goal && was.credits < goal && !over) celebrate($("load-mascot"), 12);
+  }
+}
+$("load-mascot").onclick = () => { flip($("load-mascot")); celebrate($("load-mascot"), 10); };
+$("load-mascot").onanimationend = event => { if (event.animationName === "jump") $("load-mascot").classList.remove("jump"); };
+
+// The requirements sit in the left column when there is one.
+const roomy = matchMedia("(min-width: 1181px)");
+const seatRequirements = () => $(roomy.matches ? "side" : "right").append($("requirements"));
+roomy.addEventListener("change", seatRequirements);
+seatRequirements();
 
 const openFolds = new Set(); // requirement lists the student opened stay open when redrawn
 const filled = new Map(); // how much of each progress bar has been drawn
 function renderRequirements() {
   const r = plan.requirements;
   $("requirements").hidden = !r;
+  $("side-tip").hidden = !!r || !!$("major").value;
   if (!r) return;
   // "A+B" needs both, "A/B" counts once, "PHYS 30000-69999" is any course in that range.
   const optionText = o => o.includes("-") ? `any ${o.replace("-", " to ")}` : o.replaceAll("+", " with ").replaceAll("/", " or ");
@@ -1806,9 +1892,9 @@ function renderCard() {
   say("id-major", $("major").value || "Undecided");
   say("id-dates", `${semester.terms[0].name} to ${semester.terms.at(-1).name}`);
   count($("id-count"), completed.length + otherCredits.length, n => n ? `${n} course${n === 1 ? "" : "s"} done` : "No courses added yet");
-  for (const id of ["mascot", "echo-mascot"]) $(id).classList.toggle("quick", $("fast").checked);
-  for (const id of ["mascot", "echo-mascot"]) $(id).classList.toggle("cool", $("summers-off").checked);
-  for (const id of ["mascot", "echo-mascot"]) $(id).classList.toggle("thrifty", $("limited").checked);
+  for (const id of ["mascot", "echo-mascot", "load-mascot"]) $(id).classList.toggle("quick", $("fast").checked);
+  for (const id of ["mascot", "echo-mascot", "load-mascot"]) $(id).classList.toggle("cool", $("summers-off").checked);
+  for (const id of ["mascot", "echo-mascot", "load-mascot"]) $(id).classList.toggle("thrifty", $("limited").checked);
   const done = [...completed, ...otherCredits.map(c => `${c.code} ${c.title}`)];
   for (const code of shownBlocks) if (!done.includes(code)) shownBlocks.delete(code);
   let fresh = 0;
@@ -1826,14 +1912,18 @@ function replay(node, name) {
   node.offsetWidth; // lets the same animation start again
   node.classList.add(name);
 }
+// A flip always finishes: clicking again meanwhile doesn't cut it short.
+function flip(node) {
+  if (!node.getAnimations().some(a => a.animationName === "jump")) replay(node, "jump");
+}
 const QUIPS = ["Wheee!", "Again! Again!", "That tickles.", "I'm a course block, not a stress ball.", "Fun fact: I'm made of 100% credits."];
 let quip = 0;
-$("mascot").onclick = () => { replay($("mascot"), "jump"); celebrate($("mascot"), 14); talk(QUIPS[quip++ % QUIPS.length]); };
+$("mascot").onclick = () => { flip($("mascot")); celebrate($("mascot"), 14); talk(QUIPS[quip++ % QUIPS.length]); };
 $("mascot").onanimationend = event => { if (event.animationName === "jump") $("mascot").classList.remove("jump"); };
 // Blocky and the helpers each watch the pointer from where they are, and the card leans toward it.
 addEventListener("pointermove", event => {
-  if (page !== "profile" || event.pointerType !== "mouse" || calm.matches) return;
-  const looks = [...document.querySelectorAll(".mascot, .pal")].map(node => {
+  if (page === "years" || event.pointerType !== "mouse" || calm.matches) return;
+  const looks = [...document.querySelectorAll(".mascot:not(#finding *), .pal")].map(node => {
     const box = node.getBoundingClientRect(), dx = event.clientX - box.x - box.width / 2, dy = event.clientY - box.y - box.height / 2;
     return [node, dx, dy, Math.max(Math.hypot(dx, dy), 60)];
   });
@@ -1896,15 +1986,15 @@ function renderOutcome(data) {
       later ? move(later, `Set graduation to ${later.name}`) : null];
   };
   for (const id of ["years-outcome", "profile-outcome"]) {
-    // The profile only speaks up when the degree doesn't fit.
-    $(id).hidden = !$("major").value || (finish ? id === "profile-outcome" : !missing && !unplaced.length);
+    // Finishing right on time needs no words. The profile only speaks up when the degree doesn't fit.
+    $(id).hidden = !$("major").value || (finish ? id === "profile-outcome" || finish.code >= last.term : !missing && !unplaced.length);
     $(id).classList.toggle("short", !finish);
     $(id).replaceChildren(...($(id).hidden ? [] : content().filter(Boolean)));
   }
   // A change that makes the degree fit deserves a party.
   const fits = !!finish && !!$("major").value;
   if (fits && finishing === false) talk("We did it! Cap and gown time!");
-  if (fits && finishing === false) celebrate($(page !== "profile" ? "years-outcome" : $("echo").classList.contains("on") ? "echo-mascot" : "mascot"));
+  if (fits && finishing === false) celebrate(page !== "profile" ? $("track").querySelector(".cap") : $($("echo").classList.contains("on") ? "echo-mascot" : "mascot"));
   finishing = fits;
 }
 
@@ -1929,6 +2019,9 @@ function renderCompleted() {
   // Grades only matter in majors that need a C or better.
   const graded = gradedMajors.includes($("major").value);
   $("grade-hint").hidden = !graded || !completed.length;
+  const total = completed.length + otherCredits.length, label = `${total} course${total === 1 ? "" : "s"}`;
+  $("completed-list").hidden = !total;
+  if ($("completed-count").textContent !== label) $("completed-count").replaceChildren(el("span", { className: "swapped", textContent: label, style: "display:inline-block" }));
   const known = $("completed-chips").dataset.drawn; // the first drawing isn't news
   $("completed-chips").dataset.drawn = "yes";
   const row = (key, before, node) => {
@@ -2056,7 +2149,7 @@ function renderInterests() {
     changed();
   });
 }
-$("major").onchange = () => { renderInterests(); renderCompleted(); renderCard(); replay($("mascot"), "jump"); talk($("major").value ? `${$("major").value}? Great choice!` : "Still deciding? No rush."); changed(); };
+$("major").onchange = () => { renderInterests(); renderCompleted(); renderCard(); flip($("mascot")); talk($("major").value ? `${$("major").value}? Great choice!` : "Still deciding? No rush."); changed(); };
 $("interests").onchange = () => {
   if ($("interests").value) addInterest($("interests").value);
 };
@@ -2067,6 +2160,10 @@ function addInterest(interest) {
   talk(`${interest}? Ooh, tell me more!`);
   changed();
 }
+
+// The list stays folded or open between visits on this device.
+try { $("completed-list").open = localStorage.getItem("completed-list") !== "folded"; } catch {}
+$("completed-list").ontoggle = () => { try { localStorage.setItem("completed-list", $("completed-list").open ? "open" : "folded"); } catch {} };
 
 // Autofill for completed courses.
 let options = [], active = -1, optionsRequest = 0, optionsTimer;
