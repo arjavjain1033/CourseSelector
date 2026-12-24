@@ -228,6 +228,40 @@ def test_four_years(student):
     assert "CS 25100" in suggested(student, 3)
 
 
+def leads_to(client):
+    """{code: what it's needed for} for everything on the degree plan page."""
+    years = client.get("/api/years").json
+    return {c["code"]: set(c["before"]) for c in [*years["earlier"], *(c for s in years["semesters"] for kind in ("done", "chosen", "suggested") for c in s[kind] if c["code"])]}
+
+
+@pytest.mark.parametrize("auto", [True, False])
+def test_prerequisites_are_linked_however_a_course_got_there(student, auto):
+    student.put("/api/profile", json=PROFILE | {"auto": auto})
+    links = leads_to(student)
+    assert {"CS 18200", "CS 24000"} <= links["CS 18000"]  # completed
+    assert "CS 25100" in links["CS 18200"]  # suggested
+    student.post("/api/plan/202620-CS-18200")
+    assert "CS 25100" in leads_to(student)["CS 18200"]  # added to a schedule
+    student.post("/api/plan/202820-CS-25100")
+    links = leads_to(student)
+    assert "CS 25100" in links["CS 18200"] and "CS 18200" in links["CS 18000"]  # both added
+    student.put("/api/profile", json=PROFILE | {"auto": auto, "taken": {"CS 18000": "credit"}})
+    assert "CS 18200" in leads_to(student)["CS 18000"]  # AP or transfer
+
+
+def test_links_use_prerequisites_checked_with_purdue(student, db):
+    row = {"join": "", "open": "", "code": "MA 16200", "test": None, "grade": "C", "close": ""}
+    db.offerings.update_one({"code": "CS 24000"}, {"$set": {"checked": {"prerequisites": [row]}}})
+    web.tables.clear()
+    assert "CS 24000" in leads_to(student)["MA 16200"]
+
+
+def test_a_finished_course_did_not_wait_for_a_later_one(student):
+    student.put("/api/profile", json=PROFILE | {"completed": ["CS 18200", "MA 16100"]})
+    links = leads_to(student)
+    assert "CS 18200" not in links["CS 18000"]
+
+
 def test_each_semester_has_its_own_plan(student):
     student.post("/api/plan/202620-CS-24000")
     opened = student.put("/api/semester/202820").json  # spring of year 3

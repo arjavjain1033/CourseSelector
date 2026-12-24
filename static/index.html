@@ -171,7 +171,6 @@
     #sign-out { padding: 7px 9px; }
     nav { order: 3; width: 100%; margin: 0; padding: 0; }
     nav a { flex: 1; text-align: center; }
-    #semester-bar { padding: 18px 16px 0; }
     #plan, #requirements { padding: 16px; }
     body > #error { margin: 16px 16px 0; }
   }
@@ -213,20 +212,32 @@
   .outcome p { margin: 3px 0 0; }
   .outcome button { margin-top: 10px; }
   #about-line { margin: 0 0 18px; }
-  #semester-bar { padding: 24px 28px 0; }
+  /* The scheduler starts close to the top: the semester and its note share a line, and the panels follow */
+  #semester-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 12px 28px 0; }
+  main[data-page=semester] { padding-top: 12px; row-gap: 12px; }
+  [data-page=semester] #plan { padding-top: 14px; }
+  [data-page=semester] :is(#plan, #pick) > h2:first-child { margin-bottom: 10px; }
+  [data-page=semester] #about-line { margin-bottom: 10px; }
+  [data-page=semester] #options, [data-page=semester] #options:not([open]) summary { margin-bottom: 0; }
+  [data-page=semester] #profile:not(:has(#options[open])) #saved { display: none; } /* only while times are being changed */
+  @media (max-width: 1180px) { [data-page=semester] #about-line { display: none; } }
+  @media (max-width: 760px) { #semester-bar { padding: 10px 16px 0; } }
   #semester-bar .top { justify-content: flex-start; align-items: center; }
-  #semester-bar h2 { margin: 0; font-size: 26px; outline: none; }
+  #semester-bar h2 { margin: 0; font-size: 22px; outline: none; }
   #semester-bar button { padding: 5px 13px; font-size: 17px; line-height: 1.4; }
-  #semester-bar p { margin: 6px 0 0; }
-  .years-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 24px; margin-bottom: 22px; }
+  #semester-bar p { margin: 0; }
+  .years-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px 24px; margin-bottom: 14px; }
   .years-head h2 { margin: 0; }
   .years-head .field { display: flex; align-items: center; gap: 10px; margin: 0; }
-  .years-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+  .years-controls { display: grid; justify-items: end; gap: 12px; max-width: 520px; }
+  .years-controls .outcome { margin: 0; padding: 9px 16px; }
+  @media (max-width: 760px) { .years-controls { justify-items: stretch; width: 100%; } }
+  @media (min-width: 761px) { .years-head { flex-wrap: nowrap; } .years-head > * { min-width: 0; } .years-controls { flex: 0 1 520px; } }
   .years-head label { margin: 0; white-space: nowrap; }
   .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; }
   .key li { display: flex; align-items: center; gap: 7px; }
   .key i { width: 20px; height: 14px; border-radius: 4px; --hue: 250; }
-  #years { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); column-gap: 16px; }
+  .all-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); column-gap: 16px; }
   .year { display: grid; grid-template-rows: subgrid; row-gap: 26px; margin-bottom: 28px; min-width: 0; }
   .year > h3 { margin: 0 0 -14px; font-size: 14px; color: var(--muted); }
   .semester { position: relative; min-width: 0; min-height: 150px; padding: 14px 12px 12px; border-radius: var(--radius); background: var(--panel); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), box-shadow .25s; }
@@ -240,7 +251,7 @@
   .semester h4 button:active { transform: none; }
   .semester h4 button:focus-visible { outline: none; }
   .semester h4 button:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 3px; }
-  @media (hover: hover) { .semester:hover { transform: translateY(-4px); box-shadow: 0 12px 28px #0004; } .semester.next:hover { box-shadow: 0 0 0 2px var(--gold), 0 12px 28px #0004; } }
+  @media (hover: hover) { .semester:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px); box-shadow: 0 12px 28px #0004; } .semester.next:hover { box-shadow: 0 0 0 2px var(--gold), 0 12px 28px #0004; } }
   .semester ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; }
   .class { padding: 5px 9px; border: 1px solid transparent; border-radius: 7px; font-size: 13px; line-height: 1.35; }
   .class > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -271,6 +282,55 @@
   .years-notes p { margin: 0; }
   ::view-transition-group(semester) { animation-duration: .45s; animation-timing-function: cubic-bezier(.3, 1.1, .4, 1); }
 
+  /* The degree plan moves: semesters are dealt in, courses show what they lead to, and Blocky walks the track */
+  #years { position: relative; }
+  .earlier { margin-bottom: 20px; }
+  .earlier h3 { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+  .earlier ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .earlier .class { position: relative; padding: 3px 9px; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), opacity .2s; }
+  .earlier .note { display: none; } /* the title shows on pointing */
+  .deal { animation: deal .6s cubic-bezier(.2, .9, .3, 1.15) backwards; animation-delay: calc(.12s + var(--n) * 65ms); }
+  @keyframes deal { from { opacity: 0; transform: translate(-30px, -46px) rotate(-7deg) scale(.86); } }
+  .year > h3 { width: fit-content; background: linear-gradient(var(--gold), var(--gold)) no-repeat 0 100% / 100% 2px; padding-bottom: 1px; animation: underline .7s cubic-bezier(.2, .8, .2, 1) .35s backwards; }
+  @keyframes underline { from { background-size: 0 2px; } }
+  .semester.next::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--gold), 0 0 26px 4px var(--gold); opacity: 0; pointer-events: none; animation: glow 2.4s ease-in-out 1s 6; }
+  @keyframes glow { 50% { opacity: .55; } }
+  .semester > .tab { transform-origin: 80% 100%; animation: wiggle .7s ease-in-out 1.1s 2; }
+  @keyframes wiggle { 20%, 60% { transform: rotate(-5deg) translateY(-2px); } 40%, 80% { transform: rotate(4deg) translateY(-2px); } }
+  .semester .class { position: relative; z-index: 1; cursor: pointer; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), opacity .2s, box-shadow .2s; }
+  @media (hover: hover) { .semester .class:hover { transform: scale(1.04) rotate(-.7deg); box-shadow: 0 5px 14px #0004; } }
+  .tracing .class:not(.linked) { opacity: .3; }
+  .tracing .class.linked { transform: scale(1.03); }
+  #links { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #links path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; animation: draw .4s cubic-bezier(.4, 0, .2, 1) backwards; animation-delay: calc(var(--n) * 50ms); }
+  #links circle { fill: var(--accent); transform-box: fill-box; transform-origin: center; animation: dot .3s cubic-bezier(.3, 1.8, .5, 1) backwards; animation-delay: calc(.3s + var(--n) * 50ms); }
+  #links .needs { stroke: var(--pick); }
+  #links circle.needs { fill: var(--pick); stroke: none; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes dot { from { transform: scale(0); } }
+  .plotting .class { animation: hop .8s ease-in-out infinite; animation-delay: calc(var(--i) * 45ms); }
+  @keyframes hop { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-5px); } }
+  .leap { animation: leap .6s cubic-bezier(.3, 1.2, .5, 1); }
+  @keyframes leap { 35% { transform: translateY(-16px) rotate(1.5deg); } 70% { transform: translateY(3px); } }
+
+  #track { position: relative; display: flex; align-items: end; gap: 4px; margin: 0 0 18px; padding: 26px 44px 0 0; }
+  #track .leg { flex: 1 1 0; min-width: 0; cursor: pointer; }
+  #track .leg i { display: block; height: 10px; border-radius: 4px; background: light-dark(#cbd2da, #2e353f); transform-origin: left; transition: scale .25s cubic-bezier(.3, 1.8, .5, 1); }
+  #track .leg:hover i { scale: 1 1.6; }
+  #track .past i { background: light-dark(#141a22, #edeff2); }
+  #track .full i { background: var(--pick-bg); }
+  #track .next i { background: var(--gold); }
+  #track .leg span { display: block; margin-top: 4px; overflow: hidden; font-size: 11px; line-height: 1.3; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+  #track .cap { position: absolute; right: 0; bottom: 8px; width: 36px; padding: 0; border: 0; background: none; color: var(--muted); }
+  #track .cap svg { display: block; width: 100%; }
+  #track .cap.earned { color: var(--accent); animation: toss 1s cubic-bezier(.3, 0, .4, 1) 1.2s; }
+  @keyframes toss { 45% { transform: translateY(-34px) rotate(200deg); } 100% { transform: rotate(360deg); } }
+  .blocky { position: absolute; left: 0; top: 2px; width: 22px; height: 22px; margin-left: -11px; border-radius: 6px; background: var(--gold); box-shadow: inset 0 -3px 0 #0002; pointer-events: none; }
+  .blocky::before, .blocky::after { content: ""; position: absolute; top: 7px; width: 4px; height: 6px; border-radius: 2px; background: #141a22; animation: blink 4s 1s infinite; }
+  .blocky::before { left: 5px; } .blocky::after { right: 5px; }
+  @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+  @media (max-width: 760px) { #track { gap: 3px; } #track .leg span { display: none; } #track .cap { bottom: -6px; } }
+
   .list { list-style: none; margin: 14px 0 0; padding: 0; }
   .list li { padding: 14px 0; border-top: 1px solid var(--line); }
   #results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -298,7 +358,6 @@
   @keyframes pop { from { opacity: 0; transform: translateY(-40px) scale(.7) rotate(-6deg); } 60% { opacity: 1; transform: translateY(4px) scale(1.04) rotate(1deg); } }
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
   @keyframes grow { from { transform: scaleX(0); } }
-  @keyframes hop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-16px); } }
   .pop { animation: pop .55s cubic-bezier(.2, .8, .3, 1) backwards; animation-delay: calc(var(--n) * 60ms); }
   .rise { animation: rise .4s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--n) * 50ms); }
   .grow { transform-origin: left; animation: grow .35s ease-out backwards; animation-delay: calc(var(--n) * 50ms); }
@@ -312,8 +371,19 @@
   @media (hover: hover) { #results > li:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #0003; } #results > .important:hover { box-shadow: 0 0 0 2px var(--gold), 0 8px 22px #0003; } #results > .pick:hover { box-shadow: 0 0 0 2px var(--pick-bg), 0 8px 22px #0003; } }
   #jump { position: fixed; z-index: 5; left: 50%; bottom: 18px; translate: -50% 0; padding: 11px 20px; border: 0; border-radius: 24px; background: var(--gold); color: var(--ink); font-weight: 700; box-shadow: 0 6px 20px #0006; animation: rise .4s cubic-bezier(.3, 1.6, .5, 1); }
   @media (min-width: 861px) { #jump { display: none; } }
-  #loading { display: flex; justify-content: center; gap: 8px; padding-top: 38vh; }
-  #loading i { width: 18px; height: 26px; border-radius: 5px; background: oklch(.78 .14 var(--hue)); animation: hop 1s ease-in-out infinite; animation-delay: calc(var(--n) * 130ms); }
+  /* Opening the app: the logo's blocks drop in, then keep trying other places */
+  #loading { position: fixed; z-index: 20; inset: 0; display: grid; place-content: center; justify-items: center; padding: 24px; background: var(--bg); text-align: center; transition: opacity .35s, visibility .35s; }
+  #loading.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  #loading svg { width: 112px; height: 112px; filter: drop-shadow(0 14px 26px #0003); transition: transform .35s cubic-bezier(.3, 0, .7, 1); }
+  #loading.done svg { transform: scale(1.18); }
+  #loading svg > rect { fill: var(--ink); }
+  [data-theme=dark] #loading svg > rect { fill: #2a313b; }
+  #loading g rect { animation: land .5s cubic-bezier(.2, .8, .3, 1.2) backwards, swap 2.4s cubic-bezier(.6, 0, .3, 1) .9s infinite; animation-delay: calc(var(--n) * 90ms), calc(.9s + var(--n) * 60ms); }
+  #loading strong { margin-top: 22px; font-size: 26px; font-stretch: 118%; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; animation: rise .5s cubic-bezier(.2, .8, .2, 1) .3s backwards; }
+  #loading p { min-height: 1.5em; margin: 8px 0 0; color: var(--muted); }
+  #loading p span { display: inline-block; animation: rise .4s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes land { from { opacity: 0; translate: 0 -14px; } }
+  @keyframes swap { 0%, 12%, 100% { transform: none; } 38%, 62% { transform: translateY(var(--to)); } 88% { transform: none; } }
   .brand rect { transition: transform .4s cubic-bezier(.3, 1.8, .5, 1); }
   .brand:hover rect:nth-of-type(2) { transform: translateY(8px); }
   .brand:hover rect:nth-of-type(3) { transform: translateY(13px); }
@@ -381,7 +451,11 @@
   <div id="account" hidden><button type="button" class="theme" role="switch" aria-label="Dark mode"><span></span></button><button type="button" id="user" popovertarget="account-card"></button><button type="button" id="sign-out">Sign out</button></div>
 </header>
 <div id="error" class="alert" role="alert" hidden></div>
-<div id="loading" role="status" aria-label="Loading"><i style="--hue:85;--n:0"></i><i style="--hue:245;--n:1"></i><i style="--hue:30;--n:2"></i><i style="--hue:155;--n:3"></i></div>
+<div id="loading">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><g><rect x="6" y="6" width="9" height="12" rx="2" fill="#f4c534" style="--n:2;--to:8px"/><rect x="17" y="6" width="9" height="7" rx="2" fill="#7fc4ff" style="--n:3;--to:13px"/><rect x="17" y="15" width="9" height="11" rx="2" fill="#ff9d86" style="--n:1;--to:-9px"/><rect x="6" y="20" width="9" height="6" rx="2" fill="#86dba4" style="--n:0;--to:-14px"/></g></svg>
+  <strong>Plan My Course</strong>
+  <p id="loading-note" role="status"><span>Opening your plan</span></p>
+</div>
 <div id="login" hidden>
   <div class="entry">
     <button type="button" class="theme" role="switch" aria-label="Dark mode"><span></span></button>
@@ -516,10 +590,11 @@
         <ul class="key hint"><li><i class="class done"></i>Done</li><li><i class="class chosen"></i>In your plan</li><li><i class="class suggested"></i>Suggested</li><li id="key-pick"><i class="class pick"></i>Top pick</li><li><i class="class open"></i>You choose</li></ul>
       </div>
       <div class="years-controls">
+        <div id="years-outcome" class="outcome" role="status" hidden></div>
         <label class="switch-row" title="Names a real course for every open place, from your major and interests"><input type="checkbox" role="switch" id="auto">Auto plot degree</label>
       </div>
     </div>
-    <div id="years-outcome" class="outcome" hidden></div>
+    <div id="track" aria-hidden="true" hidden></div>
     <div id="years"></div>
     <div id="years-notes" class="years-notes"></div>
   </section>
@@ -731,9 +806,17 @@ async function api(path, options = {}) {
   return data;
 }
 
+// The loading screen fades as soon as there's something to show. A slow start gets an explanation.
+const slowStart = setTimeout(() => $("loading-note").replaceChildren(el("span", { textContent: "Still opening. The first visit in a while takes a few seconds." })), 4000);
+function opened() {
+  clearTimeout(slowStart);
+  $("loading").classList.add("done");
+  setTimeout(() => { $("loading").hidden = true; }, calm.matches ? 0 : 350);
+}
+
 function showLogin() {
   $("login").hidden = false;
-  $("loading").hidden = true;
+  opened();
   $("login-form").prepend($("error")); // next to what needs fixing; signing in reloads the page
   document.querySelector("header").hidden = true;
   $("account").hidden = true;
@@ -1352,13 +1435,14 @@ function renderWeek(shownPlan = plan, extra = null) {
     }
     week.replaceChildren(...cells);
   }, was => {
-    // A class that left the week shrinks away.
-    was.node.className = "block";
+    // A class that left the week shrinks away. A previewed one stays an outline and only fades.
+    const ghost = was.node.matches(".ghost");
+    was.node.className = ghost ? "block ghost" : "block";
     was.node.style.cssText += `;grid-area:auto;position:absolute;margin:0;left:${was.x}px;top:${was.y}px;width:${was.width}px;height:${was.height}px;pointer-events:none`;
     delete was.node.dataset.key;
     was.node.dataset.course = "";
     week.append(was.node);
-    was.node.animate({ transform: ["none", "scale(.3) rotate(12deg)"], opacity: [1, 0] }, { duration: 260, easing: "ease-in" }).onfinish = () => was.node.remove();
+    was.node.animate(ghost ? { opacity: [1, 0] } : { transform: ["none", "scale(.3) rotate(12deg)"], opacity: [1, 0] }, { duration: ghost ? 140 : 260, easing: "ease-in" }).onfinish = () => was.node.remove();
   });
 }
 
@@ -1503,6 +1587,7 @@ function renderAbout() {
 }
 
 // When the plan finishes the degree, and what to change if it doesn't.
+let finishing = null;
 function renderOutcome(data) {
   const { finish, later, missing, unplaced } = data.outcome;
   const last = data.semesters.at(-1);
@@ -1529,6 +1614,10 @@ function renderOutcome(data) {
     $(id).classList.toggle("short", !finish);
     $(id).replaceChildren(...($(id).hidden ? [] : content().filter(Boolean)));
   }
+  // A change that makes the degree fit deserves a party.
+  const fits = !!finish && !!$("major").value;
+  if (fits && finishing === false) celebrate($(page === "profile" ? "profile-outcome" : "years-outcome"));
+  finishing = fits;
 }
 
 $("days").append(...DAYS.slice(0, 5).map((d, i) => el("label", {}, el("input", { type: "checkbox", value: i }), ` ${d}`)));
@@ -1777,6 +1866,7 @@ async function saveProfile() {
     $("saved").textContent = "Saved";
   } catch (e) {
     if (edit === edits) $("saved").textContent = "Not saved yet.";
+    $("years").classList.remove("plotting");
     throw e;
   }
   await refresh();
@@ -1872,7 +1962,7 @@ addEventListener("hashchange", () => run(async () => {
     await refreshList();
   } else {
     const data = await api("/api/years");
-    await turn(from === "semester" ? $("plan") : null, () => { setPage(name); renderYears(data); scrollTo(0, 0); }, semesterBox);
+    await turn(from === "semester" ? $("plan") : null, () => { setPage(name); renderYears(data, from !== "semester"); scrollTo(0, 0); }, semesterBox);
   }
 }));
 
@@ -1894,23 +1984,148 @@ function renderSemester() {
 let yearsRequest = 0;
 async function loadYears() {
   const request = ++yearsRequest;
-  const data = await api("/api/years");
+  let data;
+  try { data = await api("/api/years"); }
+  catch (e) { $("years").classList.remove("plotting"); throw e; }
   if (request === yearsRequest && page !== "semester") renderYears(data);
 }
 
-function renderYears(data) {
+// --- The degree plan's moving parts. All of it stands still when the student prefers less motion.
+
+const blocky = el("div", { className: "blocky" });
+let standing = null; // the term Blocky is at
+let walk;
+
+// Blocky hops from one part of the track to another.
+function walkTo(term, from = standing) {
+  const legs = [...$("track").querySelectorAll(".leg")];
+  const at = t => legs.findIndex(l => l.dataset.term === t);
+  const to = Math.max(0, at(term));
+  if (!legs.length || !legs[to].offsetWidth) return; // not on the screen
+  const x = i => legs[i].offsetLeft + legs[i].offsetWidth / 2;
+  const start = at(from);
+  standing = legs[to].dataset.term;
+  walk?.cancel();
+  blocky.style.left = `${x(to)}px`;
+  if (calm.matches || start < 0 || start === to) return;
+  const step = Math.sign(to - start), hops = Math.abs(to - start), frames = [];
+  for (let i = 0; i <= hops; i++) {
+    const here = x(start + i * step) - x(to);
+    frames.push({ transform: `translateX(${here}px) scale(1.15, .8)`, easing: "ease-out" });
+    if (i < hops) frames.push({ transform: `translate(${(here + x(start + (i + 1) * step) - x(to)) / 2}px, -20px) rotate(${step * 12}deg)`, easing: "ease-in" });
+  }
+  frames.push({ transform: "none" });
+  walk = blocky.animate(frames, { duration: Math.min(300 * hops, 1700) + 120 });
+}
+new ResizeObserver(() => { if (standing && walk?.playState !== "running") walkTo(standing, null); }).observe($("track"));
+
+function celebrate(node, amount = 60) {
+  const box = node.getBoundingClientRect();
+  if (box.width) burst(box.x + box.width / 2, Math.min(Math.max(box.y + box.height / 2, 80), innerHeight - 80), amount, amount * 5);
+}
+
+function renderTrack(data, arriving) {
+  const fresh = arriving || !$("track").children.length;
+  const legs = data.semesters.map((s, i) => {
+    const leg = el("div", { className: `leg ${s.past ? "past" : s.next ? "next" : s.credits ? "full" : ""}`, title: `${s.name}, ${s.credits} credits`, style: `flex-grow:${Math.max(s.credits, 5)}` },
+      fresh ? enter(el("i"), "grow", i) : el("i"), el("span", { textContent: s.name }));
+    leg.dataset.term = s.term;
+    leg.onclick = () => {
+      walkTo(s.term);
+      const box = $("years").querySelector(`[data-term="${s.term}"]`);
+      box.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+      box.classList.remove("leap", "deal");
+      box.offsetWidth; // lets the same animation start again
+      box.classList.add("leap");
+    };
+    return leg;
+  });
+  const done = !!data.outcome.finish && !!$("major").value;
+  const cap = el("button", { type: "button", tabIndex: -1, className: `cap ${done ? "earned" : ""}`, title: done ? `Done in ${data.outcome.finish.name}` : "Graduation" });
+  cap.innerHTML = '<svg viewBox="0 0 36 28" fill="currentColor"><path d="M18 2 1 10l17 8 17-8z"/><path d="M8 15.500v6c0 2.500 5 4.500 10 4.500s10-2 10-4.500v-6l-10 4.700z"/><path d="M32 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  cap.onclick = () => celebrate(cap, done ? 40 : 8);
+  $("track").replaceChildren(...legs, cap, blocky);
+  $("track").hidden = false;
+  const here = (data.semesters.find(s => s.next) || data.semesters.at(-1)).term;
+  walkTo(here, fresh ? data.semesters[0].term : standing);
+}
+
+// Pointing at a course draws a line to each course it opens up, and to the ones it needs.
+let leadsTo = new Map();
+function untrace() {
+  $("links")?.remove();
+  $("years").classList.remove("tracing");
+  $("years").querySelectorAll(".linked").forEach(n => n.classList.remove("linked"));
+}
+function trace(node) {
+  untrace();
+  const code = node.dataset.key, find = c => $("years").querySelector(`.class[data-key="${c}"]`);
+  const pairs = [...(leadsTo.get(code) || []).map(c => [node, find(c), ""]),
+    ...[...leadsTo].filter(([, later]) => later.includes(code)).map(([c]) => [find(c), node, "needs"])].filter(([a, b]) => a && b);
+  if (!pairs.length) return;
+  const NS = "http://www.w3.org/2000/svg", at = $("years").getBoundingClientRect();
+  const svg = document.createElementNS(NS, "svg");
+  svg.id = "links";
+  const draw = (tag, facts, n) => {
+    const shape = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(facts)) shape.setAttribute(k, v);
+    shape.style.setProperty("--n", n);
+    svg.append(shape);
+  };
+  pairs.forEach(([a, b, kind], n) => {
+    const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+    const side = Math.sign(Math.round((q.x - p.x) / 20)); // 0 in the same column
+    const x1 = (side < 0 ? p.left : p.right) - at.x, x2 = (side > 0 ? q.left : q.right) - at.x;
+    const y1 = p.y + p.height / 2 - at.y, y2 = q.y + q.height / 2 - at.y;
+    const bend = side ? Math.max(24, Math.abs(x2 - x1) / 2) : 16;
+    draw("path", { d: `M${x1} ${y1}C${x1 + (side || 1) * bend} ${y1} ${x2 - (side || -1) * bend} ${y2} ${x2} ${y2}`, pathLength: 1, class: kind }, n);
+    draw("circle", { cx: x2, cy: y2, r: 5, class: kind }, n);
+    a.classList.add("linked");
+    b.classList.add("linked");
+  });
+  $("years").classList.add("tracing");
+  $("years").append(svg);
+}
+
+// A semester leans toward the pointer.
+function lean(node) {
+  node.onpointermove = event => {
+    if (event.pointerType !== "mouse" || calm.matches) return;
+    const box = node.getBoundingClientRect();
+    node.style.setProperty("--ry", `${((event.clientX - box.x) / box.width - .5) * 5}deg`);
+    node.style.setProperty("--rx", `${(.5 - (event.clientY - box.y) / box.height) * 4}deg`);
+  };
+}
+
+$("auto").addEventListener("change", () => {
+  if ($("auto").checked) celebrate($("auto"), 16);
+  $("years").querySelectorAll(".class").forEach((node, i) => node.style.setProperty("--i", i % 12));
+  $("years").classList.add("plotting"); // until the new plan arrives
+});
+
+function renderYears(data, arriving = false) {
+  untrace();
+  $("years").classList.remove("plotting");
+  if (arriving) $("years").replaceChildren(); // so everything makes its entrance
+  const dealt = arriving || !$("years").children.length;
+  const loads = new Map([...$("years").querySelectorAll(".semester")].map(n => [n.dataset.term, n.querySelector(".load").dataset.value]));
+  leadsTo = new Map([...data.earlier, ...data.semesters.flatMap(s => [...s.done, ...s.chosen, ...s.suggested])].filter(c => c.before?.length).map(c => [c.code, c.before]));
   const subjectHue = code => HUES[[...code.split(" ")[0]].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % HUES.length];
   const names = {}; // several places can share a name
   const item = (kind, c, before, fresh) => {
     const node = c.code
       ? el("li", { className: `class ${c.pick ? "pick" : kind}` },
-          c.before?.length && !c.pick ? el("span", { className: "first", textContent: "Prereq" }) : null,
+          c.before?.length && kind !== "done" ? el("span", { className: "first", textContent: "Prereq" }) : null,
           el("strong", { textContent: c.code + (c.or?.length ? ` or ${c.or[0].replace(`${c.code.split(" ")[0]} `, "")}` : "") }),
           el("div", { className: "note" }, ...(c.pick ? [el("b", { textContent: c.pick }), ` ${c.title}`] : [c.title])))
       : el("li", { className: "class open" }, el("strong", { textContent: c.title }),
           c.idea || c.note || c.count ? el("div", { className: "note", textContent: c.idea ? `Such as ${c.idea} ${c.ideaTitle}` : c.note || `${c.count} to choose from` }) : null);
-    node.title = [c.code ? `${c.code} ${c.title}` : c.title, ...(c.why || []), c.before?.length ? `Take it before ${c.before.join(", ")}` : ""].filter(Boolean).join(". ");
+    node.title = [c.code ? `${c.code} ${c.title}` : c.title, ...(c.why || []), c.before?.length ? `${kind === "done" ? "Needed for" : "Take it before"} ${c.before.join(", ")}` : ""].filter(Boolean).join(". ");
     if (c.code) node.style.setProperty("--hue", subjectHue(c.code));
+    if (c.code) {
+      node.onpointerenter = event => { if (event.pointerType === "mouse") trace(node); };
+      node.onpointerleave = untrace;
+    }
     node.dataset.key = c.code || `${c.title} ${names[c.title] = (names[c.title] || 0) + 1}`;
     return before.has(node.dataset.key) ? node : enter(node, "rise", fresh);
   };
@@ -1918,23 +2133,41 @@ function renderYears(data) {
     const open = el("button", { type: "button", textContent: s.name });
     const items = [...s.done.map(c => ["done", c]), ...s.chosen.map(c => ["chosen", c]), ...s.suggested.map(c => ["suggested", c])];
     open.setAttribute("aria-label", `Open ${s.name}`);
+    const load = el("span", { className: "note load" });
+    load.dataset.value = loads.get(s.term) || 0;
+    count(load, s.credits, n => n ? `${n} cr` : "");
     const node = el("section", { className: `semester ${s.past ? "past" : s.next ? "next" : ""}` },
       s.next ? el("div", { className: "tab", textContent: "Up next" }) : null,
-      el("div", { className: "top" }, el("h4", {}, open), el("span", { className: "note", textContent: s.credits ? `${s.credits} cr` : "" })),
+      el("div", { className: "top" }, el("h4", {}, open), load),
       items.length ? el("ul", {}, ...items.map(([kind, c], i) => item(kind, c, before, n + i)))
         : el("p", { className: "hint", style: "margin:10px 4px 0", textContent: s.past ? "Add your completed courses to fill this in."
           : data.outcome.finish && s.term > data.outcome.finish.code ? "Your degree is done by now."
           : s.term.endsWith("30") ? "Nothing planned. Open it to add a summer class." : "Nothing here yet." }));
     node.dataset.term = s.term;
     open.onclick = () => run(() => openSemester(s.term, node));
-    return node;
+    // The courses sit above the button that covers the box, so they pass their clicks on.
+    node.querySelectorAll(".class").forEach(c => { c.onclick = open.onclick; });
+    lean(node);
+    return dealt ? enter(node, "deal", n) : node;
   };
   // One column a year, with as many rows as the busiest year has semesters.
   const years = Object.values(Object.groupBy(data.semesters, s => s.year));
   const rows = 1 + Math.max(...years.map(y => y.length));
   let n = 0;
-  glide($("years"), ".class", before => $("years").replaceChildren(...years.map(list => el("div", { className: "year", style: `grid-row:span ${rows}` },
-    el("h3", { textContent: `Year ${list[0].year}` }), ...list.map(s => box(s, before, n++))))));
+  const strip = before => data.earlier.length ? [el("div", { className: "earlier" },
+    el("h3", { textContent: data.credit.length ? "AP, transfer and earlier credit" : "Finished before you start" }),
+    el("ul", {}, ...data.earlier.map((c, i) => item("done", c, before, i))))] : [];
+  glide($("years"), ".class", before => $("years").replaceChildren(...strip(before), el("div", { className: "all-years" }, ...years.map(list => el("div", { className: "year", style: `grid-row:span ${rows}` },
+    el("h3", { textContent: `Year ${list[0].year}` }), ...list.map(s => box(s, before, n++)))))), was => {
+    // A course that left the plan tumbles away.
+    if (!was.width) return;
+    was.node.className += " leaving";
+    was.node.style.cssText += `;position:absolute;margin:0;left:${was.x}px;top:${was.y}px;width:${was.width}px;pointer-events:none`;
+    was.node.dataset.key = "";
+    $("years").append(was.node);
+    was.node.animate({ transform: ["none", "translateY(60px) rotate(9deg) scale(.7)"], opacity: [1, 0] }, { duration: 380, easing: "ease-in" }).onfinish = () => was.node.remove();
+  });
+  renderTrack(data, arriving);
   renderOutcome(data);
 
   $("key-pick").hidden = !$("auto").checked;
@@ -1942,9 +2175,7 @@ function renderYears(data) {
   $("years-notes").replaceChildren(...[
     data.outside.length ? note(`Courses you added in semesters that aren't in this plan any more: ${data.outside.join(", ")}. They come back if you change your dates or summers back.`) : null,
     goals.catalog !== goals.guides && data.checked ? note(catalogNote()) : null,
-    data.credit.length ? note(`AP and transfer credit: ${data.credit.join(", ")}.`) : null,
     data.otherCredits.length ? note(`Other credit, counted toward the total only: ${data.otherCredits.map(c => `${c.code} ${c.title}`).join(", ")}.`) : null,
-    data.before.length ? note(`Finished before you start: ${data.before.join(", ")}.`) : null,
     !$("major").value ? note("Choose your major to fill in the rest.")
       : !data.checked ? note("Only Purdue's core is suggested here. This app has course lists for College of Science majors, so add your major's courses yourself.") : null,
     data.guessed ? note("Some finished courses are placed by your degree guide. Choose when you took them, next to each one, to put them in the right semester.") : null,
@@ -1967,12 +2198,11 @@ run(async () => {
   try {
     state = await api("/api/state");
   } catch (e) {
-    $("loading").hidden = true;
+    opened();
     if (!$("login").hidden) return; // not signed in yet, which isn't an error
     document.querySelector("header").hidden = false;
     throw e;
   }
-  $("loading").hidden = true;
   account = { email: state.email, username: state.username };
   showAccount(account);
   document.querySelector("header").hidden = false;
@@ -1987,7 +2217,8 @@ run(async () => {
   $("options").open = daysOff.length > 0 || earliest > 0 || latest < 1440;
   renderState(state);
   planWatcher.observe($("plan"));
-  await refresh();
+  // The page opens complete, or with the error if its courses couldn't load.
+  try { await refresh(); } finally { opened(); }
 });
 </script>
 </body>

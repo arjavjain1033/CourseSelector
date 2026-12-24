@@ -516,6 +516,23 @@ def state():
     )
 
 
+def mark_links(profile, semesters, earlier):
+    """Give every course `before`: the courses in the plan that need it, however either one got there."""
+    table = course_table(profile)
+    placed = [(0, True, c) for c in earlier]
+    for n, s in enumerate(semesters, 1):
+        placed += [(n, True, c) for c in s["done"]]
+        placed += [(n, False, c) for kind in ("chosen", "suggested") for c in s[kind] if c["code"]]
+    needed = {}
+    for _, _, c in placed:
+        checked = table.get(c["code"], {}).get("prerequisites") or []  # if someone checked it with Purdue
+        needed[c["code"]] = set().union(*autoplot.needs(c["code"], profile["major"], table), {r["code"] for r in checked}) - {c["code"]}
+    for n, taken, c in placed:
+        # A course that's already done didn't wait for one that comes after it.
+        c["before"] = list(dict.fromkeys(later["code"] for m, done, later in placed
+                                         if c["code"] in needed[later["code"]] and (taken or not done or m > n)))
+
+
 @app.get("/api/years")
 def years():
     """The degree plan page: every semester with finished, chosen and suggested courses."""
@@ -549,11 +566,14 @@ def years():
             "done": done, "chosen": chosen, "suggested": suggested,
             "credits": sum(c["credits"] for c in [*done, *chosen, *suggested]),
         })
+    earlier = [{"code": c, "title": titles.get(c, "")} for c in [*credit, *([] if past else (c for c in finished if c not in credit))]]
+    mark_links(profile, semesters, earlier)
     # Course ids don't say which course they are, so look up the ones the plan leaves out.
     outside = {f"{stand_in(i[:6])}-{i.split('-', 1)[1]}" for i in profile["selected"] if i[:6] not in data["terms"]}
     return jsonify(
         semesters=semesters,
         otherCredits=profile["otherCredits"],
+        earlier=earlier,
         credit=credit,
         before=[] if past else [c for c in finished if c not in credit],  # finished before the first semester
         guessed=bool(past) and any(c not in when for c in finished if c not in credit),
