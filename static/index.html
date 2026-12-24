@@ -228,8 +228,8 @@
   [data-page=profile] .card { padding: 18px 20px; border-radius: var(--radius); background: var(--panel); }
   /* A buddy peeks over each section, and stands up when it's being used */
   [data-page=profile] .card { position: relative; border-top: 4px solid oklch(.78 .14 var(--hue)); }
-  .pal { position: absolute; right: 26px; bottom: calc(100% + 4px); width: 38px; height: 34px; overflow: hidden; pointer-events: none; }
-  .pal::before { content: ""; position: absolute; inset: 6px 2px -8px; border-radius: 10px 10px 0 0; background: radial-gradient(circle at calc(33% + var(--look-x, 0px) / 2) calc(7px + var(--look-y, 0px) / 2.5), #141a22 3.2px, transparent 3.8px), radial-gradient(circle at calc(67% + var(--look-x, 0px) / 2) calc(7px + var(--look-y, 0px) / 2.5), #141a22 3.2px, transparent 3.8px), oklch(.78 .14 var(--hue)); transform: translateY(14px); transition: transform .4s cubic-bezier(.3, 1.8, .5, 1); }
+  .pal { position: absolute; right: 26px; bottom: 100%; width: 38px; height: 38px; overflow: hidden; pointer-events: none; }
+  .pal::before { content: ""; position: absolute; inset: 6px 2px -8px; border-radius: 10px 10px 0 0; background: radial-gradient(circle at calc(33% + var(--look-x, 0px) / 2) calc(8.5px + var(--look-y, 0px) * .8), #141a22 3.2px, transparent 3.8px), radial-gradient(circle at calc(67% + var(--look-x, 0px) / 2) calc(8.5px + var(--look-y, 0px) * .8), #141a22 3.2px, transparent 3.8px), oklch(.78 .14 var(--hue)); transform: translateY(14px); transition: transform .4s cubic-bezier(.3, 1.8, .5, 1); }
   .card:is(:hover, :focus-within) :is(.pal, summary .pal)::before { transform: none; }
   [data-page=semester] .pal { display: none; }
   [data-page=profile] .card > :last-child { margin-bottom: 0; }
