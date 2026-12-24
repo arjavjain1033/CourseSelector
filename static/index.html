@@ -181,21 +181,110 @@
   nav a:hover { background: #2a313b; }
   nav a[aria-current] { background: var(--gold); color: var(--ink); }
   [data-page=years] :is(#pick, #right, #jump, #about), [data-page=profile] :is(#pick, #right, #jump, #four-years), [data-page=semester] :is(#four-years, .profile-only) { display: none !important; }
+  main:is([data-page=years], [data-page=profile]) { padding-top: 20px; padding-bottom: 16px; }
+  #summer-hint:empty { display: none; }
+  #goals:not(:has(#limit:not([hidden]))) .goals:not(:has(+ #summer-hint:not(:empty))) { margin-bottom: 0; }
+  [data-page=profile] #options { margin: 0; }
+  [data-page=profile] #options:not([open]) summary { margin-bottom: 0; }
+  [data-page=profile] #saved { margin-top: 10px !important; }
   main:is([data-page=years], [data-page=profile]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   [data-page=profile] #about { width: 100%; max-width: 1040px; margin: 0 auto; }
-  [data-page=profile] #about h2 { font-size: 26px; }
-  [data-page=profile] #about h3 { margin: 0 0 14px; font-size: 17px; font-stretch: 112%; line-height: 1.2; }
+  [data-page=profile] #about h3 { margin: 0 0 10px; font-size: 17px; font-stretch: 112%; line-height: 1.2; }
   [data-page=profile] .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
   [data-page=profile] .cards > div { display: grid; gap: 16px; }
-  [data-page=profile] .card { padding: 22px; border-radius: var(--radius); background: var(--panel); }
+  [data-page=profile] .card { padding: 18px 20px; border-radius: var(--radius); background: var(--panel); }
+  /* A buddy peeks over each section, and stands up when it's being used */
+  [data-page=profile] .card { position: relative; border-top: 4px solid oklch(.78 .14 var(--hue)); }
+  .pal { position: absolute; right: 26px; bottom: calc(100% + 4px); width: 38px; height: 34px; overflow: hidden; pointer-events: none; }
+  .pal::before { content: ""; position: absolute; inset: 6px 2px -8px; border-radius: 10px 10px 0 0; background: radial-gradient(circle at calc(33% + var(--look-x, 0px) / 2) calc(7px + var(--look-y, 0px) / 2.5), #141a22 3.2px, transparent 3.8px), radial-gradient(circle at calc(67% + var(--look-x, 0px) / 2) calc(7px + var(--look-y, 0px) / 2.5), #141a22 3.2px, transparent 3.8px), oklch(.78 .14 var(--hue)); transform: translateY(14px); transition: transform .4s cubic-bezier(.3, 1.8, .5, 1); }
+  .card:is(:hover, :focus-within) :is(.pal, summary .pal)::before { transform: none; }
+  [data-page=semester] .pal { display: none; }
   [data-page=profile] .card > :last-child { margin-bottom: 0; }
   @media (max-width: 760px) { [data-page=profile] .cards { grid-template-columns: minmax(0, 1fr); } [data-page=profile] .card { padding: 16px; } }
-  .goal { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: start; margin: 0 0 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; cursor: pointer; }
-  .goal:hover { border-color: var(--muted); }
-  .goal:has(:checked) { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
-  .goal input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--gold); }
-  .goal .hint { display: block; font-weight: 400; }
-  #limit { margin: 0 0 8px; padding: 4px 14px 0 44px; }
+  [data-page=profile] #about-line { display: none; }
+  [data-page=profile] .cards .outcome { margin: 0; }
+  /* The student card: Blocky dresses for the goals, and every finished course adds a block */
+  .idcard { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; padding: 18px; overflow: hidden; border: 3px solid oklch(.72 .1 var(--card, 245)); border-radius: 18px; background: var(--panel); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s cubic-bezier(.2, .8, .2, 1), border-color .5s; }
+  .who { display: grid; align-content: center; font-size: 14px; font-weight: 500; }
+  .who strong { overflow: hidden; font-size: 23px; font-stretch: 112%; font-weight: 800; line-height: 1.15; text-overflow: ellipsis; }
+  .who .swapped { animation: swapped .45s cubic-bezier(.2, .9, .3, 1.2); }
+  @keyframes swapped { from { opacity: 0; transform: translateY(14px) rotateX(-70deg); } }
+  .bubble { grid-column: 1 / -1; position: relative; justify-self: start; max-width: 100%; margin: 9px 0 0; padding: 7px 13px; border-radius: 12px; background: var(--bg); font-size: 14px; font-weight: 600; line-height: 1.35; transform-origin: 40px 0; }
+  .bubble::before { content: ""; position: absolute; left: 34px; bottom: 100%; border: 7px solid transparent; border-top: 0; border-bottom-color: var(--bg); }
+  .bubble.speak { animation: speak .45s cubic-bezier(.3, 1.7, .5, 1); }
+  @keyframes speak { from { opacity: 0; transform: scale(.4) rotate(-6deg); } }
+  .idcard .mascot { grid-row: span 2; align-self: center; }
+  .idcard .bubble { grid-column: 2; margin: 3px 0 0; transform-origin: 0 50%; }
+  .idcard .bubble::before { left: auto; right: 100%; bottom: calc(50% - 7px); border: 7px solid transparent; border-left: 0; border-right-color: var(--bg); }
+  /* Blocky follows along in the corner while the card is out of view */
+  #echo { position: fixed; z-index: 6; right: 18px; bottom: 16px; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 36px); pointer-events: none; visibility: hidden; opacity: 0; transform: translateY(110px); transition: transform .4s cubic-bezier(.3, 1.5, .5, 1), opacity .25s, visibility .4s; }
+  #echo.on { visibility: visible; opacity: 1; transform: none; }
+  body:not([data-page=profile]) #echo { display: none; }
+  #echo .mascot { flex: none; }
+  #echo .bubble { margin: 0; border: 2px solid var(--line); background: var(--panel); box-shadow: 0 6px 20px #0004; transform-origin: 100% 50%; }
+  #echo .bubble::before { left: 100%; bottom: calc(50% - 7px); border: 7px solid transparent; border-right: 0; border-left-color: var(--panel); }
+  .stack { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+  .stack:empty { display: none; }
+  .stack i { width: 18px; height: 18px; margin-top: 8px; border: 2px solid var(--ink); border-radius: 5px; background: oklch(.82 .15 var(--hue)); }
+  .stack .drop { animation: drop .55s cubic-bezier(.3, 0, .5, 1) backwards; animation-delay: calc(var(--n) * 45ms); }
+  @keyframes drop { 0% { opacity: 0; transform: translateY(-70px) rotate(-50deg); } 65% { opacity: 1; transform: none; } 80% { transform: translateY(-6px); } }
+  .mascot { position: relative; width: 84px; height: 84px; cursor: pointer; }
+  .face { position: absolute; inset: 6px; border-radius: 19px; background: var(--gold); box-shadow: inset 0 -9px 0 #0002; transform-origin: 50% 100%; animation: breathe 2.6s ease-in-out 8; }
+  @keyframes breathe { 50% { transform: scale(1.03, .96); } }
+  .face i { position: absolute; top: 25px; left: 18px; width: 11px; height: 17px; border-radius: 5px; background: var(--ink); transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform .12s; }
+  .face i + i { left: auto; right: 18px; }
+  .mascot b { position: absolute; opacity: 0; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
+  .shades { left: 7px; right: 7px; top: 25px; height: 17px; background: linear-gradient(#141a22, #141a22) 0 0 / 100% 4px no-repeat, linear-gradient(90deg, #141a22 0 44%, transparent 44% 56%, #141a22 56%); border-radius: 3px 3px 9px 9px; transform: translateY(-46px) rotate(-14deg); }
+  .band { left: -2px; right: -2px; top: 9px; height: 9px; border-radius: 3px; background: linear-gradient(#ff9d86 0 35%, #fff 35% 65%, #ff9d86 65%); transform: scaleX(0); }
+  .coin { right: -5px; bottom: 1px; display: grid; place-items: center; width: 27px; height: 27px; border: 2px solid #4d9c69; border-radius: 50%; background: #86dba4; color: #14391f; font-size: 15px; font-weight: 800; transform: translateY(-34px) rotateY(540deg) scale(.4); }
+  .cool .shades, .quick .band, .thrifty .coin { opacity: 1; transform: none; }
+  .cool .shades { transform: translate(var(--look-x, 0), var(--look-y, 0)); }
+  .quick .face { animation: jog .42s ease-in-out 8; }
+  @keyframes jog { 50% { transform: translateY(-6px) rotate(5deg); } }
+  .mascot.jump { animation: jump .7s cubic-bezier(.3, 0, .4, 1); }
+  @keyframes jump { 0%, 100% { transform: none; } 15% { transform: scale(1.12, .82); } 50% { transform: translateY(-26px) rotate(180deg); } 85% { transform: rotate(360deg) scale(1.1, .86); } }
+  .ideas { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+  .ideas:empty { display: none; }
+  .ideas button { padding: 5px 12px; border: 2px dashed oklch(.68 .13 var(--hue)); border-radius: 16px; background: none; font-size: 13px; white-space: normal; }
+  .ideas button:hover { border-style: solid; background: oklch(.8 .135 var(--hue) / .3); transform: rotate(-2deg) scale(1.06); }
+  [data-page=profile] .chip { padding: 4px 4px 4px 12px; border-radius: 16px; background: oklch(.84 .12 var(--hue)); color: var(--ink); }
+  /* Profile controls answer when they change */
+  .goal { transition: border-color .2s, box-shadow .2s, background .3s, transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+  .goal:active { transform: translateY(4px); }
+  .goal.boing { animation: boing .5s cubic-bezier(.3, 1.2, .5, 1); }
+  @keyframes boing { 30% { transform: scale(.96, .92); } 60% { transform: scale(1.03, 1.05); } }
+  [data-page=profile] .card { transition: box-shadow .25s; }
+  [data-page=profile] .card:focus-within { box-shadow: 0 0 0 2px var(--gold); }
+  #saved.tick { width: fit-content; color: var(--accent); animation: swapped .4s cubic-bezier(.2, .9, .3, 1.2); }
+  #saved.tick::before { content: "✓ "; font-weight: 800; }
+  /* Tabs sit side by side, so the page slides toward the one that was chosen */
+  ::view-transition-group(page) { animation-duration: .01s; }
+  ::view-transition-old(page), ::view-transition-new(page) { height: auto; mix-blend-mode: normal; }
+  ::view-transition-old(page) { animation: page-out .18s cubic-bezier(.4, 0, .9, .6) both; }
+  ::view-transition-new(page) { animation: page-in .42s cubic-bezier(.2, .9, .3, 1.08) .17s both; }
+  @keyframes page-out { to { opacity: 0; transform: translateX(calc(var(--way) * -22vw)) rotate(calc(var(--way) * -1.5deg)); } }
+  @keyframes page-in { from { opacity: 0; transform: translateX(calc(var(--way) * 32vw)) rotate(calc(var(--way) * 2deg)); } }
+  .goals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .goal { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; margin: 0; padding: 12px 10px 10px; border: 2px solid var(--line); border-radius: 14px; font-size: 14px; line-height: 1.25; text-align: center; cursor: pointer; }
+  .goal svg { width: 56px; height: 56px; overflow: visible; filter: grayscale(1); opacity: .55; transition: filter .3s, opacity .3s, transform .35s cubic-bezier(.3, 1.8, .5, 1); }
+  .goal input { position: absolute; top: 9px; right: 9px; width: 18px; height: 18px; margin: 0; accent-color: light-dark(#141a22, #edeff2); }
+  .goal .hint { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; }
+  .goal:has(:checked) { border-color: oklch(.72 .1 var(--hue)); }
+  .goal:has(:checked) svg { filter: none; opacity: 1; }
+  .goal:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .goal:hover .rocket { transform: translateY(-7px) rotate(9deg); } .goal:hover .sun { transform: rotate(45deg); } .goal:hover .piggy { transform: scale(1.08); }
+  .fire { transform-box: fill-box; transform-origin: 50% 0; animation: burn .22s ease-in-out infinite alternate; animation-play-state: paused; }
+  .goal:is(:hover, .boing) .fire { animation-play-state: running; }
+  @keyframes burn { to { transform: scale(.8, 1.35); } }
+  .toss { transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); } .goal:hover .toss { transform: translateY(-5px); }
+  .boing .rocket { animation: launch .9s cubic-bezier(.4, 0, .6, 1); }
+  @keyframes launch { 45% { transform: translateY(-130px) scale(.8); opacity: 0; } 46% { transform: translateY(60px) scale(.8); opacity: 0; } 100% { transform: none; } }
+  .boing .sun { animation: shine .9s cubic-bezier(.3, 1.2, .5, 1); }
+  @keyframes shine { 50% { transform: rotate(180deg) scale(1.3); } 100% { transform: rotate(360deg); } }
+  .boing .toss { animation: save .9s cubic-bezier(.5, 0, .5, 1); }
+  @keyframes save { 25% { transform: translateY(-12px); } 60%, 75% { transform: translateY(16px); opacity: 1; } 76% { transform: translateY(-12px); opacity: 0; } }
+  @media (max-width: 480px) { .goals { grid-template-columns: minmax(0, 1fr); } .goal { grid-template-columns: 48px minmax(0, 1fr); align-items: center; justify-items: start; padding: 10px 38px 10px 12px; text-align: left; } .goal svg { width: 44px; height: 44px; } }
+  #limit { margin: 0 0 8px; }
   #limit input { max-width: 110px; }
   textarea { display: block; width: 100%; min-height: 130px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; font: inherit; font-size: 13px; resize: vertical; }
   .button { display: inline-block; padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font-weight: 600; text-decoration: none; }
@@ -226,21 +315,22 @@
   #semester-bar h2 { margin: 0; font-size: 22px; outline: none; }
   #semester-bar button { padding: 5px 13px; font-size: 17px; line-height: 1.4; }
   #semester-bar p { margin: 0; }
-  .years-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px 24px; margin-bottom: 14px; }
+  .years-head { display: flex; justify-content: space-between; align-items: start; gap: 12px 24px; margin-bottom: 10px; }
+  .years-head > * { flex: 1 1 300px; min-width: 0; }
   .years-head h2 { margin: 0; }
-  .years-head .field { display: flex; align-items: center; gap: 10px; margin: 0; }
-  .years-controls { display: grid; justify-items: end; gap: 12px; max-width: 520px; }
-  .years-controls .outcome { margin: 0; padding: 9px 16px; }
-  @media (max-width: 760px) { .years-controls { justify-items: stretch; width: 100%; } }
-  @media (min-width: 761px) { .years-head { flex-wrap: nowrap; } .years-head > * { min-width: 0; } .years-controls { flex: 0 1 520px; } }
-  .years-head label { margin: 0; white-space: nowrap; }
-  .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .years-head .outcome { flex: 0 1 680px; width: fit-content; margin: 0; padding: 9px 16px; }
+  .years-head .outcome:not([hidden]):not(.short) { flex: none; }
+  @media (max-width: 760px) { .years-head { flex-direction: column; } .years-head > * { flex: none !important; width: 100% !important; } }
+  @media (min-width: 1080px) { .years-head .short { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; } .years-head .short > * { grid-column: 1; } .years-head .short > button { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; } }
+  .years-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; margin-bottom: 14px; }
+  .years-bar label { margin: 0; white-space: nowrap; }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
   .key li { display: flex; align-items: center; gap: 7px; }
   .key i { width: 20px; height: 14px; border-radius: 4px; --hue: 250; }
-  .all-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); column-gap: 16px; }
-  .year { display: grid; grid-template-rows: subgrid; row-gap: 26px; margin-bottom: 28px; min-width: 0; }
-  .year > h3 { margin: 0 0 -14px; font-size: 14px; color: var(--muted); }
-  .semester { position: relative; min-width: 0; min-height: 150px; padding: 14px 12px 12px; border-radius: var(--radius); background: var(--panel); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), box-shadow .25s; }
+  .all-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); column-gap: 14px; }
+  .year { display: grid; grid-template-rows: subgrid; row-gap: 23px; margin-bottom: 18px; min-width: 0; }
+  .year > h3 { margin: 0 0 -13px; font-size: 14px; color: var(--muted); }
+  .semester { position: relative; min-width: 0; min-height: 100px; padding: 10px 10px 10px; border-radius: var(--radius); background: var(--panel); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), box-shadow .25s; }
   .semester.past { background: none; box-shadow: inset 0 0 0 1px var(--line); }
   .semester.next { box-shadow: 0 0 0 2px var(--gold); border-top-right-radius: 0; }
   .semester > .tab { left: auto; right: -2px; } /* clear of the year above it */
@@ -252,8 +342,8 @@
   .semester h4 button:focus-visible { outline: none; }
   .semester h4 button:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 3px; }
   @media (hover: hover) { .semester:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px); box-shadow: 0 12px 28px #0004; } .semester.next:hover { box-shadow: 0 0 0 2px var(--gold), 0 12px 28px #0004; } }
-  .semester ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; }
-  .class { padding: 5px 9px; border: 1px solid transparent; border-radius: 7px; font-size: 13px; line-height: 1.35; }
+  .semester ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .class { padding: 3px 9px; border: 1px solid transparent; border-radius: 7px; font-size: 13px; line-height: 1.3; }
   .class > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .class.done { background: light-dark(#dde2e8, #262d36); }
   .class.chosen { background: oklch(.8 .135 var(--hue)); color: var(--ink); }
@@ -266,11 +356,13 @@
   .switch-row input::before { content: ""; display: block; width: 19px; height: 19px; margin: 3px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
   .switch-row input:checked { background: light-dark(#0a5fae, #3d95dd); }
   .switch-row input:checked::before { transform: translateX(19px); }
-  #completed-chips { display: grid; gap: 5px; }
+  #completed-chips { display: grid; gap: 5px 18px; }
   .took { display: grid; grid-template-columns: minmax(82px, 1fr) minmax(0, 132px) auto; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
   .took button { padding: 3px 7px; border: 0; background: none; }
   .took .grade { padding-left: 0; text-align: left; white-space: normal; }
   .took .grade[aria-pressed=true] { color: var(--warn); }
+  .took .grade { padding-right: 0; }
+  @media (min-width: 1080px) { #completed-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; } .took:has(select) { grid-template-columns: minmax(0, 1fr) 112px auto; } .took > :first-child { font-stretch: 90%; } #completed-chips .took button:last-child { padding: 3px 5px; } }
   .took select { min-height: 30px; padding: 3px 5px; font-size: 13px; font-weight: 400; }
   .class.open { border: 1px dashed light-dark(#97a1ad, #56606d); background: none; }
   .class.open > strong { font-weight: 600; white-space: normal; }
@@ -278,17 +370,17 @@
   .class.open .note { white-space: normal; }
   .class.chosen .note { color: inherit; }
   .opening { animation: wait 1s infinite; }
-  .years-notes { display: grid; gap: 8px; max-width: 75ch; margin: 0; }
+  .years-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 8px 24px; margin: 0; }
   .years-notes p { margin: 0; }
   ::view-transition-group(semester) { animation-duration: .45s; animation-timing-function: cubic-bezier(.3, 1.1, .4, 1); }
 
   /* The degree plan moves: semesters are dealt in, courses show what they lead to, and Blocky walks the track */
   #years { position: relative; }
-  .earlier { margin-bottom: 20px; }
-  .earlier h3 { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+  .earlier { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 14px; }
+  .earlier h3 { margin: 0; font-size: 14px; color: var(--muted); }
   .earlier ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
   .earlier .class { position: relative; padding: 3px 9px; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), opacity .2s; }
-  .earlier .note { display: none; } /* the title shows on pointing */
+  .earlier .note { display: none; }
   .deal { animation: deal .6s cubic-bezier(.2, .9, .3, 1.15) backwards; animation-delay: calc(.12s + var(--n) * 65ms); }
   @keyframes deal { from { opacity: 0; transform: translate(-30px, -46px) rotate(-7deg) scale(.86); } }
   .year > h3 { width: fit-content; background: linear-gradient(var(--gold), var(--gold)) no-repeat 0 100% / 100% 2px; padding-bottom: 1px; animation: underline .7s cubic-bezier(.2, .8, .2, 1) .35s backwards; }
@@ -310,17 +402,26 @@
   @keyframes dot { from { transform: scale(0); } }
   .plotting .class { animation: hop .8s ease-in-out infinite; animation-delay: calc(var(--i) * 45ms); }
   @keyframes hop { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-5px); } }
+  /* The semester chosen on the track */
+  .semester { scroll-margin: 14px; }
+  .semester.spotted { outline: 3px dotted var(--pick); outline-offset: 4px; animation: spot .45s cubic-bezier(.3, 1.6, .5, 1); }
+  .semester.spotted.leap { animation: leap .6s cubic-bezier(.3, 1.2, .5, 1), spot .45s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes spot { from { outline-color: transparent; outline-offset: 16px; } }
   .leap { animation: leap .6s cubic-bezier(.3, 1.2, .5, 1); }
   @keyframes leap { 35% { transform: translateY(-16px) rotate(1.5deg); } 70% { transform: translateY(3px); } }
 
-  #track { position: relative; display: flex; align-items: end; gap: 4px; margin: 0 0 18px; padding: 26px 44px 0 0; }
+  #track { position: relative; z-index: 4; display: flex; align-items: end; gap: 2px; margin: 0 0 18px; padding: 26px 44px 0 0; }
   #track .leg { flex: 1 1 0; min-width: 0; cursor: pointer; }
-  #track .leg i { display: block; height: 10px; border-radius: 4px; background: light-dark(#cbd2da, #2e353f); transform-origin: left; transition: scale .25s cubic-bezier(.3, 1.8, .5, 1); }
-  #track .leg:hover i { scale: 1 1.6; }
+  #track .leg i { display: block; height: 12px; background: light-dark(#cbd2da, #2e353f); transform-origin: left; transition: scale .25s cubic-bezier(.3, 1.8, .5, 1); }
+  #track .leg:first-child i { border-radius: 6px 0 0 6px; }
+  #track .leg:has(+ .cap) i { border-radius: 0 6px 6px 0; }
+  #track .leg:hover i { scale: 1 1.4; }
   #track .past i { background: light-dark(#141a22, #edeff2); }
   #track .full i { background: var(--pick-bg); }
   #track .next i { background: var(--gold); }
-  #track .leg span { display: block; margin-top: 4px; overflow: hidden; font-size: 11px; line-height: 1.3; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+  /* A semester's name shows while it's pointed at */
+  #track .leg span { position: absolute; z-index: 1; left: 50%; top: calc(100% + 7px); translate: -50% 0; padding: 4px 10px; border-radius: 8px; background: var(--ink); color: #edeff2; box-shadow: 0 0 0 1px #edeff233, 0 4px 14px #0004; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transform: scale(.7); transition: opacity .15s, transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+  #track .leg:hover span { opacity: 1; transform: none; }
   #track .cap { position: absolute; right: 0; bottom: 8px; width: 36px; padding: 0; border: 0; background: none; color: var(--muted); }
   #track .cap svg { display: block; width: 100%; }
   #track .cap.earned { color: var(--accent); animation: toss 1s cubic-bezier(.3, 0, .4, 1) 1.2s; }
@@ -329,7 +430,26 @@
   .blocky::before, .blocky::after { content: ""; position: absolute; top: 7px; width: 4px; height: 6px; border-radius: 2px; background: #141a22; animation: blink 4s 1s infinite; }
   .blocky::before { left: 5px; } .blocky::after { right: 5px; }
   @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
-  @media (max-width: 760px) { #track { gap: 3px; } #track .leg span { display: none; } #track .cap { bottom: -6px; } }
+  @media (max-width: 760px) { #track .cap { bottom: -6px; } }
+
+  /* With room beside the plan, the track is a tower that stays in view, and Blocky climbs to the cap */
+  @media (min-width: 761px) {
+    #four-years { display: grid; grid-template-columns: minmax(0, 1fr) 52px; grid-template-rows: auto auto auto 1fr; column-gap: 16px; align-items: start; }
+    #four-years > * { grid-column: 1; min-width: 0; }
+    #four-years > #track { grid-area: 1 / 2 / span 4; position: sticky; top: 16px; flex-direction: column-reverse; align-items: stretch; height: calc(100vh - 104px); min-height: min-content; max-height: 780px; margin: 0; padding: 12px 0 16px; border-radius: 26px; background: var(--panel); }
+    #track .leg { position: relative; display: flex; justify-content: center; min-height: 14px; }
+    #track .leg i { flex: none; width: 14px; height: auto; transform-origin: bottom; }
+    #track .leg:first-child i { border-radius: 0 0 7px 7px; }
+    #track .leg:has(+ .cap) i { border-radius: 7px 7px 0 0; }
+    #track .leg:hover i { scale: 1.4 1; }
+    #track .leg span { left: auto; right: calc(100% + 6px); top: 50%; translate: 0 -50%; transform-origin: 100% 50%; }
+    #track .cap { position: static; width: 36px; margin: 0 auto 8px; }
+    #track .grow { animation-name: growup; }
+    .blocky { left: 50%; margin: -11px 0 0 -11px; box-shadow: inset 0 -3px 0 #0002, 0 0 0 2px var(--panel); }
+  }
+  @media (min-width: 761px) and (max-width: 1000px) { #four-years > #track { height: calc(100vh - 148px); } } /* the header takes two lines */
+  .semester .hint { text-wrap: balance; }
+  @keyframes growup { from { transform: scaleY(0); } }
 
   .list { list-style: none; margin: 14px 0 0; padding: 0; }
   .list li { padding: 14px 0; border-top: 1px solid var(--line); }
@@ -342,6 +462,21 @@
   #results > .pick { position: relative; margin-top: 22px; border-top-left-radius: 0; box-shadow: 0 0 0 2px var(--pick-bg); }
   .pick > .tab { background: var(--pick-bg); }
   .top { display: flex; justify-content: space-between; gap: 14px; align-items: start; }
+  /* Blocky looks for courses while the list loads */
+  #finding { display: grid; justify-items: center; gap: 12px; padding: 34px 0 60px; animation: found .25s .1s backwards; }
+  #finding[hidden] { display: none; }
+  @keyframes found { from { opacity: 0; } }
+  #finding .mascot { cursor: default; animation: lookout 2s ease-in-out infinite; }
+  @keyframes lookout { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+  #finding .face { animation: none; }
+  #finding .face i { animation: scan 2s ease-in-out infinite; }
+  @keyframes scan { 0%, 100% { translate: -8px 2px; } 50% { translate: 8px 2px; } }
+  #finding svg { position: absolute; left: 22px; top: 42px; width: 46px; overflow: visible; animation: search 2s ease-in-out infinite; }
+  @keyframes search { 0%, 100% { translate: -26px 4px; rotate: -10deg; } 25%, 75% { translate: 0 12px; } 50% { translate: 26px 4px; rotate: 10deg; } }
+  #finding .blocks { display: flex; gap: 7px; margin-top: 10px; }
+  #finding .blocks i { width: 34px; height: 16px; border-radius: 5px; background: oklch(.8 .135 var(--hue)); animation: peek 1s ease-in-out infinite alternate; animation-delay: calc(var(--n) * .25s - 1s); }
+  @keyframes peek { from { opacity: .35; transform: none; } to { opacity: 1; transform: translateY(-7px); } }
+  #finding p { margin: 0; font-weight: 600; color: var(--muted); }
   #results-more { width: 100%; margin-top: 8px; }
   #options { margin: 0 0 18px; }
   #options summary { margin: 0 0 14px; }
@@ -507,14 +642,19 @@
   <p id="semester-note" class="hint"></p>
 </div>
 <main hidden>
-  <section id="about">
-    <h2 class="profile-only">Your profile</h2>
+  <section id="about" aria-label="Your profile">
     <p id="about-line" class="hint"></p>
-    <div id="profile-outcome" class="outcome profile-only" role="status" hidden></div>
     <form id="profile">
       <div class="cards">
         <div>
-          <div class="card profile-only">
+          <div class="idcard profile-only" id="idcard" aria-hidden="true">
+            <div class="mascot" id="mascot"><div class="face"><i></i><i></i><b class="shades"></b><b class="band"></b></div><b class="coin">$</b></div>
+            <div class="who"><strong id="id-major"></strong><span id="id-dates"></span><span id="id-count"></span></div>
+            <p class="bubble" id="bubble"></p>
+            <div class="stack" id="id-stack"></div>
+          </div>
+          <div class="card profile-only" style="--hue:245">
+            <span class="pal" aria-hidden="true"></span>
             <h3>Your degree</h3>
             <div class="field">
               <label for="major">Major</label>
@@ -526,20 +666,35 @@
             </div>
             <p id="catalog-note" class="hint" style="margin:10px 0 0" hidden></p>
           </div>
-          <fieldset class="card profile-only" id="goals" aria-labelledby="goals-title">
+          <fieldset class="card profile-only" id="goals" aria-labelledby="goals-title" style="--hue:25">
+            <span class="pal" aria-hidden="true"></span>
             <h3 id="goals-title">Your goals</h3>
-            <label class="goal"><input type="checkbox" id="fast"><span>Graduate as fast as possible<span class="hint">Fills each semester, up to 18 credits or your own limit.</span></span></label>
-            <label class="goal"><input type="checkbox" id="summers-off"><span>Have summers off<span class="hint" id="summer-hint"></span></span></label>
-            <label class="goal"><input type="checkbox" id="limited"><span>Limited funds<span class="hint">Never suggests more credits in a semester than you set.</span></span></label>
+            <div class="goals">
+              <label class="goal" style="--hue:25"><input type="checkbox" id="fast"><svg class="rocket" viewBox="0 0 48 48" aria-hidden="true"><path class="fire" d="M18 35c0 5 3 7 6 11 3-4 6-6 6-11z" fill="#f4c534"/><path d="M16 24 8 33v6l9-4zM32 24l8 9v6l-9-4z" fill="#ff9d86"/><path d="M24 2c8 6 10 14 10 21 0 5-1 9-3 13H17c-2-4-3-8-3-13 0-7 2-15 10-21z" fill="#fff" stroke="#141a22" stroke-width="2.500"/><circle cx="24" cy="18" r="4.500" fill="#7fc4ff" stroke="#141a22" stroke-width="2.500"/></svg><span>Graduate as fast as possible<span class="hint">Full semesters, up to 18 credits</span></span></label>
+              <label class="goal" style="--hue:85"><input type="checkbox" id="summers-off"><svg class="sun" viewBox="0 0 48 48" aria-hidden="true"><g stroke="#f4a934" stroke-width="4" stroke-linecap="round"><path d="M24 3v5M24 40v5M3 24h5M40 24h5M9 9l4 4M35 35l4 4M39 9l-4 4M13 35l-4 4"/></g><circle cx="24" cy="24" r="11.500" fill="#f4c534" stroke="#141a22" stroke-width="2.500"/><path d="M19.500 26c1.500 3 7.500 3 9 0" fill="none" stroke="#141a22" stroke-width="2.200" stroke-linecap="round"/><path d="M20.500 21v1M27.500 21v1" stroke="#141a22" stroke-width="2.800" stroke-linecap="round"/></svg><span>Have summers off<span class="hint">Fall and spring classes only</span></span></label>
+              <label class="goal" style="--hue:155"><input type="checkbox" id="limited"><svg class="piggy" viewBox="0 0 48 48" aria-hidden="true"><circle class="toss" cx="22" cy="8" r="5.500" fill="#f4c534" stroke="#141a22" stroke-width="2.500"/><g fill="#f5b5c4" stroke="#141a22" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"><path d="M6 27c-3 0-4-3-2-5" fill="none"/><path d="M12 36v7h6v-5M28 38v5h6v-7"/><ellipse cx="23" cy="28" rx="16.500" ry="12"/><path d="M29 18c1-4 4-5 8-5l-1 9"/><rect x="36" y="24" width="8" height="9" rx="3"/></g><path d="M18 21h8" stroke="#141a22" stroke-width="2.500" stroke-linecap="round"/><path d="M32 25v1M40 28v1" stroke="#141a22" stroke-width="2.800" stroke-linecap="round"/></svg><span>Limited funds<span class="hint">Stays within your credit limit</span></span></label>
+            </div>
+            <p class="hint" id="summer-hint" style="margin:0 0 8px"></p>
             <div id="limit" hidden>
               <label for="max-credits">Most credits in a semester</label>
               <input type="number" id="max-credits" min="6" max="18" step="1" inputmode="numeric" aria-describedby="limit-hint">
               <p class="hint" id="limit-hint" style="margin:6px 0 0"></p>
             </div>
           </fieldset>
+          <details id="options" class="card" style="--hue:200">
+            <summary>Campus and times<span class="pal" aria-hidden="true"></span></summary>
+            <div class="field"><label for="campus">Campus</label><select id="campus"></select></div>
+            <fieldset><legend>Days off</legend><div class="days" id="days"></div></fieldset>
+            <div class="row">
+              <div><label for="earliest">Earliest</label><input type="time" id="earliest"></div>
+              <div><label for="latest">Latest</label><input type="time" id="latest"></div>
+            </div>
+          </details>
         </div>
         <div>
-          <div class="card profile-only">
+          <div id="profile-outcome" class="outcome profile-only" role="status" hidden></div>
+          <div class="card profile-only" style="--hue:155">
+            <span class="pal" aria-hidden="true"></span>
             <h3><label for="completed" style="font:inherit;font-stretch:inherit;margin:0">Courses you've completed</label></h3>
             <details id="bulk">
               <summary>Paste from your transcript</summary>
@@ -562,20 +717,13 @@
             <div class="chips" id="completed-chips"></div>
             <p class="hint" id="grade-hint" style="margin:6px 0 0" hidden>Got below a C? Tap the course to mark it. Leave out courses you failed.</p>
           </div>
-          <div class="card profile-only">
+          <div class="card profile-only" style="--hue:310">
+            <span class="pal" aria-hidden="true"></span>
             <h3><label for="interests" style="font:inherit;font-stretch:inherit;margin:0">Interests</label></h3>
+            <div class="ideas" id="interest-ideas" role="group" aria-label="Interests for your major"></div>
             <select id="interests"></select>
             <div class="chips" id="interests-chips"></div>
           </div>
-          <details id="options" class="card">
-            <summary>Campus and times</summary>
-            <div class="field"><label for="campus">Campus</label><select id="campus"></select></div>
-            <fieldset><legend>Days off</legend><div class="days" id="days"></div></fieldset>
-            <div class="row">
-              <div><label for="earliest">Earliest</label><input type="time" id="earliest"></div>
-              <div><label for="latest">Latest</label><input type="time" id="latest"></div>
-            </div>
-          </details>
         </div>
       </div>
       <p id="saved" class="hint" role="status" style="margin:14px 0 0">Changes save by themselves.</p>
@@ -586,13 +734,13 @@
     <div class="years-head">
       <div>
         <h2>Your degree plan</h2>
-        <p id="plan-line" class="hint" style="margin:6px 0 0"></p>
-        <ul class="key hint"><li><i class="class done"></i>Done</li><li><i class="class chosen"></i>In your plan</li><li><i class="class suggested"></i>Suggested</li><li id="key-pick"><i class="class pick"></i>Top pick</li><li><i class="class open"></i>You choose</li></ul>
+        <p id="plan-line" class="hint" style="margin:3px 0 0"></p>
       </div>
-      <div class="years-controls">
-        <div id="years-outcome" class="outcome" role="status" hidden></div>
-        <label class="switch-row" title="Names a real course for every open place, from your major and interests"><input type="checkbox" role="switch" id="auto">Auto plot degree</label>
-      </div>
+      <div id="years-outcome" class="outcome" role="status" hidden></div>
+    </div>
+    <div class="years-bar">
+      <ul class="key hint"><li><i class="class done"></i>Done</li><li><i class="class chosen"></i>In your plan</li><li><i class="class suggested"></i>Suggested</li><li id="key-pick"><i class="class pick"></i>Top pick</li><li><i class="class open"></i>You choose</li></ul>
+      <label class="switch-row" title="Names a real course for every open place, from your major and interests"><input type="checkbox" role="switch" id="auto">Auto plot degree</label>
     </div>
     <div id="track" aria-hidden="true" hidden></div>
     <div id="years"></div>
@@ -606,6 +754,11 @@
     <h2 id="list-title" style="margin:20px 0 0;font-size:17px">Recommended</h2>
     <p id="list-note" class="hint" style="margin:4px 0 0"></p>
     <button type="button" class="link" id="list-close" hidden>Back to recommendations</button>
+    <div id="finding" role="status" hidden>
+      <div class="mascot" aria-hidden="true"><div class="face"><i></i><i></i></div><svg viewBox="0 0 46 46"><path d="m29 29 12 12" style="stroke:var(--text)" stroke-width="7" stroke-linecap="round"/><circle cx="19" cy="19" r="14" fill="#cfe9ff" fill-opacity=".55" stroke="#141a22" stroke-width="4"/><path d="M11 17c1-4 4-6 7-6.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div>
+      <div class="blocks" aria-hidden="true"><i style="--n:0;--hue:25"></i><i style="--n:1;--hue:85"></i><i style="--n:2;--hue:155"></i><i style="--n:3;--hue:245"></i></div>
+      <p>Finding your courses</p>
+    </div>
     <ul class="list" id="results"></ul>
     <button type="button" id="results-more" hidden>Show more</button>
   </section>
@@ -634,6 +787,7 @@
 </div>
 <div id="professor" popover role="dialog" aria-labelledby="professor-name" tabindex="-1" autofocus></div>
 
+<div id="echo" aria-hidden="true"><p class="bubble" id="echo-bubble"></p><div class="mascot" id="echo-mascot"><div class="face"><i></i><i></i><b class="shades"></b><b class="band"></b></div><b class="coin">$</b></div></div>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -810,8 +964,10 @@ async function api(path, options = {}) {
 const slowStart = setTimeout(() => $("loading-note").replaceChildren(el("span", { textContent: "Still opening. The first visit in a while takes a few seconds." })), 4000);
 function opened() {
   clearTimeout(slowStart);
+  const profile = page === "profile" && !document.querySelector("main").hidden && !$("loading").classList.contains("done");
   $("loading").classList.add("done");
   setTimeout(() => { $("loading").hidden = true; }, calm.matches ? 0 : 350);
+  if (profile) dealProfile();
 }
 
 function showLogin() {
@@ -1488,6 +1644,13 @@ async function browseCore(key, name) {
 $("list-close").onclick = () => { browsing = null; $("q").value = ""; run(refreshList); };
 
 let latestRequest = 0;
+// With nothing to show yet, Blocky fills the gap. A list that's only being updated stays and dims.
+function finding(on) {
+  $("finding").hidden = !on;
+  if (!on) return;
+  $("list-note").textContent = "";
+  $("results-more").hidden = true;
+}
 async function refreshList() {
   const request = ++latestRequest;
   const q = $("q").value.trim();
@@ -1495,11 +1658,15 @@ async function refreshList() {
   if (browsing && !plan.requirements?.core.some(g => g.key === browsing.key && g.status === "open")) browsing = null;
   const core = browsing;
   $("results").classList.add("busy");
+  if (!$("results").children.length) finding(true);
   let courses;
   try {
     courses = await api(q || core ? `/api/search?${new URLSearchParams({ q, core: core?.key || "" })}` : "/api/recommendations");
   } finally {
-    if (request === latestRequest) $("results").classList.remove("busy");
+    if (request === latestRequest) {
+      $("results").classList.remove("busy");
+      finding(false);
+    }
   }
   if (request !== latestRequest) return; // a newer search has started
   $("list-title").textContent = core ? core.name : q ? "Search results" : "Recommended";
@@ -1570,12 +1737,115 @@ function renderGoals() {
   const limit = +$("max-credits").value;
   $("limit-hint").textContent = "Purdue charges one price for 8 or more credits in fall and spring, so a limit above 7 spreads out the work but doesn't lower a semester's tuition, and extra semesters cost more. "
     + (limit && limit < 12 ? "Under 12 credits isn't full time, which can reduce financial aid. " : "") + "Ask the Bursar or your aid office first.";
-  $("summer-hint").textContent = $("summers-off").checked ? "No summer classes are suggested."
+  $("summer-hint").textContent = $("summers-off").checked ? ""
     : goals.summerClasses ? "Summers are in your plan, with up to 9 credits each." : "Summers are in your plan, but no summer classes are loaded yet, so none are suggested.";
   $("catalog-note").hidden = goals.catalog === goals.guides;
   $("catalog-note").textContent = catalogNote();
 }
 const catalogNote = () => `Starting then usually puts you under Purdue's ${goals.catalog} catalog. This app has the ${goals.guides} requirements, so check with your advisor for differences.`;
+
+// The student card at the top of the profile.
+const hueFor = text => HUES[[...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % HUES.length];
+function talk(text) {
+  if (page !== "profile") return;
+  for (const id of ["bubble", "echo-bubble"]) {
+    $(id).textContent = text;
+    replay($(id), "speak");
+  }
+  $("echo").classList.toggle("on", !cardInView());
+  clearTimeout(echoTimer);
+  echoTimer = setTimeout(() => $("echo").classList.remove("on"), 4500);
+}
+let echoTimer;
+function cardInView() {
+  const said = $("bubble").getBoundingClientRect(), head = document.querySelector("header").getBoundingClientRect();
+  return said.top >= Math.max(0, head.bottom) && said.bottom <= innerHeight;
+}
+addEventListener("scroll", () => { if ($("echo").classList.contains("on") && cardInView()) $("echo").classList.remove("on"); }, { passive: true });
+function greet() {
+  const total = completed.length + otherCredits.length;
+  talk(!$("major").value ? "Hi, I'm Blocky! What are you studying?"
+    : !total ? "Finished any courses? Add them and I'll stack them up here."
+    : finishing ? "Looking good! This plan gets you there." : "Welcome back! Let's build your plan.");
+}
+const shownBlocks = new Set();
+let lastTotal = null;
+function renderCard() {
+  if (!semester?.terms) return;
+  // Not gold, or Blocky would disappear into it.
+  const cards = [245, 155, 25, 310, 200, 350], major = $("major").value;
+  $("idcard").style.setProperty("--card", major ? cards[[...major].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % cards.length] : 245);
+  const total = completed.length + otherCredits.length;
+  if (lastTotal !== null && total > lastTotal) talk(total === 1 ? "Your first block! Keep them coming." : `Another win! That's ${total} done.`);
+  if (lastTotal !== null && total < lastTotal) talk("Poof! Gone.");
+  lastTotal = total;
+  const say = (id, text) => {
+    const node = $(id);
+    if (node.textContent === text) return;
+    const first = !node.textContent;
+    node.textContent = text;
+    node.classList.remove("swapped");
+    node.offsetWidth; // lets the same animation start again
+    if (!first) node.classList.add("swapped");
+  };
+  say("id-major", $("major").value || "Undecided");
+  say("id-dates", `${semester.terms[0].name} to ${semester.terms.at(-1).name}`);
+  count($("id-count"), completed.length + otherCredits.length, n => n ? `${n} course${n === 1 ? "" : "s"} done` : "No courses added yet");
+  for (const id of ["mascot", "echo-mascot"]) $(id).classList.toggle("quick", $("fast").checked);
+  for (const id of ["mascot", "echo-mascot"]) $(id).classList.toggle("cool", $("summers-off").checked);
+  for (const id of ["mascot", "echo-mascot"]) $(id).classList.toggle("thrifty", $("limited").checked);
+  const done = [...completed, ...otherCredits.map(c => `${c.code} ${c.title}`)];
+  for (const code of shownBlocks) if (!done.includes(code)) shownBlocks.delete(code);
+  let fresh = 0;
+  $("id-stack").replaceChildren(...done.map(code => {
+    const block = el("i");
+    block.style.setProperty("--hue", HUES[[...code.split(" ")[0]].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % HUES.length]);
+    if (shownBlocks.has(code)) return block;
+    if (page === "profile" && !$("loading").classList.contains("done")) return enter(block, "drop", fresh++); // still behind the loading screen
+    shownBlocks.add(code);
+    return enter(block, "drop", fresh++);
+  }));
+}
+function replay(node, name) {
+  node.classList.remove(name);
+  node.offsetWidth; // lets the same animation start again
+  node.classList.add(name);
+}
+const QUIPS = ["Wheee!", "Again! Again!", "That tickles.", "I'm a course block, not a stress ball.", "Fun fact: I'm made of 100% credits."];
+let quip = 0;
+$("mascot").onclick = () => { replay($("mascot"), "jump"); celebrate($("mascot"), 14); talk(QUIPS[quip++ % QUIPS.length]); };
+$("mascot").onanimationend = event => { if (event.animationName === "jump") $("mascot").classList.remove("jump"); };
+// Blocky and the helpers each watch the pointer from where they are, and the card leans toward it.
+addEventListener("pointermove", event => {
+  if (page !== "profile" || event.pointerType !== "mouse" || calm.matches) return;
+  const looks = [...document.querySelectorAll(".mascot, .pal")].map(node => {
+    const box = node.getBoundingClientRect(), dx = event.clientX - box.x - box.width / 2, dy = event.clientY - box.y - box.height / 2;
+    return [node, dx, dy, Math.max(Math.hypot(dx, dy), 60)];
+  });
+  for (const [node, dx, dy, far] of looks) {
+    node.style.setProperty("--look-x", `${dx / far * 6}px`);
+    node.style.setProperty("--look-y", `${dy / far * 5}px`);
+  }
+}, { passive: true });
+$("idcard").onpointermove = event => {
+  if (event.pointerType !== "mouse" || calm.matches) return;
+  const box = $("idcard").getBoundingClientRect(), x = (event.clientX - box.x) / box.width, y = (event.clientY - box.y) / box.height;
+  for (const [name, value] of [["--ry", `${(x - .5) * 9}deg`], ["--rx", `${(.5 - y) * 8}deg`]]) $("idcard").style.setProperty(name, value);
+};
+$("idcard").onpointerleave = () => ["--rx", "--ry"].forEach(name => $("idcard").style.removeProperty(name));
+
+// The profile's cards are dealt in when the page opens.
+function dealProfile() {
+  [$("idcard"), ...document.querySelectorAll("#about .card")].forEach((card, i) => {
+    card.classList.remove("deal");
+    card.offsetWidth;
+    enter(card, "deal", i);
+    card.onanimationend = event => { if (event.target === card) card.classList.remove("deal"); }; // so the card can lean
+  });
+  shownBlocks.clear();
+  renderCard();
+  greet();
+}
 
 // Who the plan is for, in one line, on the pages where the profile isn't shown.
 function renderAbout() {
@@ -1583,7 +1853,8 @@ function renderAbout() {
   const wants = [$("fast").checked && "as fast as possible", !$("summers-off").checked && "with summers", creditLimit && `up to ${creditLimit} credits a semester`].filter(Boolean);
   const line = `${$("major").value || "No major chosen"}, ${semester.terms[0].name} to ${semester.terms.at(-1).name}${wants.length ? `, ${wants.join(", ")}` : ""}. `;
   $("plan-line").replaceChildren(line, edit());
-  $("about-line").replaceChildren(...(page === "profile" ? ["Your degree plan follows what you set here."] : [line, edit()]));
+  $("about-line").replaceChildren(line, edit());
+  renderCard();
 }
 
 // When the plan finishes the degree, and what to change if it doesn't.
@@ -1610,25 +1881,32 @@ function renderOutcome(data) {
       later ? move(later, `Set graduation to ${later.name}`) : null];
   };
   for (const id of ["years-outcome", "profile-outcome"]) {
-    $(id).hidden = !$("major").value || !finish && !missing && !unplaced.length;
+    // The profile only speaks up when the degree doesn't fit.
+    $(id).hidden = !$("major").value || (finish ? id === "profile-outcome" : !missing && !unplaced.length);
     $(id).classList.toggle("short", !finish);
     $(id).replaceChildren(...($(id).hidden ? [] : content().filter(Boolean)));
   }
   // A change that makes the degree fit deserves a party.
   const fits = !!finish && !!$("major").value;
-  if (fits && finishing === false) celebrate($(page === "profile" ? "profile-outcome" : "years-outcome"));
+  if (fits && finishing === false) talk("We did it! Cap and gown time!");
+  if (fits && finishing === false) celebrate($(page !== "profile" ? "years-outcome" : $("echo").classList.contains("on") ? "echo-mascot" : "mascot"));
   finishing = fits;
 }
 
 $("days").append(...DAYS.slice(0, 5).map((d, i) => el("label", {}, el("input", { type: "checkbox", value: i }), ` ${d}`)));
 
 function renderChips(box, items, onRemove) {
-  box.replaceChildren(...items.map(item => {
+  const known = box.dataset.drawn;
+  box.dataset.drawn = "yes";
+  glide(box, ".chip", before => box.replaceChildren(...items.map(item => {
     const remove = el("button", { type: "button", textContent: "×" });
     remove.setAttribute("aria-label", `Remove ${item}`);
     remove.onclick = () => onRemove(item);
-    return el("span", { className: "chip" }, item, remove);
-  }));
+    const chip = el("span", { className: "chip" }, item, remove);
+    chip.style.setProperty("--hue", hueFor(item));
+    chip.dataset.key = item;
+    return known && !before.has(item) ? enter(chip, "pop", 0) : chip;
+  })));
 }
 
 // Each finished course, with when it was taken. "Not sure" leaves the degree plan page to place it.
@@ -1636,7 +1914,13 @@ function renderCompleted() {
   // Grades only matter in majors that need a C or better.
   const graded = gradedMajors.includes($("major").value);
   $("grade-hint").hidden = !graded || !completed.length;
-  $("completed-chips").replaceChildren(...completed.map((code, i) => {
+  const known = $("completed-chips").dataset.drawn; // the first drawing isn't news
+  $("completed-chips").dataset.drawn = "yes";
+  const row = (key, before, node) => {
+    node.dataset.key = key;
+    return known && !before.has(key) ? enter(node, "pop", 0) : node;
+  };
+  glide($("completed-chips"), ".took", before => $("completed-chips").replaceChildren(...completed.map((code, i) => {
     const low = graded && lowGrades.includes(code);
     const name = graded ? el("button", { type: "button", className: "grade", textContent: low ? `${code} below C` : code }) : el("span", { textContent: code });
     if (graded) {
@@ -1670,7 +1954,7 @@ function renderCompleted() {
       changed();
       $("completed").focus();
     };
-    return el("div", { className: "took" }, name, when, remove);
+    return row(code, before, el("div", { className: "took" }, name, when, remove));
   }), ...otherCredits.map(c => {
     const remove = el("button", { type: "button", textContent: "×" });
     remove.setAttribute("aria-label", `Remove ${c.code} ${c.title}`);
@@ -1680,9 +1964,10 @@ function renderCompleted() {
       changed();
       $("completed").focus();
     };
-    return el("div", { className: "took", title: "Counts toward your total credits, not a specific requirement" },
-      el("span", { textContent: c.code }), el("span", { className: "note", textContent: `${c.title}, ${credits(c.credits)}` }), remove);
-  }));
+    return row(`${c.code} ${c.title}`, before, el("div", { className: "took", title: "Counts toward your total credits, not a specific requirement" },
+      el("span", { textContent: c.code }), el("span", { className: "note", textContent: `${c.title}, ${credits(c.credits)}` }), remove));
+  })));
+  renderCard();
 }
 
 // Courses from a pasted transcript, shown first and added only when the student agrees.
@@ -1736,18 +2021,37 @@ function renderInterests() {
   $("interests").replaceChildren(el("option", { value: "", textContent: "Add an interest or language" }),
     ...(left.length ? [el("optgroup", { label: major }, ...left.map(option))] : []),
     el("optgroup", { label: "Languages" }, ...languages.filter(l => !interests.includes(l)).map(option)));
+  // The major's own interests are one tap away; the menu has the languages too.
+  glide($("interest-ideas"), "button", () => $("interest-ideas").replaceChildren(...left.map((interest, i) => {
+    const idea = el("button", { type: "button", textContent: `+ ${interest}` });
+    idea.setAttribute("aria-label", `Add ${interest}`);
+    idea.dataset.key = interest;
+    idea.style.setProperty("--hue", hueFor(interest));
+    idea.onclick = () => {
+      const box = idea.getBoundingClientRect();
+      burst(box.x + box.width / 2, box.y, 8, 60);
+      addInterest(interest);
+      ($("interest-ideas").children[Math.min(i, left.length - 2)] || $("interests")).focus({ preventScroll: true });
+    };
+    return idea;
+  })));
   renderChips($("interests-chips"), interests, interest => {
     interests = interests.filter(i => i !== interest);
     renderInterests();
     changed();
   });
 }
-$("major").onchange = () => { renderInterests(); renderCompleted(); changed(); };
+$("major").onchange = () => { renderInterests(); renderCompleted(); renderCard(); replay($("mascot"), "jump"); talk($("major").value ? `${$("major").value}? Great choice!` : "Still deciding? No rush."); changed(); };
 $("interests").onchange = () => {
-  if ($("interests").value) interests = [...interests, $("interests").value];
-  renderInterests();
-  changed();
+  if ($("interests").value) addInterest($("interests").value);
 };
+
+function addInterest(interest) {
+  interests = [...interests, interest];
+  renderInterests();
+  talk(`${interest}? Ooh, tell me more!`);
+  changed();
+}
 
 // Autofill for completed courses.
 let options = [], active = -1, optionsRequest = 0, optionsTimer;
@@ -1849,6 +2153,7 @@ const profileBody = () => JSON.stringify({
 });
 function changed() {
   edits++;
+  $("saved").classList.remove("tick");
   $("saved").textContent = "Saving…";
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => run(saveProfile), 450);
@@ -1864,6 +2169,7 @@ async function saveProfile() {
     if (state.semester.term !== semester.term || terms(state) !== terms({})) renderState(state); // other semesters
     else { creditLimit = state.profile.maxCredits; renderAbout(); plan = state.plan; renderPlan(); }
     $("saved").textContent = "Saved";
+    $("saved").classList.add("tick");
   } catch (e) {
     if (edit === edits) $("saved").textContent = "Not saved yet.";
     $("years").classList.remove("plotting");
@@ -1876,11 +2182,20 @@ $("profile").onsubmit = event => {
   run(async () => { if ($("completed").value.trim()) addTyped(); await saveProfile(); });
 };
 $("goals").addEventListener("change", event => {
+  const goal = event.target.closest(".goal");
+  if (goal) {
+    replay(goal, "boing");
+    if (event.target.checked) celebrate(event.target, 10);
+    const [on, off] = { fast: ["Headband on. Let's sprint!", "Okay, back to a stroll."], "summers-off": ["Sunglasses packed!", "Summer school? I'm in."],
+      limited: ["I'll count every credit.", "No limit. Got it!"] }[event.target.id];
+    talk(event.target.checked ? on : off);
+  }
   if (event.target === $("limited")) $("max-credits").value = $("limited").checked ? 12 : "";
   // A cleared or impossible limit goes back to the nearest one that works.
   if ($("limited").checked) $("max-credits").value = creditLimit = Math.min(18, Math.max(6, Math.round(+$("max-credits").value) || 12));
   else creditLimit = null;
   renderGoals();
+  renderCard();
   changed();
 });
 for (const id of ["start", "graduate", "auto", "campus", "earliest", "latest", "days"]) $(id).addEventListener("change", changed);
@@ -1922,6 +2237,18 @@ async function turn(from, change, to) {
   turning.finished.finally(() => { if (end) end.style.viewTransitionName = ""; });
 }
 
+// Slides between tabs: 1 goes to one on the right, -1 to one on the left.
+async function slide(way, change) {
+  if (calm.matches || !document.startViewTransition) return change();
+  const main = document.querySelector("main");
+  root.style.setProperty("--way", way);
+  main.style.viewTransitionName = "page";
+  const sliding = document.startViewTransition(change);
+  sliding.ready.catch(() => {}); // skipped by the browser; the page still changes
+  sliding.finished.finally(() => { main.style.viewTransitionName = ""; });
+  await sliding.updateCallbackDone;
+}
+
 const semesterBox = () => $("years").querySelector(`[data-term="${semester.term}"]`);
 
 // Opens a semester in the scheduler, from its box or from the arrows.
@@ -1932,7 +2259,10 @@ async function openSemester(term, box) {
     const state = term === semester.term ? null : await inOrder(() => api(`/api/semester/${term}`, { method: "PUT" }));
     const change = () => {
       if (state) renderState(state);
-      if (state) $("results").replaceChildren();
+      if (state) {
+        $("results").replaceChildren();
+        finding(true);
+      }
       setPage("semester");
       if (box) scrollTo(0, 0);
     };
@@ -1954,15 +2284,16 @@ addEventListener("hashchange", () => run(async () => {
   if (name === page) return;
   if (saveTimer) await saveProfile();
   if (name === "profile") {
-    setPage(name);
-    scrollTo(0, 0);
+    await slide(-1, () => { setPage(name); scrollTo(0, 0); dealProfile(); });
     await loadYears();
   } else if (name === "semester") {
-    await turn(from === "years" ? semesterBox() : null, () => { setPage(name); scrollTo(0, 0); }, () => $("plan"));
+    const change = () => { setPage(name); scrollTo(0, 0); };
+    await (from === "profile" ? slide(1, change) : turn(semesterBox(), change, () => $("plan")));
     await refreshList();
   } else {
     const data = await api("/api/years");
-    await turn(from === "semester" ? $("plan") : null, () => { setPage(name); renderYears(data, from !== "semester"); scrollTo(0, 0); }, semesterBox);
+    const change = () => { setPage(name); renderYears(data, from !== "semester"); scrollTo(0, 0); };
+    await (from === "profile" ? slide(1, change) : turn($("plan"), change, semesterBox));
   }
 }));
 
@@ -1996,26 +2327,27 @@ const blocky = el("div", { className: "blocky" });
 let standing = null; // the term Blocky is at
 let walk;
 
-// Blocky hops from one part of the track to another.
+// Blocky glides from one part of the track to another: up the tower, or along it on a phone.
+const upright = matchMedia("(min-width: 761px)");
 function walkTo(term, from = standing) {
   const legs = [...$("track").querySelectorAll(".leg")];
   const at = t => legs.findIndex(l => l.dataset.term === t);
   const to = Math.max(0, at(term));
   if (!legs.length || !legs[to].offsetWidth) return; // not on the screen
-  const x = i => legs[i].offsetLeft + legs[i].offsetWidth / 2;
-  const start = at(from);
+  const middle = i => upright.matches ? legs[i].offsetTop + legs[i].offsetHeight / 2 : legs[i].offsetLeft + legs[i].offsetWidth / 2;
+  const start = at(from), face = blocky.getBoundingClientRect(), track = $("track").getBoundingClientRect();
+  // A new trip in the middle of another carries on from where he is.
+  const was = start < 0 ? null : walk?.playState !== "running" ? middle(start)
+    : upright.matches ? face.y + face.height / 2 - track.y : face.x + face.width / 2 - track.x;
   standing = legs[to].dataset.term;
   walk?.cancel();
-  blocky.style.left = `${x(to)}px`;
-  if (calm.matches || start < 0 || start === to) return;
-  const step = Math.sign(to - start), hops = Math.abs(to - start), frames = [];
-  for (let i = 0; i <= hops; i++) {
-    const here = x(start + i * step) - x(to);
-    frames.push({ transform: `translateX(${here}px) scale(1.15, .8)`, easing: "ease-out" });
-    if (i < hops) frames.push({ transform: `translate(${(here + x(start + (i + 1) * step) - x(to)) / 2}px, -20px) rotate(${step * 12}deg)`, easing: "ease-in" });
-  }
-  frames.push({ transform: "none" });
-  walk = blocky.animate(frames, { duration: Math.min(300 * hops, 1700) + 120 });
+  blocky.style.left = upright.matches ? "" : `${middle(to)}px`;
+  blocky.style.top = upright.matches ? `${middle(to)}px` : "";
+  const far = was === null ? 0 : was - middle(to);
+  if (calm.matches || Math.abs(far) < 1) return;
+  const duration = Math.min(450 + Math.abs(far) * 1.3, 1100);
+  walk = blocky.animate({ translate: [upright.matches ? `0 ${far}px` : `${far}px 0`, "0 0"] }, { duration, easing: "cubic-bezier(.5, 0, .2, 1)" });
+  blocky.animate({ scale: ["1 1", upright.matches ? ".9 1.14" : "1.14 .9", "1 1"], offset: [0, .4, 1] }, { duration, easing: "ease-in-out" });
 }
 new ResizeObserver(() => { if (standing && walk?.playState !== "running") walkTo(standing, null); }).observe($("track"));
 
@@ -2024,11 +2356,18 @@ function celebrate(node, amount = 60) {
   if (box.width) burst(box.x + box.width / 2, Math.min(Math.max(box.y + box.height / 2, 80), innerHeight - 80), amount, amount * 5);
 }
 
+// The semester clicked on the track keeps a dotted outline until another is.
+let spotted = null;
+function spot(term) {
+  spotted = term;
+  $("years").querySelectorAll(".semester").forEach(n => n.classList.toggle("spotted", n.dataset.term === term));
+}
+
 function renderTrack(data, arriving) {
   const fresh = arriving || !$("track").children.length;
   const legs = data.semesters.map((s, i) => {
-    const leg = el("div", { className: `leg ${s.past ? "past" : s.next ? "next" : s.credits ? "full" : ""}`, title: `${s.name}, ${s.credits} credits`, style: `flex-grow:${Math.max(s.credits, 5)}` },
-      fresh ? enter(el("i"), "grow", i) : el("i"), el("span", { textContent: s.name }));
+    const leg = el("div", { className: `leg ${s.past ? "past" : s.next ? "next" : s.credits ? "full" : ""}`, style: `flex-grow:${Math.max(s.credits, 5)}` },
+      fresh ? enter(el("i"), "grow", i) : el("i"), el("span", { textContent: s.credits ? `${s.name}, ${credits(s.credits)}` : s.name }));
     leg.dataset.term = s.term;
     leg.onclick = () => {
       walkTo(s.term);
@@ -2037,6 +2376,7 @@ function renderTrack(data, arriving) {
       box.classList.remove("leap", "deal");
       box.offsetWidth; // lets the same animation start again
       box.classList.add("leap");
+      spot(s.term === spotted ? null : s.term); // a second click takes the outline off
     };
     return leg;
   });
@@ -2046,13 +2386,14 @@ function renderTrack(data, arriving) {
   cap.onclick = () => celebrate(cap, done ? 40 : 8);
   $("track").replaceChildren(...legs, cap, blocky);
   $("track").hidden = false;
-  const here = (data.semesters.find(s => s.next) || data.semesters.at(-1)).term;
+  const here = (data.semesters.find(s => s.term === spotted) || data.semesters.find(s => s.next) || data.semesters.at(-1)).term;
   walkTo(here, fresh ? data.semesters[0].term : standing);
 }
 
-// Pointing at a course draws a line to each course it opens up, and to the ones it needs.
-let leadsTo = new Map();
+// Resting the pointer on a course for a second draws a line to each course it opens up, and to the ones it needs.
+let leadsTo = new Map(), resting;
 function untrace() {
+  clearTimeout(resting);
   $("links")?.remove();
   $("years").classList.remove("tracing");
   $("years").querySelectorAll(".linked").forEach(n => n.classList.remove("linked"));
@@ -2120,10 +2461,9 @@ function renderYears(data, arriving = false) {
           el("div", { className: "note" }, ...(c.pick ? [el("b", { textContent: c.pick }), ` ${c.title}`] : [c.title])))
       : el("li", { className: "class open" }, el("strong", { textContent: c.title }),
           c.idea || c.note || c.count ? el("div", { className: "note", textContent: c.idea ? `Such as ${c.idea} ${c.ideaTitle}` : c.note || `${c.count} to choose from` }) : null);
-    node.title = [c.code ? `${c.code} ${c.title}` : c.title, ...(c.why || []), c.before?.length ? `${kind === "done" ? "Needed for" : "Take it before"} ${c.before.join(", ")}` : ""].filter(Boolean).join(". ");
     if (c.code) node.style.setProperty("--hue", subjectHue(c.code));
     if (c.code) {
-      node.onpointerenter = event => { if (event.pointerType === "mouse") trace(node); };
+      node.onpointerenter = event => { if (event.pointerType === "mouse") resting = setTimeout(trace, 1000, node); };
       node.onpointerleave = untrace;
     }
     node.dataset.key = c.code || `${c.title} ${names[c.title] = (names[c.title] || 0) + 1}`;
@@ -2167,6 +2507,7 @@ function renderYears(data, arriving = false) {
     $("years").append(was.node);
     was.node.animate({ transform: ["none", "translateY(60px) rotate(9deg) scale(.7)"], opacity: [1, 0] }, { duration: 380, easing: "ease-in" }).onfinish = () => was.node.remove();
   });
+  spot(arriving ? null : spotted);
   renderTrack(data, arriving);
   renderOutcome(data);
 
