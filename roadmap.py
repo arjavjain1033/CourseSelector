@@ -20,7 +20,7 @@ USUAL = 15
 MOST = 18
 SUMMER_USUAL, SUMMER_MOST = 6, 9
 LEAST_CAP = 6  # the lowest credit limit a student can set, so that a 5-credit course still fits
-DEGREE = 120
+DEGREE = 120  # credits, for a student without a major
 CREDITS = 3  # for a course we have no credit hours for
 USUAL_CORE = {
     "ENGL 10600": "The usual choice, and it also covers information literacy",
@@ -121,10 +121,10 @@ def major_items(result, offered):
         if g["status"] != "open":
             continue
         listed = [c for o in g["options"] for c in codes(o)]
-        target = min((guide[c]["term"] for c in listed if c in guide), default=None)
+        target = min((guide[c]["term"] for c in listed if c in guide), default=None) or g.get("term")
         if autoplot.is_elective(g):
             left = [o for o in g["options"] if o not in g["courses"]]
-            electives += [slot(g["name"], target or 5, options=left)] * g["missing"]
+            electives += [slot(g["name"], target or 5, options=() if g.get("broad") else left)] * g["missing"]
             continue
         # The option already started, or else the first one that's offered.
         best = max(g["options"], key=lambda o: (sum(c in g["courses"] for c in codes(o)), all(c in offered for c in codes(o))))
@@ -132,6 +132,16 @@ def major_items(result, offered):
         other = [c for o in g["options"] for c in codes(o) if c not in parts] if len(parts) == 1 else []
         firm += [course(c, guide.get(c, {}).get("term") or target or 5, g["name"], other) for c in parts if c not in g["courses"]]
     return firm, electives
+
+
+def share(core, slots, result):
+    """(core requirements, places) once the major's general education places also cover what they can of the core."""
+    wide = [i for i, s in enumerate(slots) if s["name"] == "General education"]
+    also = [g for g in core if g["key"] in ("humanities", "social_science", "science_technology_society") and g["status"] == "open"][:len(wide)]
+    slots = list(slots)
+    for i, g in zip(wide, also):
+        slots[i] = slots[i] | {"note": f"Pick one that also counts as {g['name'].lower()}"}
+    return ([g for g in core if g not in also], slots) if result["college"] != "College of Science" else (core, slots)
 
 
 def core_items(core):
@@ -173,7 +183,7 @@ def core_items(core):
 
 # --- Putting it into semesters -----------------------------------------------
 
-def make_pace(terms, now=1, done=0, fast=False, cap=None):
+def make_pace(terms, now=1, done=0, fast=False, cap=None, degree=DEGREE):
     """How much each semester holds, and how far along the degree guide it is.
 
     `done` is the credits already earned. `fast` fills every semester. `cap` is the most
@@ -194,7 +204,7 @@ def make_pace(terms, now=1, done=0, fast=False, cap=None):
         for n in numbers:
             if n >= now:
                 done += most[n]
-                stage[n] = max(stage[n], min(8, math.ceil(done * 8 / DEGREE) + 1))
+                stage[n] = max(stage[n], min(8, math.ceil(done * 8 / degree) + 1))
     return {"seasons": {n: t[4:] for n, t in zip(numbers, terms)}, "stage": stage, "usual": usual, "most": most, "full": full, "fast": fast}
 
 
@@ -228,7 +238,8 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
     numbers = list(season_of)
     if result:
         firm, slots = major_items(result, seasons)
-        more, core_slots = core_items(result["core"])
+        core, slots = share(result["core"], slots, result)
+        more, core_slots = core_items(core)
     else:
         planned = [c for listed in chosen.values() for c in listed]
         firm, slots = [], []
@@ -237,7 +248,8 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
     taken = {c for listed in chosen.values() for c in listed}
     firm = list({i["code"]: i for i in reversed([*firm, *more]) if i["code"] not in taken}.values())[::-1]
     slots += core_slots
-    major = result["major"] if result else ""
+    known_major = bool(result and result["checked"])
+    major = result["major"] if known_major else ""
     plotter = None
     if auto:
         table = auto["table"]
@@ -247,7 +259,8 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
         named = [i["code"] for i in firm]
         picks, after = plotter.requirements(lambda more: auto["check"]([*named, *more]))
         # Whatever has no suitable course stays the student's choice.
-        slots = [*picks, *major_items(after, seasons)[1], *core_items(after["core"])[1]]
+        core, left = share(after["core"], major_items(after, seasons)[1], after) if known_major else (after["core"], [])
+        slots = [*picks, *left, *core_items(core)[1]]
         credits = {c["code"]: c["credits"] for c in table.values() if c["credits"]} | credits
 
     guide = GUIDES.get(major, {})
@@ -305,7 +318,7 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
             code = item["code"]
             size = worth(item)
             can = [n for n in free if load[n] + size <= most[n] and (not code or fits_in(code, n))]
-            can = [n for n in can if stage[n] >= item["target"]] or (can if code else [])
+            can = [n for n in can if stage[n] >= item["target"]] or can  # earlier than the guide is better than not at all
             if not can and code:  # keep the place, without the course
                 item = slot(item["name"], 1)
                 code, size, can = None, CREDITS, [n for n in free if load[n] + CREDITS <= most[n]]
@@ -334,9 +347,9 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
     spread(slots)
     behind = extra + sum(credits.get(c, CREDITS) for c in set(completed) - taken) + sum(load.values())
     room = sum(max(0, int(min(usual[n] + 1, most[n]) - load[n]) // CREDITS) for n in free)
-    electives = min(max(0, math.ceil((DEGREE - behind) / CREDITS)), room)
+    electives = min(max(0, math.ceil(((result["credits"] if result else DEGREE) - behind) / CREDITS)), room)
     named = plotter.electives(electives) if auto else []
-    spread(named + [slot("Elective" if result else "Major or elective course", 1)] * (electives - len(named)))
+    spread(named + [slot("Elective" if known_major else "Major or elective course", 1)] * (electives - len(named)))
     if auto:
         mark_prerequisites(plan, chosen, major, table)
     ideas(plan, interests, titles, known | set(completed))

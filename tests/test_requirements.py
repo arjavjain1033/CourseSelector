@@ -74,7 +74,7 @@ def test_why_needed():
     assert why_needed(result, "CS 37300")[1] == "Counts toward CS track courses"
     assert why_needed(result, "CS 18000") is None
     assert why_needed(result, "FLM 24100") is None
-    assert audit("Film and Video", [], []) is None
+    assert audit("", [], []) is None
 
 
 def test_interests_exist_for_every_program():

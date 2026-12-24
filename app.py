@@ -12,6 +12,7 @@ from pymongo.errors import ServerSelectionTimeoutError
 
 import accounts
 import autoplot
+import colleges
 import mailer
 import progression
 import purdue
@@ -180,7 +181,7 @@ def suggest(profile, result, chosen, ahead, credits, seasons, titles, pace):
     if profile["auto"]:
         def check(more):
             found = requirements.audit(profile["major"], profile["completed"], [*planned, *more], profile["lowGrades"])
-            return found or {"major": "", "groups": [], "retake": [],
+            return found or {"major": "", "groups": [], "retake": [], "college": "",
                              "core": [i for i in audit_core([], profile["completed"], [*planned, *more]) if i["university"]]}
         auto = {"table": course_table(profile), "check": check, "usual": MAJORS.get(profile["major"], [])}
     key = json.dumps([profile[k] for k in ("major", "completed", "lowGrades", "interests", "auto", "campus")]
@@ -213,14 +214,14 @@ def degree_plan(profile):
                                {"code": 1, "credits": 1, "term": 1}):
         credits[c["code"]] = max(c["credits"] or 0, credits.get(c["code"], 0))
         seasons.setdefault(c["code"], set()).add(c["term"][4:])
-    credits = {code: n for code, n in credits.items() if n}
+    credits = {code: n for code, n in colleges.HOURS.items() if code in codes} | {code: n for code, n in credits.items() if n}
     credits |= {code: n for code, n in profile["hours"].items() if code in profile["completed"]}
     credits |= {c["code"]: c["credits"] for listed in chosen.values() for c in listed}
     if not (stand_in("999910") and stand_in("999920")):
         seasons = {code: found & {"30"} for code, found in seasons.items()}  # with only fall or spring loaded, we can't tell what the other one offers
     titles = {c["_id"]: c["title"] for c in db.catalog.find({"_id": {"$in": sorted(codes)}}, {"title": 1})}
     earned = other_credits(profile) + sum(credits.get(c, roadmap.CREDITS) for c in profile["completed"])
-    pace = roadmap.make_pace(semesters, ahead, earned, profile["fast"], profile["maxCredits"])
+    pace = roadmap.make_pace(semesters, ahead, earned, profile["fast"], profile["maxCredits"], result["credits"] if result else roadmap.DEGREE)
     suggested, unplaced = suggest(profile, result, chosen, ahead, credits, seasons, titles, pace)
     if profile["auto"]:
         table = course_table(profile)
@@ -228,18 +229,18 @@ def degree_plan(profile):
             titles.setdefault(item["code"], table[item["code"]]["title"])
             credits.setdefault(item["code"], table[item["code"]]["credits"] or roadmap.CREDITS)
     return {"chosen": chosen, "result": result, "terms": semesters, "ahead": ahead, "credits": credits,
-            "titles": titles, "suggested": suggested, "unplaced": unplaced, "pace": pace, "missing": missing_credits(profile, chosen, suggested, credits)}
+            "titles": titles, "suggested": suggested, "unplaced": unplaced, "pace": pace, "missing": missing_credits(profile, chosen, suggested, credits, result["credits"] if result else roadmap.DEGREE)}
 
 
 def other_credits(profile):
     return sum(c["credits"] for c in profile["otherCredits"])
 
 
-def missing_credits(profile, chosen, suggested, credits):
+def missing_credits(profile, chosen, suggested, credits, degree):
     """How far the plan is from a degree's credits. One or two is only rounding."""
     codes = {*profile["completed"], *(c["code"] for listed in chosen.values() for c in listed)}
     codes = [*codes, *(i["code"] for items in suggested.values() for i in items)]
-    left = roadmap.DEGREE - other_credits(profile) - sum(credits.get(c, roadmap.CREDITS) for c in codes)
+    left = degree - other_credits(profile) - sum(credits.get(c, roadmap.CREDITS) for c in codes)
     return math.ceil(left) if left >= roadmap.CREDITS else 0
 
 
@@ -255,7 +256,7 @@ def outcome(profile, plan):
     if fits(plan):
         finish = plan["terms"][last - 1] if last else None
     else:
-        needed = roadmap.DEGREE - roadmap.CREDITS - other_credits(profile) - sum(plan["credits"].get(c, roadmap.CREDITS) for c in profile["completed"])
+        needed = (plan["result"]["credits"] if plan["result"] else roadmap.DEGREE) - roadmap.CREDITS - other_credits(profile) - sum(plan["credits"].get(c, roadmap.CREDITS) for c in profile["completed"])
         for term in roadmap.graduations(profile["start"], now, not profile["summersOff"]):
             longer = profile | {"graduate": term}
             most = roadmap.make_pace(terms_of(longer), cap=profile["maxCredits"])["most"]
@@ -328,6 +329,8 @@ def requirements_json(result):
         listed |= {code for g in result["core"] for code in g["courses"]}
         titles = db.catalog.find({"_id": {"$in": sorted(listed)}}, {"title": 1})
         result["titles"] = {c["_id"]: c["title"] for c in titles}
+        # "Any course outside engineering" is said in the note; fifty subjects would only be noise.
+        result["groups"] = [g | {"options": []} if g.get("broad") else g for g in result["groups"]]
         # Some core lists run to hundreds of courses. The page browses those through /api/search.
         result["core"] = [g | {"options": g["options"] if len(g["options"]) <= 20 else [], "count": len(g["options"])}
                           for g in result["core"]]
@@ -398,7 +401,7 @@ def goals_json(profile):
         "summerClasses": bool(stand_in("999930")),
         # A student normally follows the catalog of the year they start.
         "catalog": f"{year - 1}-{year}",
-        "guides": requirements.CATALOG,
+        "guides": requirements.PROGRAMS.get(profile["major"], requirements.UNLISTED)["catalog"],
     }
 
 
@@ -511,7 +514,7 @@ def state():
         majors=MAJORS,
         languages=list(autoplot.LANGUAGES),
         gradedMajors=[name for name, p in requirements.PROGRAMS.items() if p["needs_c"]],
-        checkedMajors=list(requirements.PROGRAMS),
+        checkedMajors={name: p["college"] for name, p in requirements.PROGRAMS.items()},
         plan=plan_json(profile),
     )
 
@@ -579,7 +582,7 @@ def years():
         guessed=bool(past) and any(c not in when for c in finished if c not in credit),
         outcome=outcome(profile, data),
         outside=sorted(db.offerings.distinct("code", {"_id": {"$in": sorted(outside)}})),
-        checked=bool(result),
+        checked=bool(result and result["checked"]),
     )
 
 
@@ -717,7 +720,7 @@ def recommendations():
     needed = audit_plan(profile, years["chosen"])
     subjects = {c.split()[0] for c in profile["completed"]}
     if needed:
-        subjects |= {o.split()[0] for g in needed["groups"] if g["status"] == "open"
+        subjects |= {o.split()[0] for g in needed["groups"] if g["status"] == "open" and not g.get("broad")
                      for option in g["options"] for o in requirements.codes(option)}
     candidates = {}
     if needed:

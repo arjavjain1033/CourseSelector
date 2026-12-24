@@ -14,7 +14,7 @@ def core(completed, planned=(), major="Computer Science"):
     return {g["key"]: g for g in audit(major, list(completed), list(planned))["core"]}
 
 
-@pytest.mark.parametrize("name", PROGRAMS)
+@pytest.mark.parametrize("name", [m for m, p in PROGRAMS.items() if p["core"] == "science"])
 def test_every_program_has_an_open_core(name):
     groups = core([], major=name)
     assert 15 <= len(groups) <= 17

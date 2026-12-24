@@ -5,6 +5,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import autoplot
+import colleges
 import core
 import roadmap
 from requirements import PROGRAMS, audit
@@ -21,8 +22,10 @@ def everything():
     for major, p in PROGRAMS.items():
         for g in [*p["groups"], *core.requirements_for(p["groups"])]:
             listed |= {c for o in g["options"] for c in core.codes(o) if "-" not in c}
+    listed |= {f"{o.split()[0]} {n}" for p in PROGRAMS.values() for g in p["groups"] for o in g["options"] if "-" in o and not g.get("broad")
+               for n in range(int(o.split()[1][:5]), int(o[-5:]), 700)}
     listed |= {f"{s} {n}00" for s in ("CS", "PHYS", "ASTR", "MA", "EAPS") for n in range(101, 600, 7)} | {f"ZOO {n}000" for n in range(10, 30)}
-    return [offering(c, term=t) for c in sorted(listed) if core.re.fullmatch(r"\w+ \d{5}", c) for t in ("202710", "202720")]
+    return [offering(c, term=t, credits=colleges.HOURS.get(c, 3)) for c in sorted(listed) if core.re.fullmatch(r"\w+ \d{5}", c) for t in ("202710", "202720")]
 
 
 TABLE = autoplot.course_table(everything(), "PWL")
@@ -35,7 +38,7 @@ def plot(major, completed=(), interests=(), chosen=None, now=1, table=TABLE, usu
     def check(more):
         return audit(major, list(completed), [*planned, *more]) or {
             "major": "", "groups": [], "retake": [], "core": [g for g in core.audit_core([], list(completed), [*planned, *more]) if g["university"]]}
-    return roadmap.suggest(audit(major, list(completed), planned), list(completed), chosen, now, {}, {c: f["seasons"] for c, f in table.items()},
+    return roadmap.suggest(audit(major, list(completed), planned), list(completed), chosen, now, dict(colleges.HOURS), {c: f["seasons"] for c, f in table.items()},
                            list(interests), {}, {"table": table, "check": check, "usual": list(usual)})
 
 

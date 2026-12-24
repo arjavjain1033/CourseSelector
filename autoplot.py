@@ -121,9 +121,10 @@ class Plotter:
         interest, share = matching(course, self.usual)
         return points + (2 if share == 1 else 0), ["Close to your major"] if share == 1 else []
 
-    def usable(self, code):
+    def usable(self, code, named=False):
+        """`named` is for courses the student's own major asks for, which are open to them."""
         c = self.table.get(code)
-        return bool(c) and code not in self.have and code not in self.refused and c["subject"] not in CLOSED
+        return bool(c) and code not in self.have and code not in self.refused and (named or c["subject"] not in CLOSED)
 
     def with_prerequisite(self, code):
         """[courses to add], including one missing prerequisite if that is all it takes; None if it can't be taken."""
@@ -152,7 +153,7 @@ class Plotter:
             else:
                 ways = [[c] for c in codes(option)] if not set(codes(option)) & self.have else []
             for way in ways:
-                if not way or not all(self.usable(c) for c in way):
+                if not way or not all(self.usable(c, elective and not g.get("broad")) for c in way):
                     continue
                 facts = [self.table[c] for c in way]
                 points, why = 0, []
@@ -198,7 +199,7 @@ class Plotter:
         if not best:
             return None
         _, way, adding, why = best
-        target = min((GUIDES[self.major][c]["term"] for o in g["options"] for c in codes(o) if c in GUIDES.get(self.major, {})), default=5) if elective else {
+        target = min((GUIDES[self.major][c]["term"] for o in g["options"] for c in codes(o) if c in GUIDES.get(self.major, {})), default=g.get("term", 5)) if elective else {
             "great_issues": 6, "technical_writing": 4}.get(g["key"], 1)
         dated = elective and any(c in GUIDES.get(self.major, {}) for o in g["options"] for c in codes(o))
         return [self.item(c, g["name"], why, target) | {"early": dated} if c in way else self.prerequisite(c, way[0]) for c in adding]

@@ -1,4 +1,4 @@
-"""Major requirements for the College of Science, from its 2025-2026 degree guides.
+"""Major requirements: the College of Science's, from its 2025-2026 degree guides, and how all of them are checked.
 
 Source: https://www.purdue.edu/science/Current_Students/majors/index.html
 Copied by hand from the "DPG 2025 (PDF)" links. The guides are a planning aid;
@@ -12,20 +12,19 @@ taking them. A group needs `pick` of its `options`. An option is written as:
     "PHYS 30000-69999"      any course in the range
 One course fills one group, except groups marked shared, which may reuse one.
 Anything a guide doesn't list course by course goes in `untracked`.
-The core that all of these majors share is in core.py.
+The core that all of these majors share is in core.py. Other colleges are in colleges.py.
 
 Run `python requirements.py` after editing to find codes Purdue.io doesn't know.
 """
 import re
 
-from core import SOURCE as CORE_SOURCE, audit_core, codes, fits
+import colleges
+from core import SOURCE as CORE_SOURCE, audit_core, codes, fits, group
 
 CATALOG = "2025-2026"
 SOURCE = "https://www.purdue.edu/science/Current_Students/majors/index.html"
-
-
-def group(name, *options, pick=1, note="", shared=False):
-    return {"name": name, "pick": pick, "options": list(options), "note": note, "shared": shared}
+SCIENCE = "College of Science"
+DEGREE = 120  # credits, unless a program says otherwise
 
 
 def need(*codes):
@@ -182,7 +181,8 @@ PATHWAY = "Learner pathway or specialty course"
 
 def program(interests, groups, untracked=()):
     return {"interests": interests, "groups": groups, "untracked": [*untracked, *CORE],
-            "needs_c": CS_NOTE in untracked or DS_NOTE in untracked}
+            "needs_c": CS_NOTE in untracked or DS_NOTE in untracked,
+            "college": SCIENCE, "source": SOURCE, "catalog": CATALOG, "credits": DEGREE, "core": "science"}
 
 
 PROGRAMS = {
@@ -456,7 +456,11 @@ PROGRAMS = {
     "Statistics (Math Emphasis)": program("Statistics", [
         *CALC, *need("MA 35100"), STATS, ANALYSIS, PROBABILITY_516, THEORY_517, *need("MA 43200", "STAT 51200", "MA 35301"),
     ], ["An advanced math selective and a statistics selective", "Programming option"]),
-}
+} | colleges.PROGRAMS
+
+# A major we have no list for still has the university core.
+UNLISTED = {"groups": [], "needs_c": False, "college": "", "source": "https://catalog.purdue.edu/", "catalog": CATALOG, "credits": DEGREE,
+            "core": "university", "untracked": ["Your major's own courses. This app doesn't have a list for it"]}
 
 
 # --- Checking a student's courses --------------------------------------------
@@ -473,7 +477,9 @@ def assign(groups, courses):
     Returns {group index: [courses]}. Courses are tried in order, and one that
     has a place keeps one, moving to another group if that makes room.
     """
-    places = [(i, n) for i, g in groups for n in range(g["pick"])]
+    # Named courses claim their places first, or a finished one could sit in "any ME course" and look unfinished.
+    exact = sorted(groups, key=lambda x: (x[1].get("broad", False), any("-" in o for o in x[1]["options"])))
+    places = [(i, n) for i, g in exact for n in range(g["pick"])]
     lookup = dict(groups)
     taken = {}
 
@@ -503,18 +509,19 @@ def assign(groups, courses):
 
 
 def audit(major, completed, planned, low=()):
-    """Check courses against a major. None if we have no requirements for it.
+    """Check courses against a major, or only the university core if we have no list for it. None without a major.
 
     `low` are completed courses with a grade below C. They count for the core,
     but not in majors that need a C or better.
     """
-    if major not in PROGRAMS:
+    if not major:
         return None
-    core = audit_core(PROGRAMS[major]["groups"], completed, planned)
+    chosen = PROGRAMS.get(major, UNLISTED)
+    core = [] if chosen["core"] == "none" else audit_core(chosen["groups"], completed, planned, chosen["core"] == "university")
     passed = completed
-    low = set(low) if PROGRAMS[major]["needs_c"] else set()
+    low = set(low) if chosen["needs_c"] else set()
     completed = [c for c in completed if c not in low]
-    groups = list(enumerate(PROGRAMS[major]["groups"]))
+    groups = list(enumerate(chosen["groups"]))
     courses = list(dict.fromkeys([*completed, *planned]))
     filled = {}
 
@@ -542,17 +549,21 @@ def audit(major, completed, planned, low=()):
         # Finishing Calculus III usually means credit for I and II, so don't push those.
         if status == "open" and g["name"] in ("Calculus I", "Calculus II"):
             names = ("Calculus II", "Calculus III")[g["name"] == "Calculus II":]
-            later = [c for calc in (*PROGRAMS[major]["groups"], CALC_2, CALC_3) if calc["name"] in names for c in calc["options"]]
+            later = [c for calc in (*chosen["groups"], CALC_2, CALC_3) if calc["name"] in names for c in calc["options"]]
             if any(c in passed for c in later):
                 status = "likely"
                 g = g | {"note": "You've finished a later calculus course. If you have credit for this one, add it to your completed courses."}
+        # The same goes for a language someone started at a higher level.
+        if status == "open" and g["name"].startswith("World language") and any(
+                fits(c, o) for c in passed for later in chosen["groups"][i + 1:] if later["name"].startswith("World language") for o in later["options"]):
+            status = "likely"
+            g = g | {"note": "You've finished a later level. If you have credit for this one, add it to your completed courses."}
         retake = [c for c in passed if c in low and any(fits(c, part) for o in g["options"] for part in codes(o))]
         if retake and status == "open":
             g = g | {"note": f"{', '.join(retake)} doesn't count here because your major needs a C or better. {g['note']}".strip()}
         results.append(g | {"courses": found, "missing": missing, "status": status})
-    return {"major": major, "catalog": CATALOG, "source": SOURCE, "groups": results,
-            "core": core, "retake": sorted(low), "coreSource": CORE_SOURCE,
-            "untracked": PROGRAMS[major]["untracked"]}
+    return {"major": major, "groups": results, "core": core, "retake": sorted(low), "coreSource": CORE_SOURCE, "checked": major in PROGRAMS,
+            **{k: chosen[k] for k in ("catalog", "source", "college", "credits", "untracked")}}
 
 
 def why_needed(result, code):
@@ -566,7 +577,9 @@ def why_needed(result, code):
                 return 6 - later, "Required for your major"
             # "MA 26500 or MA 35100" is nearly as firm as a required course; a long list is an elective.
             narrow = len(g["options"]) <= 3 and "-" not in g["options"][0]
-            return (5.5 if narrow else 3) - later, f"Counts toward {g['name']}"
+            if g.get("broad"):  # nearly anything counts, so this says little about the course
+                return max(1.5 - later, .3), f"Counts toward {g['name']}"
+            return max((5.5 if narrow else 3) - later, .5), f"Counts toward {g['name']}"
     return None
 
 

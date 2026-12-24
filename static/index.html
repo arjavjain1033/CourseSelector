@@ -328,7 +328,7 @@
     #side #requirements { padding: 14px 16px 16px; font-size: 14px; }
     #side #requirements h2 { margin-bottom: 8px; font-size: 16px; }
     #side #requirements summary { margin-top: 7px; }
-    #side :is(#university-requirements, #core-requirements) { margin-top: 13px; padding-top: 12px; }
+    #side #requirements > * + :is(#university-requirements, #core-requirements) { margin-top: 13px; padding-top: 12px; }
   }
   #load { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; padding: 12px 16px 14px; border-radius: var(--radius); background: var(--panel); }
   #load .mascot { zoom: .64; }
@@ -581,7 +581,7 @@
   .block > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .block strong { font-size: 13px; font-weight: 750; }
 
-  #university-requirements, #core-requirements { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+  #requirements > * + :is(#university-requirements, #core-requirements) { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
   .progress { display: flex; gap: 3px; margin: 0 0 8px; }
   .progress i { flex: 1; height: 8px; border-radius: 2px; background: light-dark(#d8dde4, #2e353f); }
   .progress .done, .progress .covered { background: light-dark(#141a22, #edeff2); }
@@ -1572,14 +1572,14 @@ function renderRequirements() {
         el("div", { className: "name", textContent: name }),
         el("span", { className: `status ${g.status}`, textContent: labels[g.status] })),
       g.courses.length && g.name ? el("div", { className: "note", textContent: `Counted: ${g.courses.map(titled).join(", ")}` }) : null,
-      g.count > 20 && unmet(g) ? el("div", { className: "note", textContent: `Choose ${g.missing} from ${g.count} approved courses.` })
+      g.broad ? null : g.count > 20 && unmet(g) ? el("div", { className: "note", textContent: `Choose ${g.missing} from ${g.count} approved courses.` })
         : unmet(g) && !(single && !g.name) ? choices : null,
       browse,
       (unmet(g) || g.key) && g.note ? el("div", { className: "note", textContent: g.note }) : null);
   };
   const list = groups => el("ul", { className: "list" }, ...groups.map(row));
   const fold = (key, title, ...content) => {
-    const box = el("details", { open: openFolds.has(key) }, el("summary", { textContent: title }), ...content);
+    const box = el("details", { open: openFolds.has(key) }, el("summary", { textContent: title }), ...content.filter(Boolean));
     box.ontoggle = () => { if (box.isConnected) openFolds[box.open ? "add" : "delete"](key); };
     return box;
   };
@@ -1613,17 +1613,20 @@ function renderRequirements() {
   };
   const say = (...content) => el("p", { className: "note" }, ...content);
 
-  $("requirements").replaceChildren(
-    part("major-requirements", `${r.major} requirements`, r.groups),
-    part("university-requirements", "University core", r.core.filter(g => g.university)),
-    part("core-requirements", "Science core", r.core.filter(g => !g.university)),
+  const science = r.core.some(g => !g.university);
+  $("requirements").replaceChildren(...[
+    r.groups.length ? part("major-requirements", `${r.major} requirements`, r.groups) : null,
+    r.core.length ? part("university-requirements", "University core", r.core.filter(g => g.university)) : null,
+    science ? part("core-requirements", "Science core", r.core.filter(g => !g.university)) : null,
+    r.checked ? null : say(`This app doesn't have a course list for ${r.major} yet, so it only checks what every Purdue student needs. Find your major's courses in the `, link(r.source, "catalog"), "."),
     el("p", { className: "hint", style: "margin:20px 0 0", textContent: "Confirm with MyPurduePlan or your advisor." }),
     fold("about", "About these lists",
-      say(`Major requirements come from the ${r.catalog} `, link(r.source, "degree guide"), ". Add courses you have credit for, such as AP, to your completed courses."),
-      say("The university core is for every Purdue student. A course there can also count for your major or the science core."),
-      say("The science core is for ", link(r.coreSource, "every science major"), ". Language and culture, general education and great issues each need their own courses."),
+      r.checked ? say(`Major requirements come from the ${r.catalog} `, link(r.source, r.college === "College of Science" ? "degree guide" : "plan your college publishes"), ". Add courses you have credit for, such as AP, to your completed courses.") : null,
+      r.core.length ? say(`The university core is for every Purdue student. A course there can also count for your major${science ? " or the science core" : ""}.`) : null,
+      science ? say("The science core is for ", link(r.coreSource, "every science major"), ". Language and culture, general education and great issues each need their own courses.") : null,
       say("Not tracked here:"),
-      el("ul", { className: "note" }, ...r.untracked.map(t => el("li", { textContent: t })))));
+      el("ul", { className: "note" }, ...r.untracked.map(t => el("li", { textContent: t })))),
+  ].filter(Boolean));
 }
 
 // The plan's week, or a preview of it with one more course.
@@ -1806,10 +1809,11 @@ function renderState(state) {
   fill($("campus"), campuses.map(c => [c, names[c] || c]), p.campus);
   majors = state.majors;
   const option = m => el("option", { value: m, textContent: m });
-  const others = Object.keys(majors).filter(m => !state.checkedMajors.includes(m)).sort();
+  const others = Object.keys(majors).filter(m => !state.checkedMajors[m]).sort();
+  const colleges = [...new Set(Object.values(state.checkedMajors))].sort();
   $("major").replaceChildren(el("option", { value: "", textContent: "Choose a major" }),
-    el("optgroup", { label: "College of Science (requirements checked)" }, ...[...state.checkedMajors].sort().map(option)),
-    el("optgroup", { label: "Other majors (interests only)" }, ...others.map(option)));
+    ...colleges.map(name => el("optgroup", { label: name }, ...Object.keys(state.checkedMajors).filter(m => state.checkedMajors[m] === name).sort().map(option))),
+    el("optgroup", { label: "Other majors (university core only)" }, ...others.map(option)));
   $("major").value = p.major;
   completed = p.completed;
   lowGrades = p.lowGrades;
@@ -2630,7 +2634,7 @@ function renderYears(data, arriving = false) {
     goals.catalog !== goals.guides && data.checked ? note(catalogNote()) : null,
     data.otherCredits.length ? note(`Other credit, counted toward the total only: ${data.otherCredits.map(c => `${c.code} ${c.title}`).join(", ")}.`) : null,
     !$("major").value ? note("Choose your major to fill in the rest.")
-      : !data.checked ? note("Only Purdue's core is suggested here. This app has course lists for College of Science majors, so add your major's courses yourself.") : null,
+      : !data.checked ? note("Only Purdue's core is suggested here. This app doesn't have your major's course list yet, so add those courses yourself.") : null,
     data.guessed ? note("Some finished courses are placed by your degree guide. Choose when you took them, next to each one, to put them in the right semester.") : null,
     note($("auto").checked ? "Top picks are on the approved lists and offered now, but the app can't see every prerequisite or who a class is reserved for. Check them, and the plan, with your advisor."
       : "Credits are approximate. Check your plan with your advisor."),

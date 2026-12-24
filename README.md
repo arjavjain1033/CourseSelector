@@ -33,6 +33,7 @@ Git ignores `.env`; never commit it, because it contains your password.
 | `schedule.py` | Picks sections that don't overlap, keeps the ones you choose, and says which others still fit |
 | `recommend.py` | Scores courses; change the weights in `score()` |
 | `requirements.py` | College of Science major requirements (2025-2026 guides) and how they're checked |
+| `colleges.py` | Requirements, semesters and prerequisites for majors in the other colleges |
 | `progression.py`, `progression.json` | Which courses to mark "Important": the semester, prerequisites and critical courses in the degree guides |
 | `roadmap.py` | The suggested degree plan: the student's semesters, how much each one holds, and which one each remaining course goes in |
 | `autoplot.py` | Auto plot: the best real course for each open requirement and elective |
@@ -113,7 +114,7 @@ and any checked with Purdue, but not the rest, or which classes are reserved.
 
 ## Limits
 
-Every student gets the 2025-2026 requirements, whatever year they start. The app says so when
+Every student gets one catalog year's requirements, whatever year they start: 2025-2026 for science majors, and the year in `colleges.py` for the rest. The app says so when
 their first year usually falls under a different catalog. Goals change the plan, not the
 "Important" marks. Summer suggestions come from the newest summer loaded, and
 the next one may differ.
@@ -122,8 +123,16 @@ Completed courses without a semester are placed in the degree guide's order. Cou
 
 
 Major requirements were copied by hand from the College of Science's 2025-2026
-degree guides. They leave out what the guides don't list course by course, and
+degree guides and from plans the other colleges publish openly. They leave out what the guides don't list course by course, and
 the app shows those parts as "Not tracked here". MyPurduePlan has the final say.
+
+Majors without a course list are under "Other majors" in the menu and get only the
+university core. That includes all of Business, Education, Health and Human Sciences and
+Polytechnic, and most of Agriculture and Engineering, whose lists are in Purdue's catalog,
+which blocks automated reading, or behind a sign-in. To add one, copy its plan into
+`colleges.py` with `program()` and `row()`, following the ones there, add its interests to
+`majors.py`, and run the tests. Biomedical Engineering's page lists courses but no
+semesters, so its order is this app's own.
 
 Computer science, data science and AI need a C or better in every major course.
 Select a completed course to mark it as below C: it then counts for the core but
@@ -131,7 +140,7 @@ not the major. Other majors' grade rules aren't checked.
 
 "Important" marks up to four requirements to take next: ones your degree guide places
 now or earlier, whose prerequisites you have completed, and that are offered this term.
-It needs your completed courses to be right, and only works for College of Science majors.
+It needs your completed courses to be right, and only works for majors with a course list.
 
 The core lists come from Purdue's own pages. Numbers used for changing topics, such
 as AMST 30100, are left out because only some of their topics are approved. If you

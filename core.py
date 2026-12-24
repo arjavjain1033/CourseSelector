@@ -1,4 +1,4 @@
-"""Core requirements every College of Science student has, on top of a major.
+"""Core requirements on top of a major: Purdue's university core for everyone, and the College of Science's.
 
 Rules: https://www.purdue.edu/science/Current_Students/curriculum_and_degree_requirements/college-of-science-core-requirements.html
 Long course lists come from core_lists.json (see core_lists.py). Short ones and
@@ -44,6 +44,10 @@ LABS = [
 
 def codes(option):
     return re.split(r"[+/]", option)
+
+
+def group(name, *options, pick=1, note="", shared=False):
+    return {"name": name, "pick": pick, "options": list(options), "note": note, "shared": shared}
 
 
 def fits(code, option):
@@ -188,12 +192,14 @@ def fill(completed, courses, g):
     return found, g["pick"] - len(found)
 
 
-def audit_core(groups, completed, planned):
-    """Check courses against the core for a program with these major groups."""
+def audit_core(groups, completed, planned, university=False):
+    """Check courses against the core for a program with these major groups. `university` leaves out the college's part."""
     courses = list(dict.fromkeys([*completed, *planned]))
-    split = separate(completed, courses)
+    split = {} if university else separate(completed, courses)
     results = []
     for g in requirements_for(groups):
+        if university and not g["university"]:
+            continue
         key, options = g["key"], g["options"]
         if key in SEPARATE:
             found, missing = split[key], g["pick"] - len(split[key])

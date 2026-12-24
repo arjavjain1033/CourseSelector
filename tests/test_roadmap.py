@@ -5,15 +5,21 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
+import colleges
 import roadmap
 from progression import CALCULUS, GUIDES
 from requirements import PROGRAMS, audit
 
 
+def hours(major):
+    """The science majors are checked at 3 credits a course; Physics Education has more than eight semesters' worth at its real ones."""
+    return colleges.HOURS if major in colleges.PROGRAMS else {}
+
+
 def plan(major, completed=(), chosen=None, now=1, seasons=None, credits=None, low=(), interests=(), titles=None):
     chosen = chosen or {}
     result = audit(major, list(completed), [c for listed in chosen.values() for c in listed], list(low))
-    return roadmap.suggest(result, list(completed), chosen, now, credits or {}, seasons or {}, interests, titles)
+    return roadmap.suggest(result, list(completed), chosen, now, hours(major) | (credits or {}), seasons or {}, interests, titles)
 
 
 def where(years):
@@ -117,7 +123,7 @@ def test_every_major(major):
     assert len(listed) == len(set(listed))
     at, before = where(years), set()
     for n in roadmap.SEMESTERS:
-        assert 9 <= 3 * len(years[n]) <= roadmap.MOST, (n, years[n])
+        assert (6 if major in colleges.PROGRAMS else 9) <= sum(hours(major).get(i["code"], 3) for i in years[n]) <= roadmap.MOST, (n, years[n])
         for i in years[n]:
             for need in GUIDES[major].get(i["code"], {}).get("needs", ()):
                 assert set(need) & before or not set(need) & set(at), (i["code"], need)

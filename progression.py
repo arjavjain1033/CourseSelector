@@ -3,14 +3,15 @@
 `progression.json` was read from the same 2025-2026 PDFs as requirements.py. For each
 major and course it holds the semester the guide suggests (1 is fall of year 1), the
 prerequisites (one of each list is needed; ones that can be taken at the same time are
-left out), and whether the guide marks it as a critical course.
+left out), and whether the guide marks it as a critical course. Other colleges' are in colleges.py.
 """
 import json
 from pathlib import Path
 
+import colleges
 from requirements import codes
 
-GUIDES = json.loads(Path(__file__).with_name("progression.json").read_text(encoding="utf-8"))
+GUIDES = json.loads(Path(__file__).with_name("progression.json").read_text(encoding="utf-8")) | colleges.GUIDES
 CALCULUS = [{"MA 16100", "MA 16500", "MA 16010"}, {"MA 16200", "MA 16600", "MA 16020"}, {"MA 26100", "MA 27101"}]
 LIMIT = 4  # more than this and "important" stops meaning anything
 
