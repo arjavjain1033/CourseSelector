@@ -1,4 +1,8 @@
-"""Emails, passwords and who is signed in. Accounts from before emails have a username, which still works."""
+"""Usernames, emails, passwords and who is signed in.
+
+New accounts have a username and an email, and can sign in with either. The oldest ones have their username
+as their id and maybe no email, and the ones made after those have an email and no username.
+"""
 import hashlib
 import re
 import secrets
@@ -51,29 +55,42 @@ def check_length(password):
         raise Refused("Passwords need 8 to 128 characters.", 400)
 
 
-def one_account_per_email():
-    db.users.create_index("email", unique=True, partialFilterExpression={"email": {"$type": "string"}})
+def clean_username(username):
+    username = clean(username)
+    if not USERNAME.fullmatch(username):
+        raise Refused("Usernames are 3 to 20 letters, numbers or underscores.", 400)
+    return username
 
 
-def sign_up(email, password):
+def one_account_each():
+    for name in ("email", "username"):
+        db.users.create_index(name, unique=True, partialFilterExpression={name: {"$type": "string"}})
+
+
+def sign_up(username, email, password):
     """Create an account and return its id."""
-    email = clean_email(email)
+    username, email = clean_username(username), clean_email(email)
     check_length(password)
-    one_account_per_email()
+    one_account_each()
+    taken = Refused("That username is taken. Try another one.", 409)
+    if db.users.find_one({"_id": username}, {"_id": 1}):  # an older account's
+        raise taken
     user = f"user-{secrets.token_hex(12)}"  # the hyphen keeps it apart from the usernames older accounts have as ids
     try:
-        db.users.insert_one({"_id": user, "email": email, "password": generate_password_hash(password), "createdAt": now()})
-    except DuplicateKeyError:
+        db.users.insert_one({"_id": user, "username": username, "email": email, "password": generate_password_hash(password), "createdAt": now()})
+    except DuplicateKeyError as e:
+        if "username" in (e.details or {}).get("keyPattern", {}):
+            raise taken from None
         raise Refused("There's already an account with that email. Sign in, or reset the password.", 409) from None
     return user
 
 
 def find(name):
-    """The account with this email, or this username for accounts from before emails."""
+    """The account with this email or username."""
     name = clean(name)
     if EMAIL.fullmatch(name):
         return db.users.find_one({"email": name})
-    return db.users.find_one({"_id": name}) if USERNAME.fullmatch(name) else None
+    return db.users.find_one({"$or": [{"_id": name}, {"username": name}]}) if USERNAME.fullmatch(name) else None
 
 
 def count(key, wait):
@@ -87,7 +104,7 @@ def count(key, wait):
 
 def check_password(name, password):
     """Return the account's id if the password is right."""
-    wrong = Refused("Wrong email or password.", 401)
+    wrong = Refused("Wrong username, email or password.", 401)
     if len(name) > 254 or len(password) > 128:
         raise wrong
     user = find(name)
@@ -104,8 +121,8 @@ def check_password(name, password):
 
 def names(user):
     """(email or None, username or None)."""
-    email = (db.users.find_one({"_id": user}, {"email": 1}) or {}).get("email")
-    return email, user if USERNAME.fullmatch(user) else None
+    found = db.users.find_one({"_id": user}, {"email": 1, "username": 1}) or {}
+    return found.get("email"), found.get("username") or (user if USERNAME.fullmatch(user) else None)
 
 
 def set_email(user, email, password):
@@ -115,7 +132,7 @@ def set_email(user, email, password):
         check_password(names(user)[0] or user, password)
     except Refused as e:  # still signed in, so not a 401
         raise Refused("That isn't your current password.", 403) if e.status == 401 else e
-    one_account_per_email()
+    one_account_each()
     try:
         db.users.update_one({"_id": user}, {"$set": {"email": email}})
     except DuplicateKeyError:

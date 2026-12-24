@@ -54,8 +54,8 @@ Anyone who can open the site can create an account, and each account has its own
 profile and plan. Passwords are stored only as salted hashes. A sign-in lasts 30
 days. After 10 wrong passwords, an account has to wait 15 minutes.
 
-People sign in with an email. Accounts from before emails keep their username, and can add
-an email by clicking their name at the top of the page. "Forgot password?" emails a link that works
+New accounts need a username and an email, and can sign in with either. Older accounts may have only one:
+an email still works, and one with only a username can add an email by clicking their name at the top of the page. "Forgot password?" emails a link that works
 once, for 30 minutes, and signs the account out everywhere else. Emails aren't confirmed when
 someone signs up, so whoever owns a mistyped address could reset that account.
 

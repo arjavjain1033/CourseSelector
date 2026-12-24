@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 import accounts
 import app as web
 
-LOGIN = {"email": "Student_1@example.com", "password": "correct horse"}
+LOGIN = {"username": "Student_1", "email": "Student_1@example.com", "password": "correct horse"}
 COURSE = "202620-CS-18000"
 
 
@@ -85,7 +85,7 @@ def test_secrets_are_not_stored(browser, db):
 def test_students_have_separate_plans(browser):
     one, two = browser(), browser()
     one.post("/api/signup", json=LOGIN)
-    two.post("/api/signup", json=LOGIN | {"email": "student_2@example.com"})
+    two.post("/api/signup", json=LOGIN | {"username": "student_2", "email": "student_2@example.com"})
     one.post(f"/api/plan/{COURSE}")
     assert one.get("/api/state").json["profile"]["selected"] == [COURSE]
     assert two.get("/api/state").json["profile"]["selected"] == []
@@ -147,6 +147,7 @@ def test_unknown_professor(browser, db, monkeypatch):
 @pytest.mark.parametrize("change", [
     {"email": "me"}, {"email": "a b@example.com"}, {"email": "a@b"}, {"email": "a@example.com,b@example.com"}, {"email": "a@example.com\nBcc: b@example.com"},
     {"email": "x" * 250 + "@example.com"}, {"email": {"$ne": ""}}, {"email": None},
+    {"username": "me"}, {"username": "x" * 21}, {"username": "a b c"}, {"username": "a@example.com"}, {"username": None}, {"username": ""},
     {"password": "short"}, {"password": "x" * 129}, {"password": 12345678},
 ])
 def test_bad_sign_ups_are_refused(browser, db, change):
@@ -157,8 +158,27 @@ def test_bad_sign_ups_are_refused(browser, db, change):
 def test_an_email_can_only_be_used_once(browser):
     browser().post("/api/signup", json=LOGIN)
     again = browser()
-    assert again.post("/api/signup", json={"email": "STUDENT_1@example.com", "password": "another password"}).status_code == 409
+    assert again.post("/api/signup", json={"username": "another", "email": "STUDENT_1@example.com", "password": "another password"}).status_code == 409
     assert again.get("/api/state").status_code == 401
+
+
+def test_usernames(browser, db):
+    db.users.insert_one({"_id": "old_name", "password": "x"})  # from before emails
+    client = browser()
+    client.post("/api/signup", json=LOGIN)
+    state = client.get("/api/state").json
+    assert (state["username"], state["email"]) == ("student_1", "student_1@example.com")
+    for name in ("STUDENT_1", "Old_Name"):
+        answer = browser().post("/api/signup", json=LOGIN | {"username": name, "email": "new@example.com"})
+        assert answer.status_code == 409 and "username is taken" in answer.json["error"]
+    assert "email" in browser().post("/api/signup", json=LOGIN | {"username": "another"}).json["error"]
+    again = browser()
+    assert again.post("/api/signin", json={"email": " Student_1 ", "password": LOGIN["password"]}).status_code == 200
+    assert again.get("/api/state").json["email"] == "student_1@example.com"
+    # Wrong passwords count together, whichever name is used.
+    wrong = lambda name: browser().post("/api/signin", json={"email": name, "password": "wrong password"}).status_code
+    assert [wrong(name) for name in ("student_1", LOGIN["email"]) * 5] == [401] * 10
+    assert wrong("student_1") == wrong(LOGIN["email"]) == 429
 
 
 def test_wrong_passwords_are_limited(browser, db):
@@ -831,7 +851,7 @@ def test_older_accounts_keep_their_username_and_can_add_an_email(browser, db, ma
 def test_changing_email(browser, db, mail):
     one, two = browser(), browser()
     one.post("/api/signup", json=LOGIN)
-    two.post("/api/signup", json=LOGIN | {"email": "two@example.com"})
+    two.post("/api/signup", json=LOGIN | {"username": "two", "email": "two@example.com"})
     assert two.put("/api/email", json=LOGIN).status_code == 409
     two.post("/api/forgot", json={"email": "two@example.com"})
     assert two.put("/api/email", json=LOGIN | {"email": "new@example.com"}).status_code == 200

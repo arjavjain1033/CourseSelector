@@ -96,11 +96,39 @@
 
   /* Sign in */
   #login { display: grid; grid-template-columns: minmax(380px, 5fr) 7fr; min-height: 100vh; min-height: 100dvh; }
-  .entry { display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 448px; margin: 0 auto; padding: 40px 32px; }
+  .entry { display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 448px; margin: 0 auto; padding: 72px 32px 20px; }
   .entry { position: relative; }
+  /* Creating an account swaps the sides, and the timetable sweeps over the form on its way */
+  #login { overflow-x: clip; }
+  #login .poster { z-index: 1; }
+  @media (min-width: 861px) {
+    #login.create { grid-template-columns: 7fr minmax(380px, 5fr); }
+    #login.create .poster { order: -1; }
+  }
+  #login-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 20px; padding: 4px; border-radius: 12px; background: light-dark(#d8dde4, #1f252d); }
+  #login-tabs::before { content: ""; position: absolute; inset: 4px 50% 4px 4px; border-radius: 9px; background: var(--gold); transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); }
+  .create #login-tabs::before { transform: translateX(100%); }
+  #login-tabs button { position: relative; min-height: 38px; border: 0; background: none; font-size: 15px; }
+  #login-tabs button[aria-pressed=true] { color: #141a22; }
+  .entry .hello { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: 16px; }
+  .entry .hello h2 { margin: 0 0 6px; font-size: 22px; }
+  .entry .bubble { display: inline-block; margin: 0; transform-origin: 0 50%; }
+  .entry .bubble::before { left: auto; right: 100%; bottom: calc(50% - 7px); border: 7px solid transparent; border-left: 0; border-right-color: var(--panel); }
+  .entry .bubble { background: var(--panel); }
+  .entry .field { margin-bottom: 14px; }
+  .entry .primary { margin-top: 4px; }
+  /* The mascot doesn't look while a password is typed, and peeks when it's shown */
+  #login-mascot i { transition: transform .12s, scale .18s; }
+  #login-mascot.shy i { scale: 1 .14; }
+  #login-mascot.shy.peek i:first-child { scale: 1 .7; }
+  @keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+  #login-form.shake { animation: shake .4s ease-in-out; }
+  .poster .blank { background: oklch(.8 .135 var(--hue) / .06); box-shadow: inset 0 0 0 2px oklch(.7 .13 var(--hue) / .45); color: var(--muted); }
+  .poster .filled { animation: fill-in .5s cubic-bezier(.3, 1.7, .5, 1) backwards; animation-delay: calc(var(--k) * 70ms); }
+  @keyframes fill-in { from { transform: scale(.6) rotate(-6deg); opacity: .3; } }
   .entry .theme { position: absolute; top: 24px; left: 32px; }
   .entry h1 { font-size: clamp(34px, 3.4vw, 46px); font-weight: 800; letter-spacing: -.02em; line-height: 1.02; }
-  .entry .lead { margin: 16px 0 36px; color: var(--muted); font-size: 16px; text-wrap: pretty; }
+  .entry .lead { margin: 12px 0 22px; color: var(--muted); font-size: 16px; text-wrap: pretty; }
   .entry input { min-height: 46px !important; }
   .entry .primary { width: 100%; min-height: 48px; }
   .entry .switch { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin: 18px 0 0; }
@@ -112,7 +140,8 @@
   #account-card .hint { margin: 0; overflow-wrap: anywhere; }
   #account-card form button { width: 100%; margin-top: 14px; }
   #account-card #card-sign-out { display: none; width: 100%; margin-top: 10px; }
-  .entry .official { margin: 40px 0 0; }
+  .create .switch { display: none; }
+  .entry .official { margin: 24px 0 0; }
   .secret { position: relative; }
   .secret input { padding-right: 68px !important; }
   .secret button { position: absolute; inset: 5px 5px 5px auto; padding: 0 10px; border: 0; background: none; font-size: 13px; color: var(--accent); }
@@ -124,7 +153,7 @@
   .poster strong { display: block; font-size: clamp(15px, 1.5vw, 21px); font-weight: 800; line-height: 1.1; }
   .poster { position: relative; cursor: pointer; }
   @keyframes settle { from { opacity: 0; transform: translateY(-28px); } }
-  .poster div { transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
+  .poster div { transition: transform .35s cubic-bezier(.3, 1.8, .5, 1), background .3s, box-shadow .3s, color .3s; }
   .poster div:hover { transform: rotate(-2deg) scale(1.05); }
 
   /* The app */
@@ -155,7 +184,7 @@
     #login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     .entry { padding: 76px 24px 32px; }
     .entry .theme { left: 24px; }
-    .entry .lead { margin-bottom: 28px; }
+    .entry .lead { margin-bottom: 20px; }
     .entry .official { margin-top: 24px; }
     .poster { min-height: 300px; grid-template-rows: 36px repeat(20, 1fr); }
     .poster b { padding-left: 8px; }
@@ -207,7 +236,7 @@
   @media (max-width: 760px) { [data-page=profile] .cards { grid-template-columns: minmax(0, 1fr); } [data-page=profile] .card { padding: 16px; } }
   [data-page=profile] #about-line { display: none; }
   [data-page=profile] .cards .outcome { margin: 0; }
-  /* The student card: Blocky dresses for the goals, and every finished course adds a block */
+  /* The student card: the mascot dresses for the goals, and every finished course adds a block */
   .idcard { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; padding: 18px; overflow: hidden; border: 3px solid oklch(.72 .1 var(--card, 245)); border-radius: 18px; background: var(--panel); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .3s cubic-bezier(.2, .8, .2, 1), border-color .5s; }
   .who { display: grid; align-content: center; font-size: 14px; font-weight: 500; }
   .who strong { overflow: hidden; font-size: 23px; font-stretch: 112%; font-weight: 800; line-height: 1.15; text-overflow: ellipsis; }
@@ -220,7 +249,7 @@
   .idcard .mascot { grid-row: span 2; align-self: center; }
   .idcard .bubble { grid-column: 2; margin: 3px 0 0; transform-origin: 0 50%; }
   .idcard .bubble::before { left: auto; right: 100%; bottom: calc(50% - 7px); border: 7px solid transparent; border-left: 0; border-right-color: var(--bg); }
-  /* Blocky follows along in the corner while the card is out of view */
+  /* The mascot follows along in the corner while the card is out of view */
   #echo { position: fixed; z-index: 6; right: 18px; bottom: 16px; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 36px); pointer-events: none; visibility: hidden; opacity: 0; transform: translateY(110px); transition: transform .4s cubic-bezier(.3, 1.5, .5, 1), opacity .25s, visibility .4s; }
   #echo.on { visibility: visible; opacity: 1; transform: none; }
   body:not([data-page=profile]) #echo { display: none; }
@@ -418,7 +447,7 @@
   .years-notes p { margin: 0; }
   ::view-transition-group(semester) { animation-duration: .45s; animation-timing-function: cubic-bezier(.3, 1.1, .4, 1); }
 
-  /* The degree plan moves: semesters are dealt in, courses show what they lead to, and Blocky walks the track */
+  /* The degree plan moves: semesters are dealt in, courses show what they lead to, and the mascot walks the track */
   #years { position: relative; }
   .earlier { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 14px; }
   .earlier h3 { margin: 0; font-size: 14px; color: var(--muted); }
@@ -474,13 +503,13 @@
   #track .cap svg { display: block; width: 100%; }
   #track .cap.earned { color: var(--accent); animation: toss 1s cubic-bezier(.3, 0, .4, 1) 1.2s; }
   @keyframes toss { 45% { transform: translateY(-34px) rotate(200deg); } 100% { transform: rotate(360deg); } }
-  .blocky { position: absolute; left: 0; top: 2px; width: 22px; height: 22px; margin-left: -11px; border-radius: 6px; background: var(--gold); box-shadow: inset 0 -3px 0 #0002; pointer-events: none; }
-  .blocky::before, .blocky::after { content: ""; position: absolute; top: 7px; width: 4px; height: 6px; border-radius: 2px; background: #141a22; animation: blink 4s 1s infinite; }
-  .blocky::before { left: 5px; } .blocky::after { right: 5px; }
+  .walker { position: absolute; left: 0; top: 2px; width: 22px; height: 22px; margin-left: -11px; border-radius: 6px; background: var(--gold); box-shadow: inset 0 -3px 0 #0002; pointer-events: none; }
+  .walker::before, .walker::after { content: ""; position: absolute; top: 7px; width: 4px; height: 6px; border-radius: 2px; background: #141a22; animation: blink 4s 1s infinite; }
+  .walker::before { left: 5px; } .walker::after { right: 5px; }
   @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
   @media (max-width: 760px) { #track .cap { bottom: -6px; } }
 
-  /* With room beside the plan, the track is a tower that stays in view, and Blocky climbs to the cap */
+  /* With room beside the plan, the track is a tower that stays in view, and the mascot climbs to the cap */
   @media (min-width: 761px) {
     #four-years { display: grid; grid-template-columns: minmax(0, 1fr) 52px; grid-template-rows: auto auto 1fr; column-gap: 16px; align-items: start; }
     #four-years > * { grid-column: 1; min-width: 0; }
@@ -493,7 +522,7 @@
     #track .leg span { left: auto; right: calc(100% + 6px); top: 50%; translate: 0 -50%; transform-origin: 100% 50%; }
     #track .cap { position: static; width: 36px; margin: 0 auto 8px; }
     #track .grow { animation-name: growup; }
-    .blocky { left: 50%; margin: -11px 0 0 -11px; box-shadow: inset 0 -3px 0 #0002, 0 0 0 2px var(--panel); }
+    .walker { left: 50%; margin: -11px 0 0 -11px; box-shadow: inset 0 -3px 0 #0002, 0 0 0 2px var(--panel); }
   }
   @media (min-width: 761px) and (max-width: 1000px) { #four-years > #track { height: calc(100vh - 148px); } } /* the header takes two lines */
   .semester .hint { text-wrap: balance; }
@@ -510,7 +539,7 @@
   #results > .pick { position: relative; margin-top: 22px; border-top-left-radius: 0; box-shadow: 0 0 0 2px var(--pick-bg); }
   .pick > .tab { background: var(--pick-bg); }
   .top { display: flex; justify-content: space-between; gap: 14px; align-items: start; }
-  /* Blocky looks for courses while the list loads */
+  /* The mascot looks for courses while the list loads */
   .finding { display: grid; justify-items: center; gap: 12px; padding: 34px 0 60px; animation: found .25s .1s backwards; }
   .finding[hidden] { display: none; }
   @keyframes found { from { opacity: 0; } }
@@ -669,7 +698,7 @@
   .pile .who-knows { border: 2px dashed oklch(.7 .13 var(--hue)); background: var(--panel); color: var(--text); }
   .pile .extra { background: light-dark(#d8dde4, #3a434f); color: var(--text); }
   .pick-term:hover .pile i { transform: translateY(-4px) rotate(calc(-9deg + var(--n) * 5deg)); }
-  .pick-term .blocky { left: 50%; top: -21px; margin: 0 0 0 -11px; box-shadow: inset 0 -3px 0 #0002; z-index: 1; }
+  .pick-term .walker { left: 50%; top: -21px; margin: 0 0 0 -11px; box-shadow: inset 0 -3px 0 #0002; z-index: 1; }
   #faculty-terms { overflow-x: clip; overflow-clip-margin: 4px; }
   .faculty-term { margin-top: 16px; }
   @keyframes dealt { from { opacity: 0; transform: translateX(calc(var(--way) * 90px)) rotate(calc(var(--way) * 4deg)) scale(.92); } }
@@ -682,7 +711,7 @@
   .lively .initials { animation: plop .5s cubic-bezier(.3, 1.8, .5, 1) backwards; animation-delay: calc(var(--n, 0) * 70ms + .12s + var(--after, 0ms)); }
   .lively .prof.open .initials { animation: plop .5s cubic-bezier(.3, 1.8, .5, 1) calc(var(--n, 0) * 70ms + .12s + var(--after, 0ms)) backwards, nudge 4s calc(1.4s + var(--n, 0) * .3s) 3; }
   .faculty-term.lively > header { animation: rise .4s cubic-bezier(.2, .8, .2, 1) var(--after, 0ms) backwards; }
-  .pick-term .blocky::before, .pick-term .blocky::after { translate: var(--peek, 0) 0; transition: translate .2s cubic-bezier(.3, 1.8, .5, 1); }
+  .pick-term .walker::before, .pick-term .walker::after { translate: var(--peek, 0) 0; transition: translate .2s cubic-bezier(.3, 1.8, .5, 1); }
   .faculty-term header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 14px; margin: 0 0 10px; padding: 0; border: 0; background: none; color: inherit; }
   .faculty-term h3 { margin: 0; font-size: 17px; font-stretch: 112%; line-height: 1.2; }
   .faculty-term header .link { font-size: 13px; }
@@ -692,7 +721,7 @@
   .prof .who { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 0 12px; align-items: center; }
   .prof .initials { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: oklch(.8 .135 var(--hue)); color: var(--ink); font-size: 17px; font-weight: 800; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
   .prof:hover .initials { transform: rotate(-6deg) scale(1.08); }
-  /* Pointing at a professor turns their initials into one of Blocky's friends, who looks at the pointer */
+  /* Pointing at a professor turns their initials into one of the mascot's friends, who looks at the pointer */
   .prof .initials { position: relative; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1), color .15s; }
   .prof .initials::before, .prof .initials::after { content: ""; position: absolute; top: 15px; left: 12px; width: 7px; height: 12px; border-radius: 4px; background: var(--ink); transform: scaleY(0); translate: calc(var(--look-x, 0px) * .6) calc(var(--look-y, 0px) * .6); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
   .prof .initials::after { left: 27px; }
@@ -722,7 +751,7 @@
   .sorter { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
   .sorter select { width: auto; min-height: 32px; padding: 4px 8px; font-weight: 500; }
   .prof .sorter { margin-top: 10px; }
-  /* A little Blocky hops while one answer is on its way */
+  /* A little mascot hops while one answer is on its way */
   .hopping { position: relative; display: inline-block; width: 18px; height: 18px; margin: 6px 8px 0 1px; vertical-align: -4px; border-radius: 5px; background: var(--gold); box-shadow: inset 0 -3px 0 #0002; animation: hopping .7s cubic-bezier(.4, 0, .3, 1) infinite; }
   .hopping::before, .hopping::after { content: ""; position: absolute; top: 6px; left: 4px; width: 3px; height: 5px; border-radius: 2px; background: #141a22; }
   .hopping::after { left: 11px; }
@@ -780,7 +809,7 @@
   .only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .majors .undo { align-self: start; margin: 10px 16px 12px; font-size: 13px; }
 
-  /* Someone new tells Blocky what they study */
+  /* Someone new tells the mascot what they study */
   #welcome { padding: 24px; }
   #welcome .hello { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0 16px; align-items: center; margin-bottom: 18px; }
   #welcome .bubble { grid-column: 2; margin: 0; transform-origin: 0 50%; }
@@ -814,8 +843,17 @@
     <button type="button" class="theme" role="switch" aria-label="Dark mode"><span></span></button>
     <h1>Plan My Course</h1>
     <p class="lead">Find Purdue courses, see what your degree still needs, and get a week without conflicts.</p>
-    <h2 id="login-title">Sign in</h2>
+    <div id="login-tabs" role="group" aria-label="Sign in or create an account"><button type="button" data-mode="signin" aria-pressed="true">Sign in</button><button type="button" data-mode="create" aria-pressed="false">Create account</button></div>
+    <div class="hello">
+      <div class="mascot" id="login-mascot" aria-hidden="true"><div class="face"><i></i><i></i></div></div>
+      <div><h2 id="login-title">Welcome back</h2><p class="bubble" id="login-bubble" aria-hidden="true">Let's get you to class.</p></div>
+    </div>
     <form id="login-form">
+      <div class="field" hidden>
+        <label for="username">Username</label>
+        <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or underscores" aria-describedby="username-hint">
+        <p class="hint" id="username-hint" style="margin:6px 0 0">3 to 20 letters, numbers or underscores.</p>
+      </div>
       <div class="field">
         <label for="email" id="email-label">Email or username</label>
         <input id="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required>
@@ -831,7 +869,7 @@
       <button class="primary" id="login-button">Sign in</button>
     </form>
     <p id="login-sent" role="status" tabindex="-1" hidden></p>
-    <p class="switch"><button type="button" class="link" id="login-switch">Create an account</button><button type="button" class="link" id="login-forgot">Forgot password?</button></p>
+    <p class="switch"><button type="button" class="link" id="login-switch" hidden>Back to sign in</button><button type="button" class="link" id="login-forgot">Forgot password?</button></p>
     <p class="hint official">Not an official Purdue site.</p>
   </div>
   <div class="poster" aria-hidden="true">
@@ -1249,24 +1287,54 @@ function showLogin() {
 
 // The sign-in form has four uses. A link from a reset email opens the last one.
 const LOGIN = {
-  signin: { title: "Sign in", button: "Sign in", path: "/api/signin", other: "Create an account" },
-  create: { title: "Create an account", button: "Create an account", path: "/api/signup", other: "I already have an account" },
-  forgot: { title: "Reset your password", button: "Email me a link", path: "/api/forgot", other: "Back to sign in" },
-  reset: { title: "Choose a new password", button: "Save and sign in", path: "/api/reset", other: "Back to sign in" },
+  signin: { title: "Welcome back", says: "Let's get you to class.", button: "Sign in", path: "/api/signin" },
+  create: { title: "Create your account", says: "Hi there! What should I call you?", button: "Create account", path: "/api/signup" },
+  forgot: { title: "Reset your password", says: "Happens to the best of us.", button: "Email me a link", path: "/api/forgot", other: "Back to sign in" },
+  reset: { title: "Choose a new password", says: "Fresh start!", button: "Save and sign in", path: "/api/reset", other: "Back to sign in" },
 };
 let loginMode = "signin", resetToken = "";
+function loginSays(text) {
+  if ($("login-bubble").textContent === text) return;
+  $("login-bubble").textContent = text;
+  replay($("login-bubble"), "speak");
+}
+// The empty week fills up as the new account's boxes do.
+const FILLED = { username: /^\s*\w{3,20}\s*$/, email: /^\s*[^\s@]+@[^\s@.]+(\.[^\s@.]+)+\s*$/, password: /^.{8,128}$/ };
+function fillPoster() {
+  const done = Object.keys(FILLED).filter(id => FILLED[id].test($(id).value)).length;
+  const upTo = loginMode === "create" ? [0, 4, 9, 13][done] : 13;
+  let k = 0;
+  posterBlocks.forEach(({ node }, i) => {
+    const blank = i >= upTo;
+    if (node.classList.contains("blank") && !blank) {
+      node.style.setProperty("--k", k++);
+      replay(node, "filled");
+    }
+    node.classList.toggle("blank", blank);
+  });
+}
 function setLogin(mode) {
+  const from = loginMode, sides = [document.querySelector(".entry"), poster], was = sides.map(n => n.getBoundingClientRect().x);
   loginMode = mode;
+  $("login").classList.toggle("create", mode === "create");
+  $("login-tabs").hidden = mode === "forgot" || mode === "reset";
+  $("login-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  $("username").closest(".field").hidden = mode !== "create";
+  $("username").required = mode === "create";
+  $("username").disabled = mode !== "create"; // so its pattern can't stop the other forms
+  $("login-switch").hidden = mode === "signin" || mode === "create";
   const asksEmail = mode !== "reset", asksPassword = mode !== "forgot", fresh = mode === "create" || mode === "reset";
   $("login-title").textContent = LOGIN[mode].title;
   $("login-button").textContent = LOGIN[mode].button;
-  $("login-switch").textContent = LOGIN[mode].other;
+  $("login-switch").textContent = LOGIN[mode].other || "";
+  loginSays(LOGIN[mode].says);
   $("login-forgot").hidden = mode !== "signin";
   $("login-form").hidden = false;
   $("login-sent").hidden = true;
   $("email").closest(".field").hidden = !asksEmail;
   $("email").required = asksEmail;
-  $("email").type = mode === "signin" ? "text" : "email"; // older accounts sign in with a username
+  $("email").type = mode === "signin" ? "text" : "email";
+  $("email").autocomplete = mode === "create" ? "email" : "username";
   $("email-label").textContent = mode === "signin" ? "Email or username" : "Email";
   $("password").closest(".field").hidden = !asksPassword;
   $("password").required = asksPassword;
@@ -1275,14 +1343,38 @@ function setLogin(mode) {
   $("password").autocomplete = fresh ? "new-password" : "current-password";
   $("password-hint").hidden = !fresh;
   $("error").hidden = true;
-  $(asksEmail ? "email" : "password").focus();
+  fillPoster();
+  $(mode === "create" ? "username" : asksEmail ? "email" : "password").focus({ preventScroll: true });
+  if (from === mode || calm.matches) return;
+  flip($("login-mascot"));
+  sides.forEach((node, i) => {
+    const far = was[i] - node.getBoundingClientRect().x;
+    if (Math.abs(far) > 1) node.animate({ transform: [`translateX(${far}px)`, "none"] }, { duration: 700, easing: "cubic-bezier(.65, 0, .2, 1)" });
+  });
+  const moved = Math.abs(was[1] - poster.getBoundingClientRect().x) > 1;
+  [...document.querySelectorAll(".entry .hello, #login-form > :not([hidden]), .entry .switch")].forEach((node, i) =>
+    node.animate([{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: (moved ? 260 : 0) + i * 55, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }));
 }
-$("login-switch").onclick = () => setLogin(loginMode === "signin" ? "create" : "signin");
+$("login-tabs").onclick = event => { const mode = event.target.dataset.mode; if (mode && mode !== loginMode) setLogin(mode); };
+$("login-switch").onclick = () => setLogin("signin");
+$("login-mascot").onclick = () => flip($("login-mascot"));
+$("login-mascot").onanimationend = event => { if (event.animationName === "jump") $("login-mascot").classList.remove("jump"); };
+$("login-form").oninput = fillPoster;
+$("login-form").addEventListener("focusin", event => {
+  $("login-mascot").classList.toggle("shy", event.target.closest(".secret") !== null);
+  if (loginMode !== "create") return;
+  const name = $("username").value.trim();
+  if (event.target === $("username")) loginSays("Hi there! What should I call you?");
+  if (event.target === $("email")) loginSays(FILLED.username.test(name) ? `Nice to meet you, ${name}!` : "Where can I reach you?");
+  if (event.target === $("password")) loginSays("I'm not looking!");
+});
+$("login-form").addEventListener("focusout", event => { if (!event.relatedTarget?.closest?.(".secret")) $("login-mascot").classList.remove("shy"); });
 $("login-forgot").onclick = () => setLogin("forgot");
 
 $("password-show").onclick = () => {
   const show = $("password").type === "password";
   $("password").type = show ? "text" : "password";
+  $("login-mascot").classList.toggle("peek", show);
   $("password-show").textContent = show ? "Hide" : "Show";
   $("password-show").setAttribute("aria-pressed", show);
 };
@@ -1294,7 +1386,7 @@ $("login-form").onsubmit = event => {
   run(async () => {
     try {
       await api(LOGIN[loginMode].path, { method: "POST", body: JSON.stringify({
-        email: $("email").value, password: $("password").value, token: resetToken,
+        username: $("username").value, email: $("email").value, password: $("password").value, token: resetToken,
       }) });
       if (loginMode === "forgot") {
         $("login-form").hidden = true;
@@ -1312,6 +1404,10 @@ $("login-form").onsubmit = event => {
         await wait(600);
       }
       location.reload();
+    } catch (e) {
+      loginSays("Hmm, that didn't work.");
+      replay($("login-form"), "shake");
+      throw e;
     } finally {
       $("login-button").disabled = false;
     }
@@ -1320,8 +1416,8 @@ $("login-form").onsubmit = event => {
 $("sign-out").onclick = $("card-sign-out").onclick = () => run(async () => { if (saveTimer) await saveProfile(); await api("/api/signout", { method: "POST" }); location.reload(); });
 
 function showAccount({ email, username }) {
-  $("user").textContent = email || username;
-  $("user").setAttribute("aria-label", `Account: ${email || username}`);
+  $("user").textContent = username || email;
+  $("user").setAttribute("aria-label", `Account: ${username || email}`);
   $("account-title").textContent = email ? "Your account" : "Add your email";
   $("account-note").textContent = email ? `You sign in with ${email}${username ? ` or ${username}` : ""}.`
     : `You sign in with ${username}. With an email, you can reset a forgotten password.`;
@@ -1816,7 +1912,7 @@ function renderPlan() {
   renderRequirements();
 }
 
-// Blocky's meter: each course fills its share of a usual semester, or of the student's own limit.
+// The mascot's meter: each course fills its share of a usual semester, or of the student's own limit.
 let loaded = null; // what the meter last showed
 function renderLoad() {
   const summer = semester.term.endsWith("30"), n = plan.credits;
@@ -2139,7 +2235,7 @@ async function browseCore(key, name) {
 $("list-close").onclick = () => { browsing = null; $("q").value = ""; run(refreshList); };
 
 let latestRequest = 0;
-// With nothing to show yet, Blocky fills the gap. A list that's only being updated stays and dims.
+// With nothing to show yet, the mascot fills the gap. A list that's only being updated stays and dims.
 function finding(on) {
   $("finding").hidden = !on;
   if (!on) return;
@@ -2261,7 +2357,7 @@ function cardInView() {
 addEventListener("scroll", () => { if ($("echo").classList.contains("on") && cardInView()) $("echo").classList.remove("on"); }, { passive: true });
 function greet() {
   const total = completed.length + otherCredits.length;
-  talk(!$("major").value ? "Hi, I'm Blocky! What are you studying?"
+  talk(!$("major").value ? "Hi there! What are you studying?"
     : !total ? "Finished any courses? Add them and I'll stack them up here."
     : finishing ? "Looking good! This plan gets you there." : "Welcome back! Let's build your plan.");
 }
@@ -2269,7 +2365,7 @@ const shownBlocks = new Set();
 let lastTotal = null;
 function renderCard() {
   if (!semester?.terms) return;
-  // Not gold, or Blocky would disappear into it.
+  // Not gold, or the mascot would disappear into it.
   const cards = [245, 155, 25, 310, 200, 350], major = $("major").value;
   $("idcard").style.setProperty("--card", major ? cards[[...major].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % cards.length] : 245);
   const total = completed.length + otherCredits.length;
@@ -2316,7 +2412,7 @@ const QUIPS = ["Wheee!", "Again! Again!", "That tickles.", "I'm a course block, 
 let quip = 0;
 $("mascot").onclick = () => { flip($("mascot")); celebrate($("mascot"), 14); talk(QUIPS[quip++ % QUIPS.length]); };
 $("mascot").onanimationend = event => { if (event.animationName === "jump") $("mascot").classList.remove("jump"); };
-// Blocky and the helpers each watch the pointer from where they are, and the card leans toward it.
+// The mascot and the helpers each watch the pointer from where they are, and the card leans toward it.
 addEventListener("pointermove", event => {
   if (page === "years" || event.pointerType !== "mouse" || calm.matches) return;
   const looks = [...document.querySelectorAll(".mascot:not(.finding *), .pal, .prof:hover .initials")].map(node => {
@@ -2775,7 +2871,7 @@ function welcome() {
   };
   draw();
   $("welcome").showModal();
-  say("Hi, I'm Blocky! I'll help you plan your degree.");
+  say(account.username ? `Hi, ${account.username}! I'll help you plan your degree.` : "Hi there! I'll help you plan your degree.");
 }
 $("welcome-mascot").onclick = () => flip($("welcome-mascot"));
 $("welcome-mascot").onanimationend = event => { if (event.animationName === "jump") $("welcome-mascot").classList.remove("jump"); };
@@ -3063,11 +3159,11 @@ async function loadYears() {
 
 // --- The degree plan's moving parts. All of it stands still when the student prefers less motion.
 
-const blocky = el("div", { className: "blocky" });
-let standing = null; // the term Blocky is at
+const walker = el("div", { className: "walker" });
+let standing = null; // the term the mascot is at
 let walk;
 
-// Blocky glides from one part of the track to another: up the tower, or along it on a phone.
+// The mascot glides from one part of the track to another: up the tower, or along it on a phone.
 const upright = matchMedia("(min-width: 761px)");
 function walkTo(term, from = standing) {
   const legs = [...$("track").querySelectorAll(".leg")];
@@ -3075,19 +3171,19 @@ function walkTo(term, from = standing) {
   const to = Math.max(0, at(term));
   if (!legs.length || !legs[to].offsetWidth) return; // not on the screen
   const middle = i => upright.matches ? legs[i].offsetTop + legs[i].offsetHeight / 2 : legs[i].offsetLeft + legs[i].offsetWidth / 2;
-  const start = at(from), face = blocky.getBoundingClientRect(), track = $("track").getBoundingClientRect();
+  const start = at(from), face = walker.getBoundingClientRect(), track = $("track").getBoundingClientRect();
   // A new trip in the middle of another carries on from where he is.
   const was = start < 0 ? null : walk?.playState !== "running" ? middle(start)
     : upright.matches ? face.y + face.height / 2 - track.y : face.x + face.width / 2 - track.x;
   standing = legs[to].dataset.term;
   walk?.cancel();
-  blocky.style.left = upright.matches ? "" : `${middle(to)}px`;
-  blocky.style.top = upright.matches ? `${middle(to)}px` : "";
+  walker.style.left = upright.matches ? "" : `${middle(to)}px`;
+  walker.style.top = upright.matches ? `${middle(to)}px` : "";
   const far = was === null ? 0 : was - middle(to);
   if (calm.matches || Math.abs(far) < 1) return;
   const duration = Math.min(450 + Math.abs(far) * 1.3, 1100);
-  walk = blocky.animate({ translate: [upright.matches ? `0 ${far}px` : `${far}px 0`, "0 0"] }, { duration, easing: "cubic-bezier(.5, 0, .2, 1)" });
-  blocky.animate({ scale: ["1 1", upright.matches ? ".9 1.14" : "1.14 .9", "1 1"], offset: [0, .4, 1] }, { duration, easing: "ease-in-out" });
+  walk = walker.animate({ translate: [upright.matches ? `0 ${far}px` : `${far}px 0`, "0 0"] }, { duration, easing: "cubic-bezier(.5, 0, .2, 1)" });
+  walker.animate({ scale: ["1 1", upright.matches ? ".9 1.14" : "1.14 .9", "1 1"], offset: [0, .4, 1] }, { duration, easing: "ease-in-out" });
 }
 new ResizeObserver(() => { if (standing && walk?.playState !== "running") walkTo(standing, null); }).observe($("track"));
 
@@ -3124,7 +3220,7 @@ function renderTrack(data, arriving) {
   const cap = el("button", { type: "button", tabIndex: -1, className: `cap ${done ? "earned" : ""}`, title: done ? `Done in ${data.outcome.finish.name}` : "Graduation" });
   cap.innerHTML = '<svg viewBox="0 0 36 28" fill="currentColor"><path d="M18 2 1 10l17 8 17-8z"/><path d="M8 15.500v6c0 2.500 5 4.500 10 4.500s10-2 10-4.500v-6l-10 4.700z"/><path d="M32 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   cap.onclick = () => celebrate(cap, done ? 40 : 8);
-  $("track").replaceChildren(...legs, cap, blocky);
+  $("track").replaceChildren(...legs, cap, walker);
   $("track").hidden = false;
   const here = (data.semesters.find(s => s.term === spotted) || data.semesters.find(s => s.next) || data.semesters.at(-1)).term;
   walkTo(here, fresh ? data.semesters[0].term : standing);
@@ -3310,7 +3406,7 @@ const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 const initials = name => { const w = name.split(" ").filter(x => /^\p{L}/u.test(x)); return ((w[0]?.[0] || "") + (w.length > 1 ? w.at(-1)[0] : "")).toUpperCase(); };
 
 let facultyRequest = 0, faculty = { semesters: [], undated: [] };
-// The first visit has nothing to show yet, so Blocky looks for them. Later ones update the cards in place.
+// The first visit has nothing to show yet, so the mascot looks for them. Later ones update the cards in place.
 const seeking = $("finding").cloneNode(true);
 seeking.id = "faculty-finding";
 seeking.querySelector("p").textContent = "Looking for your professors";
@@ -3381,8 +3477,8 @@ const nearby = new IntersectionObserver(entries => entries.forEach(e => {
   e.target.fill();
 }), { rootMargin: "250px" });
 
-// Blocky sits on the chosen semester's tile, and hops over to the next one.
-const sitter = el("span", { className: "blocky", ariaHidden: "true" });
+// The mascot sits on the chosen semester's tile, and hops over to the next one.
+const sitter = el("span", { className: "walker", ariaHidden: "true" });
 async function hopTo(tile, delay = 0) {
   const was = sitter.isConnected && sitter.getBoundingClientRect();
   tile.append(sitter);
@@ -3581,7 +3677,7 @@ function renderProfessors(data, arriving = false, after = 0) {
   const mark = () => tiles.forEach(({ tile }, term) => tile.setAttribute("aria-pressed", term === facultyTerm));
   const center = (tile, behavior) => { const box = $("faculty-picks"); box.scrollTo({ left: tile.offsetLeft - box.offsetLeft - (box.clientWidth - tile.offsetWidth) / 2, behavior }); };
   const choose = async s => {
-    if (s.term === facultyTerm) { // Blocky is already here, so he just jumps for joy
+    if (s.term === facultyTerm) { // The mascot is already here, so he just jumps for joy
       const at = sitter.getBoundingClientRect();
       if (!sitter.getAnimations().some(a => a.id === "joy") && !calm.matches) {
         const time = { duration: 620, id: "joy" };
@@ -3621,7 +3717,7 @@ function renderProfessors(data, arriving = false, after = 0) {
     const faces = el("span", { className: "pile", ariaHidden: "true" }), text = el("small");
     const tile = el("button", { type: "button", className: `pick-term ${s.courses.length ? "" : "bare"}`, onclick: () => run(() => choose(s)) }, el("strong", { textContent: s.name }), faces, text);
     tile.dataset.term = s.term;
-    // Blocky glances at the semester being pointed at.
+    // The mascot glances at the semester being pointed at.
     tile.onpointerenter = event => { if (event.pointerType === "mouse") sitter.style.setProperty("--peek", `${Math.sign(s.term - facultyTerm) * 3}px`); };
     tile.onpointerleave = () => sitter.style.removeProperty("--peek");
     tiles.set(s.term, { tile, faces, text });
@@ -3893,7 +3989,7 @@ run(async () => {
   renderState(state);
   planWatcher.observe($("plan"));
   // The page opens complete, or with the error if its courses couldn't load.
-  if (page === "professors") opened(); // Blocky takes over from the loading screen
+  if (page === "professors") opened(); // The mascot takes over from the loading screen
   try { await refresh(); } finally {
     if (page !== "professors") opened();
     if (!state.profile.major && !state.profile.interests.length && $("login").hidden) welcome();

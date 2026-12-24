@@ -477,7 +477,7 @@ def enter(user):
 
 @app.post("/api/signup")
 def sign_up():
-    return enter(accounts.sign_up(*typed("email", "password")))
+    return enter(accounts.sign_up(*typed("username", "email", "password")))
 
 
 @app.post("/api/signin")
