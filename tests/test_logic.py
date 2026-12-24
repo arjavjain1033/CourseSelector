@@ -100,6 +100,13 @@ def test_recommendations_skip_completed_and_conflicting_courses():
     assert [r["course"]["code"] for r in results] == ["CS 25100"]
 
 
+def test_important_courses_come_first():
+    slots = [section(str(i), [0], 540 + 60 * i, 590 + 60 * i) for i in range(3)]
+    courses = [course(code, [slot]) for code, slot in zip(("MA 26100", "MA 26200", "MA 26500"), slots)]
+    results = recommend(courses, [], ["MA 16200"], [], PREFS, important={"MA 26500"})
+    assert [r["course"]["code"] for r in results][0] == "MA 26500"
+
+
 def test_parsing():
     assert purdue.minutes("09:30:00.0000000") == 570
     assert purdue.minutes(None) is None

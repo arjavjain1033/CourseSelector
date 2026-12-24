@@ -10,10 +10,13 @@ Course data comes from [Purdue.io](https://api.purdue.io) and is stored in Mongo
     .venv\Scripts\activate
     pip install -r requirements.txt
     python sync.py
+    python sync.py --term 202710
     python app.py
 
-Then open http://127.0.0.1:5000. Run `python sync.py` again to refresh the courses,
-or `python sync.py --term 202710` for another term.
+Then open http://127.0.0.1:5000. `python sync.py` loads the next fall or spring term.
+The second one loads an earlier term by its code (202710 is fall 2026), because the
+4-year plan needs one fall and one spring. Run `python sync.py` again to refresh,
+and each time Purdue publishes a new term.
 
 To use MongoDB Atlas instead of Docker, create a file named `.env` containing
 `MONGODB_URI=<your connection string>` and skip `docker compose up -d`.
@@ -29,6 +32,9 @@ Git ignores `.env`; never commit it, because it contains your password.
 | `schedule.py` | Picks sections that don't overlap, keeps the ones you choose, and says which others still fit |
 | `recommend.py` | Scores courses; change the weights in `score()` |
 | `requirements.py` | College of Science major requirements (2025-2026 guides) and how they're checked |
+| `progression.py`, `progression.json` | Which courses to mark "Important": the semester, prerequisites and critical courses in the degree guides |
+| `roadmap.py` | The suggested four-year plan: which semester each remaining course goes in |
+| `autoplot.py` | Auto plot: the best real course for each open requirement and elective |
 | `core.py` | Core requirements shared by all science majors, such as language and culture |
 | `core_lists.py` | Downloads Purdue's approved course lists into `core_lists.json`; run it before a new term |
 | `accounts.py` | Usernames, passwords and sign-ins |
@@ -36,7 +42,7 @@ Git ignores `.env`; never commit it, because it contains your password.
 | `app.py`, `static/index.html` | Web app |
 
 Collections: `offerings` (one document per course per term, with its sections),
-`catalog` (every course code and title, for autofill), `terms`, `instructors` (cached lecturer history),
+`catalog` (every course code and title, for autofill), `terms`, `instructors` and `professors` (cached teaching history), `ratings` (cached for a week),
 `profiles` (one per account), `users`, `sessions` and `attempts` (recent wrong passwords).
 
 ## Accounts
@@ -47,7 +53,29 @@ days. After 10 wrong passwords, a username has to wait 15 minutes.
 
 There is no email, so a forgotten password can't be reset from the site.
 
+## The two pages
+
+"4-year plan" shows eight semesters. Solid courses are ones you added, dashed ones are
+suggestions, and plain dashed boxes are places for a course you choose. Suggestions follow
+the degree guide's semesters, keep prerequisites in order, skip seasons a course isn't
+offered in, and move when you add or finish something. Click a semester to open it in the
+scheduler, on the "Semester" page. Each semester has its own courses and timetable.
+
+Terms Purdue hasn't published yet show the newest classes we have from the same season.
+You can add courses there, but not choose sections. Once `sync.py` loads the real term,
+the same courses show its times.
+
+"Auto plot degree" names a real course for every open place. Each pick is on the approved
+list for its requirement and offered on your campus. It prefers your interests, then the
+major's, then courses that cover more than one requirement or have many sections, and
+checks the whole degree after each pick. Picks are blue, important courses are gold. Turn
+it off to choose those places yourself. It knows the prerequisites in the degree guides
+and any checked with Purdue, but not the rest, or which classes are reserved.
+
 ## Limits
+
+Completed courses without a semester are placed in the degree guide's order. Courses without known credit hours count as 3.
+
 
 Major requirements were copied by hand from the College of Science's 2025-2026
 degree guides. They leave out what the guides don't list course by course, and
@@ -56,6 +84,10 @@ the app shows those parts as "Not tracked here". MyPurduePlan has the final say.
 Computer science, data science and AI need a C or better in every major course.
 Select a completed course to mark it as below C: it then counts for the core but
 not the major. Other majors' grade rules aren't checked.
+
+"Important" marks up to four requirements to take next: ones your degree guide places
+now or earlier, whose prerequisites you have completed, and that are offered this term.
+It needs your completed courses to be right, and only works for College of Science majors.
 
 The core lists come from Purdue's own pages. Numbers used for changing topics, such
 as AMST 30100, are left out because only some of their topics are approved. If you
@@ -66,7 +98,12 @@ campus set to West Lafayette, a course that only has those is labelled "Dual
 campus". The label gives the city of the listed room, which can be wrong, so it
 never affects the timetable.
 
-Purdue.io has no prerequisites, seat counts or ratings. "Check with Purdue" gets
+Purdue.io has no prerequisites, seat counts or ratings. Opening a professor's card
+looks up that one person on RateMyProfessors, and shows a rating only when the name
+clearly matches one person at Purdue West Lafayette. Its terms allow automated
+access only with its permission.
+
+"Check with Purdue" gets
 seats, prerequisites and current times for one course from Purdue's public class
 search, and updates our copy. It never runs by itself. That search isn't a
 documented API and may change. The next `sync.py` replaces what it saved.

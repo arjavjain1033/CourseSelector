@@ -1,5 +1,7 @@
 """Course selector web app. Run with: python app.py"""
+import json
 import re
+import time
 from datetime import datetime, timedelta, timezone
 
 import requests
@@ -7,11 +9,16 @@ from flask import Flask, abort, g, jsonify, request
 from pymongo.errors import ServerSelectionTimeoutError
 
 import accounts
+import autoplot
+import progression
 import purdue
+import ratings
 import purdue_live
 import recommend
 import requirements
+import roadmap
 import schedule
+from core import audit_core
 from db import db, ensure_indexes
 from majors import MAJORS
 
@@ -20,12 +27,15 @@ app = Flask(__name__)
 COOKIE = "session"
 OPEN = {"index", "static", "sign_in", "sign_up", "sign_out"}  # everything else needs an account
 DEFAULTS = {
-    "term": None,
+    "start": None,  # the student's first fall, such as 202710 for fall 2026
+    "term": None,  # the semester that's open. Course ids start with their term, so each semester has its own plan.
     "campus": "PWL",
     "major": "",
     "interests": [],
     "completed": [],
     "lowGrades": [],  # completed with a grade below C
+    "taken": {},  # when a completed course was taken: {code: term, or "credit" for AP and transfer}
+    "auto": True,  # auto plot: name a course for every open place in the four years
     "daysOff": [],
     "earliest": 0,
     "latest": 24 * 60,
@@ -38,10 +48,40 @@ CODE = re.compile(r"^\s*([A-Za-z&]{2,5})\s*(\d{3}|\d{5})\s*$")
 
 def load_profile():
     profile = DEFAULTS | (db.profiles.find_one({"_id": g.user}, {"_id": 0}) or {})
-    if not profile["term"]:
-        newest = db.terms.find_one(sort=[("_id", -1)])
-        profile["term"] = newest and newest["_id"]
+    now = roadmap.current_term()
+    if profile["start"] not in roadmap.starts(now):
+        profile["start"] = roadmap.guess_start(now, profile["completed"])
+    semesters = roadmap.terms_from(profile["start"])
+    if profile["term"] not in semesters:
+        profile["term"] = now if now in semesters else semesters[0]
     return profile
+
+
+def stand_in(term):
+    """The term whose classes we show for this one; the same term once it's published."""
+    if "synced" not in g:
+        g.synced = [t["_id"] for t in db.terms.find({}, {"_id": 1})]
+    return roadmap.stand_in(term, g.synced)
+
+
+def as_planned(course, term):
+    """A course under its id in the student's plan. `course["term"]` stays the term its classes are from."""
+    return course | {"_id": f"{term}-{course['_id'].split('-', 1)[1]}"}
+
+
+def is_estimate(course):
+    return not course["_id"].startswith(f"{course['term']}-")
+
+
+def find_course(course_id):
+    term, _, rest = course_id.partition("-")
+    course = db.offerings.find_one({"_id": f"{stand_in(term)}-{rest}"})
+    return course and as_planned(course, term)
+
+
+def find_offerings(term, query):
+    """This term's courses that match a query, as a list."""
+    return [as_planned(c, term) for c in db.offerings.find({"term": stand_in(term)} | query)]
 
 
 def normalize_code(text):
@@ -70,18 +110,156 @@ def on_campus(campus):
 
 
 def selected_courses(profile):
-    """The courses in the plan, limited to any sections the student chose."""
-    found = db.offerings.find({"_id": {"$in": profile["selected"]}, "term": profile["term"]}).sort("code")
+    """The open semester's courses, limited to any sections the student chose."""
+    source = stand_in(profile["term"])
+    ids = [f"{source}-{i.split('-', 1)[1]}" for i in profile["selected"] if i.startswith(f"{profile['term']}-")]
+    found = sorted(find_offerings(profile["term"], {"_id": {"$in": ids}}), key=lambda c: c["code"])
     return [schedule.keep(c, profile["locked"].get(c["_id"], [])) for c in found]
 
 
-def check_requirements(profile, courses):
-    return requirements.audit(profile["major"], profile["completed"], [c["code"] for c in courses],
-                              profile["lowGrades"])
+def chosen_courses(profile):
+    """{semester number: [{id, code, title, credits}]} for every course in the plan."""
+    semesters = roadmap.terms_from(profile["start"])
+    wanted = {i: f"{stand_in(i.split('-', 1)[0])}-{i.split('-', 1)[1]}" for i in profile["selected"] if i[:6] in semesters}
+    found = {c["_id"]: c for c in db.offerings.find({"_id": {"$in": list(wanted.values())}}, {"code": 1, "title": 1, "credits": 1})}
+    chosen = {n: [] for n in roadmap.SEMESTERS}
+    for i, source in wanted.items():
+        if source in found:
+            chosen[semesters.index(i[:6]) + 1].append({**found[source], "id": i})
+    return {n: sorted(listed, key=lambda c: c["code"]) for n, listed in chosen.items()}
 
 
-def requirements_json(profile, courses):
-    result = check_requirements(profile, courses)
+tables = {}  # course facts for auto plot, kept for ten minutes because they take a second to load
+
+
+def course_table(campus):
+    terms = sorted({t for t in (stand_in("999910"), stand_in("999920")) if t})
+    key = (campus, *terms)
+    kept = tables.get(key)
+    if not kept or time.monotonic() - kept[0] > 600:
+        found = db.offerings.aggregate([
+            {"$match": {"term": {"$in": terms}, "classes.campus": campus}},
+            {"$project": {"code": 1, "title": 1, "subjectName": 1, "credits": 1, "level": 1, "term": 1,
+                          "prerequisites": "$checked.prerequisites",
+                          "classes": {"$map": {"input": "$classes", "as": "c",
+                                               "in": {"campus": "$$c.campus", "types": "$$c.sections.type"}}}}},
+        ])
+        kept = tables[key] = (time.monotonic(), autoplot.course_table(found, campus))
+    return kept[1]
+
+
+plots = {}  # recent suggestions, because one click asks for the same ones several times
+
+
+def suggest(profile, result, chosen, ahead, credits, seasons, titles):
+    chosen = {n: [c["code"] for c in listed] for n, listed in chosen.items()}
+    planned = [c for listed in chosen.values() for c in listed]
+    auto = None
+    if profile["auto"]:
+        def check(more):
+            found = requirements.audit(profile["major"], profile["completed"], [*planned, *more], profile["lowGrades"])
+            return found or {"major": "", "groups": [], "retake": [],
+                             "core": [i for i in audit_core([], profile["completed"], [*planned, *more]) if i["university"]]}
+        auto = {"table": course_table(profile["campus"]), "check": check, "usual": MAJORS.get(profile["major"], [])}
+    key = json.dumps([profile[k] for k in ("major", "completed", "lowGrades", "interests", "auto", "campus")]
+                     + [chosen, ahead, credits, sorted(seasons)], sort_keys=True) + str(id(auto and auto["table"]))
+    if key not in plots:
+        if len(plots) >= 100:
+            plots.clear()
+        plots[key] = roadmap.suggest(result, profile["completed"], chosen, ahead, credits, seasons, profile["interests"], titles, auto)
+    return plots[key]
+
+
+def audit_plan(profile, chosen):
+    """The student's requirements, counting every semester they've planned."""
+    planned = [c["code"] for listed in chosen.values() for c in listed]
+    return requirements.audit(profile["major"], profile["completed"], planned, profile["lowGrades"])
+
+
+def four_years(profile):
+    """What each semester holds and what's suggested for it."""
+    chosen = chosen_courses(profile)
+    result = audit_plan(profile, chosen)
+    semesters = roadmap.terms_from(profile["start"])
+    now = roadmap.current_term()
+    ahead = next((n for n, term in enumerate(semesters, 1) if term >= now), 9)
+    codes = {c for group in (result["groups"] + result["core"] if result else []) if len(group["options"]) <= 60
+             for o in group["options"] for c in requirements.codes(o)}
+    codes |= {*profile["completed"], "ENGL 10600", "COM 11400", "COM 21700"}
+    credits, seasons = {}, {}
+    for c in db.offerings.find({"code": {"$in": sorted(codes)}, "classes.campus": on_campus(profile["campus"])},
+                               {"code": 1, "credits": 1, "term": 1}):
+        credits[c["code"]] = max(c["credits"] or 0, credits.get(c["code"], 0))
+        seasons.setdefault(c["code"], set()).add(c["term"][4:])
+    credits = {code: n for code, n in credits.items() if n}
+    credits |= {c["code"]: c["credits"] for listed in chosen.values() for c in listed}
+    if not (stand_in("999910") and stand_in("999920")):
+        seasons = {}  # with one season loaded, we can't tell what the other one offers
+    titles = {c["_id"]: c["title"] for c in db.catalog.find({"_id": {"$in": sorted(codes)}}, {"title": 1})}
+    suggested, unplaced = suggest(profile, result, chosen, ahead, credits, seasons, titles)
+    if profile["auto"]:
+        table = course_table(profile["campus"])
+        for item in (i for items in suggested.values() for i in items if i["code"] in table):
+            titles.setdefault(item["code"], table[item["code"]]["title"])
+            credits.setdefault(item["code"], table[item["code"]]["credits"] or roadmap.CREDITS)
+    return {"chosen": chosen, "result": result, "terms": semesters, "ahead": ahead, "credits": credits,
+            "titles": titles, "suggested": suggested, "unplaced": unplaced}
+
+
+def by_then(profile, years):
+    """(the profile as it should be when the open semester starts, {code: item} suggested for that semester)."""
+    number = years["terms"].index(profile["term"]) + 1
+    before = {c["code"] for n in range(1, number) for c in years["chosen"][n]}
+    before |= {i["code"] for n in range(1, number) for i in years["suggested"][n] if i["code"]}
+    passed = [c for c in profile["completed"] if c not in before]  # a planned retake replaces the low grade
+    low = [c for c in profile["lowGrades"] if c not in before]
+    return (profile | {"completed": sorted({*passed, *before}), "lowGrades": low},
+            {i["code"]: i for i in years["suggested"][number] if i["code"]})
+
+
+def sooner(profile, years):
+    """{code: item} for later top picks that could be taken in the open semester instead."""
+    if not profile["auto"]:
+        return {}
+    table = course_table(profile["campus"])
+    number = years["terms"].index(profile["term"]) + 1
+    found = {}
+    for n in range(number + 1, 9):
+        for item in years["suggested"][n]:
+            if item.get("pick") and item["target"] <= number and item["code"] in table and autoplot.ready(
+                    item["code"], profile["major"], table, set(profile["completed"])):
+                when = roadmap.term_name(years["terms"][n - 1])
+                found[item["code"]] = item | {"why": [*item["why"], f"Planned for {when}, but you could take it now"]}
+            if len(found) == 4:
+                return found
+    return found
+
+
+def flags(course, profile, important, suggested):
+    """How the page marks a course: gold for important ones, blue for auto plot's top picks."""
+    item = suggested.get(course["code"], {})
+    why = why_important(course, profile, important)
+    if item.get("before") and not item.get("pick") and prerequisites_met(course, profile) is not False:
+        why = f"{why or 'Your degree guide needs it by now.'} Take it before {', '.join(item['before'][:4])}."
+    return {"important": why, "pick": {"name": item["name"], "why": item["why"]} if item.get("pick") else None}
+
+
+def important_courses(profile, needed):
+    """{code: why} for the courses to take next in the student's major."""
+    if not needed:
+        return {}
+    wanted = sorted({c for g, listed, _ in progression.required(needed) if g["status"] == "open" for c in listed})
+    offered = db.offerings.distinct("code", {
+        "term": stand_in(profile["term"]), "classes.campus": on_campus(profile["campus"]), "code": {"$in": wanted}})
+    return progression.important(needed, profile["completed"], set(offered), spring=str(profile["term"]).endswith("20"))
+
+
+def why_important(course, profile, important):
+    """Purdue's own prerequisites, once checked, overrule the guide's."""
+    return important.get(course["code"]) if prerequisites_met(course, profile) is not False else None
+
+
+def requirements_json(result):
     if result:
         listed = {code for g in result["groups"] for option in g["options"] for code in requirements.codes(option)}
         listed |= {code for g in result["core"] for code in g["courses"]}
@@ -93,8 +271,7 @@ def requirements_json(profile, courses):
     return result
 
 
-def plan_json(profile):
-    courses = selected_courses(profile)
+def timetable(profile, courses):
     sections, problem = {}, None
     try:
         built = schedule.build(courses, profile)
@@ -112,7 +289,26 @@ def plan_json(profile):
         "courses": [summary(c, profile["campus"]) | {"sections": picked(c)} for c in courses],
         "credits": sum(c["credits"] for c in courses),
         "problem": problem,
-        "requirements": requirements_json(profile, courses),
+    }
+
+
+def plan_json(profile):
+    courses = selected_courses(profile)
+    return timetable(profile, courses) | {"requirements": requirements_json(audit_plan(profile, chosen_courses(profile)))}
+
+
+def semester_json(profile):
+    """Which semester is open, and where its classes come from."""
+    semesters = roadmap.terms_from(profile["start"])
+    source = stand_in(profile["term"])
+    return {
+        "term": profile["term"],
+        "name": roadmap.term_name(profile["term"]),
+        "year": semesters.index(profile["term"]) // 2 + 1,
+        "past": profile["term"] < roadmap.current_term(),
+        "source": source and roadmap.term_name(source),
+        "estimate": source != profile["term"],
+        "terms": [{"code": t, "name": roadmap.term_name(t), "over": t < roadmap.current_term()} for t in semesters],
     }
 
 
@@ -172,13 +368,66 @@ def state():
     return jsonify(
         user=g.user,
         profile=profile,
-        terms=[{"code": t["_id"], "name": t["name"]} for t in db.terms.find().sort("_id", -1)],
-        campuses=sorted(c for c in db.offerings.distinct("classes.campus", {"term": profile["term"]}) if c),
+        semester=semester_json(profile),
+        starts=[{"code": t, "name": roadmap.term_name(t)} for t in roadmap.starts(roadmap.current_term())],
+        campuses=sorted(c for c in db.offerings.distinct("classes.campus", {"term": stand_in(profile["term"])}) if c),
         majors=MAJORS,
+        languages=list(autoplot.LANGUAGES),
         gradedMajors=[name for name, p in requirements.PROGRAMS.items() if p["needs_c"]],
         checkedMajors=list(requirements.PROGRAMS),
         plan=plan_json(profile),
     )
+
+
+@app.get("/api/years")
+def years():
+    """The four-year page: eight semesters with finished, chosen and suggested courses."""
+    profile = load_profile()
+    data = four_years(profile)
+    result, titles, credits = data["result"], data["titles"], data["credits"]
+    titles |= {c["_id"]: c["title"] for c in db.catalog.find({"_id": {"$in": [
+        i["code"] for n in data["suggested"].values() for i in n if i["code"] and i["code"] not in titles]}}, {"title": 1})}
+    taken = {c["code"] for listed in data["chosen"].values() for c in listed}
+    finished = [c for c in profile["completed"] if c not in taken]
+    credit = [c for c in finished if profile["taken"].get(c) == "credit"]
+    when = {c: data["terms"].index(t) + 1 for c, t in profile["taken"].items() if t in data["terms"]}
+    past = roadmap.place_completed(profile["major"], [c for c in finished if c not in credit], data["ahead"] - 1, when)
+
+    def suggestion(item):
+        code = item["code"]
+        if code:
+            return {"code": code, "title": titles.get(code, item["name"]), "or": item["or"], "credits": credits.get(code, roadmap.CREDITS),
+                    "pick": item["name"] if item.get("pick") else None, "why": item.get("why", []), "before": item.get("before", [])}
+        return {"code": None, "title": item["name"], "note": item["note"], "count": len(item["options"]), "idea": item["idea"],
+                "ideaTitle": titles.get(item["idea"]), "credits": roadmap.CREDITS}
+
+    semesters = []
+    for n, term in enumerate(data["terms"], 1):
+        done = [{"code": c, "title": titles.get(c, ""), "credits": credits.get(c, roadmap.CREDITS)} for c in past.get(n, [])]
+        chosen = [{k: c[k] for k in ("id", "code", "title", "credits")} for c in data["chosen"][n]]
+        suggested = [suggestion(i) for i in data["suggested"][n]]
+        semesters.append({
+            "term": term, "name": roadmap.term_name(term), "past": n < data["ahead"], "next": n == data["ahead"],
+            "done": done, "chosen": chosen, "suggested": suggested,
+            "credits": sum(c["credits"] for c in [*done, *chosen, *suggested]),
+        })
+    return jsonify(
+        semesters=semesters,
+        credit=credit,
+        before=[] if past else [c for c in finished if c not in credit],  # finished before the first semester
+        guessed=bool(past) and any(c not in when for c in finished if c not in credit),
+        unplaced=[i["code"] or i["name"] for i in data["unplaced"]],
+        checked=bool(result),
+    )
+
+
+@app.put("/api/semester/<term>")
+def open_semester(term):
+    """Open another semester in the scheduler."""
+    if term not in roadmap.terms_from(load_profile()["start"]):
+        abort(404, "That semester isn't in your four years.")
+    db.profiles.update_one({"_id": g.user}, {"$set": {"term": term}}, upsert=True)
+    return state()
 
 
 @app.put("/api/profile")
@@ -190,22 +439,29 @@ def save_profile():
             code = normalize_code(text)
             (completed if code else bad).append(code or text)
         changes = {
-            "term": str(body["term"]),
+            "start": str(body["start"]),
             "campus": str(body["campus"]),
             "major": str(body["major"]),
             "interests": [str(i).strip() for i in body["interests"] if str(i).strip()],
             "completed": sorted(set(completed)),
+            "auto": bool(body.get("auto", True)),
+            "taken": {normalize_code(c): str(t) for c, t in body.get("taken", {}).items()},
             "lowGrades": sorted({normalize_code(c) for c in body.get("lowGrades", [])} & set(completed)),
             "daysOff": [int(d) for d in body["daysOff"]],
             "earliest": int(body["earliest"]),
             "latest": int(body["latest"]),
         }
-    except (KeyError, TypeError, ValueError):
+    except (AttributeError, KeyError, TypeError, ValueError):
         abort(400, "Incomplete or invalid preferences.")
     if bad:
         abort(400, f"Not a course code: {', '.join(bad)}. Use the form CS 18000.")
     if changes["major"] and changes["major"] not in MAJORS:
         abort(400, "Choose a major from the list.")
+    if changes["start"] not in roadmap.starts(roadmap.current_term()):
+        abort(400, "Choose a first semester from the list.")
+    # Only courses still listed, in semesters that are over. Others go back to being placed by the guide.
+    over = {t for t in roadmap.terms_from(changes["start"]) if t < roadmap.current_term()} | {"credit"}
+    changes["taken"] = {c: t for c, t in changes["taken"].items() if c in completed and t in over}
     if changes["earliest"] >= changes["latest"]:
         abort(400, "The earliest time must be before the latest time.")
     db.profiles.update_one({"_id": g.user}, {"$set": changes}, upsert=True)
@@ -241,9 +497,10 @@ def search():
     key = request.args.get("core", "")
     if not q and not key:
         return jsonify([])
-    query = {"term": profile["term"], "classes.campus": on_campus(profile["campus"])} | (course_query(q) if q else {})
+    query = {"term": stand_in(profile["term"]), "classes.campus": on_campus(profile["campus"])} | (course_query(q) if q else {})
+    years = four_years(profile)
+    result = years["result"]
     if key:
-        result = check_requirements(profile, selected_courses(profile))
         group = next((g for g in result["core"] if g["key"] == key), None) if result else None
         if not group:
             abort(404, "Choose a requirement from the list.")
@@ -252,15 +509,21 @@ def search():
             {"code": {"$in": [w for w in ways if isinstance(w, str)]}}, *(w for w in ways if isinstance(w, dict)),
         ]}]}
     found = db.offerings.find(query).sort([("subject", 1), ("number", 1), ("title", 1)]).limit(60)
-    return jsonify([summary(c, profile["campus"]) for c in found])
+    profile, suggested = by_then(profile, years)
+    suggested = sooner(profile, years) | suggested
+    important = important_courses(profile, audit_plan(profile, years["chosen"]))
+    return jsonify([summary(as_planned(c, profile["term"]), profile["campus"]) | flags(c, profile, important, suggested)
+                    for c in found])
 
 
 @app.get("/api/recommendations")
 def recommendations():
     profile = load_profile()
-    base = {"term": profile["term"], "classes.campus": on_campus(profile["campus"])}
+    base = {"classes.campus": on_campus(profile["campus"])}
     plan = selected_courses(profile)
-    needed = check_requirements(profile, plan)
+    years = four_years(profile)
+    profile, suggested = by_then(profile, years)
+    needed = audit_plan(profile, years["chosen"])
     subjects = {c.split()[0] for c in profile["completed"]}
     if needed:
         subjects |= {o.split()[0] for g in needed["groups"] if g["status"] == "open"
@@ -268,30 +531,55 @@ def recommendations():
     candidates = {}
     if needed:
         core = {code for g in needed["core"] if g["status"] == "open" for o in g["options"] for code in requirements.codes(o)}
-        candidates |= {c["_id"]: c for c in db.offerings.find(base | {"code": {"$in": sorted(core)}})}
+        candidates |= {c["_id"]: c for c in find_offerings(profile["term"], base | {"code": {"$in": sorted(core)}})}
+    if suggested:
+        candidates |= {c["_id"]: c for c in find_offerings(profile["term"], base | {"code": {"$in": sorted(suggested)}})}
     if subjects:
-        candidates |= {c["_id"]: c for c in db.offerings.find(base | {"subject": {"$in": sorted(subjects)}})}
+        candidates |= {c["_id"]: c for c in find_offerings(profile["term"], base | {"subject": {"$in": sorted(subjects)}})}
     if profile["interests"]:
         text = {"$text": {"$search": " ".join(recommend.words(" ".join(profile["interests"])))}}
-        candidates |= {c["_id"]: c for c in db.offerings.find(base | text)}
+        candidates |= {c["_id"]: c for c in find_offerings(profile["term"], base | text)}
     # Search shows classes in the other city, but only suggest ones that don't need the trip.
     # Skip ones whose prerequisites, once checked with Purdue, aren't met.
+    # Nor ones the four-year plan has later, because something they build on isn't done by now.
+    guide = progression.GUIDES.get(profile["major"], {})
+    done = set(profile["completed"])
+    early = {i["code"] for n in years["suggested"] if years["terms"][n - 1] > profile["term"] for i in years["suggested"][n]
+             if i["code"] and not all(done & set(need) for need in guide.get(i["code"], {}).get("needs", ()))}
+    elsewhere = early | {c["code"] for listed in years["chosen"].values() for c in listed}
+    later = sooner(profile, years)
+    for c in find_offerings(profile["term"], base | {"code": {"$in": sorted(later)}}):
+        candidates[c["_id"]] = c
+    flagged = later | suggested
     near = [c for c in candidates.values()
-            if prerequisites_met(c, profile) is not False and not (schedule.is_dual(c, profile["campus"]) and "Indianapolis" in schedule.places(c, profile["campus"]))]
+            if c["code"] not in elsewhere and prerequisites_met(c, profile) is not False and not (schedule.is_dual(c, profile["campus"]) and "Indianapolis" in schedule.places(c, profile["campus"]))]
+    important = important_courses(profile, needed)
     results = recommend.recommend(
-        near, profile["interests"], profile["completed"], plan, profile, needed,
+        near, profile["interests"], profile["completed"], plan, profile, needed, important={*important, *(c for c, i in suggested.items() if not i.get("pick"))},
+        picks=[*(c for c, i in suggested.items() if i.get("pick")), *later],
     )
     return jsonify([
-        summary(r["course"], profile["campus"]) | {"score": r["score"], "reasons": r["reasons"]} for r in results
+        summary(r["course"], profile["campus"]) | {
+            "score": r["score"], **flags(r["course"], profile, important, flagged),
+            "reasons": ["In your 4-year plan for this semester"] * (r["course"]["code"] in suggested) + r["reasons"],
+        } for r in results
     ])
 
 
 @app.post("/api/plan/<course_id>")
 def add_course(course_id):
-    if not db.offerings.find_one({"_id": course_id}, {"_id": 1}):
+    if not find_course(course_id):
         abort(404, "That course is no longer offered.")
     db.profiles.update_one({"_id": g.user}, {"$addToSet": {"selected": course_id}}, upsert=True)
     return jsonify(plan_json(load_profile()))
+
+
+@app.get("/api/preview/<course_id>")
+def preview(course_id):
+    """The timetable as it would be with this course added. Saves nothing."""
+    profile = load_profile()
+    profile["selected"] = [*profile["selected"], course_id]
+    return jsonify(timetable(profile, selected_courses(profile)))
 
 
 @app.delete("/api/plan/<course_id>")
@@ -303,9 +591,11 @@ def remove_course(course_id):
 @app.put("/api/choice/<course_id>/<crn>")
 def choose_section(course_id, crn):
     """Keep this section in the plan, adding the course if needed."""
-    course = db.offerings.find_one({"_id": course_id})
+    course = find_course(course_id)
     profile = load_profile()
     offered = {s["crn"] for cls in schedule.classes_for(course, profile["campus"]) for s in cls["sections"]} if course else set()
+    if course and is_estimate(course):
+        abort(400, "This semester's sections aren't published yet, so there's nothing to choose.")
     if crn not in offered:
         abort(404, "That section is no longer offered on this campus.")
     chosen = schedule.choose(course, profile["locked"].get(course_id, []), crn)
@@ -324,7 +614,7 @@ def undo_choice(course_id, crn):
 @app.get("/api/sections/<course_id>")
 def sections(course_id):
     """Every section of a course on the student's campus, and whether it fits the plan."""
-    course = db.offerings.find_one({"_id": course_id})
+    course = find_course(course_id)
     if not course:
         abort(404, "That course is no longer offered.")
     profile = load_profile()
@@ -334,9 +624,10 @@ def sections(course_id):
 def sections_json(course, profile):
     locked = profile["locked"].get(course["_id"], [])
     classes = schedule.section_fits(course, selected_courses(profile), profile, locked)
-    checked = course.get("checked")
+    checked = None if is_estimate(course) else course.get("checked")
     seats = checked["seats"] if checked else {}
     return {
+        "estimate": is_estimate(course),
         "classes": [[s | {"status": status, "reason": reason, "seats": seats.get(s["crn"]), "locked": s["crn"] in locked} for s, status, reason in cls]
                     for cls in classes],
         "checked": checked and {
@@ -359,9 +650,11 @@ def prerequisites_met(course, profile):
 @app.post("/api/verify/<course_id>")
 def verify(course_id):
     """Compare one course with Purdue's own class search. Only runs when the student presses the button."""
-    course = db.offerings.find_one({"_id": course_id})
+    course = find_course(course_id)
     if not course:
         abort(404, "That course is no longer offered.")
+    if is_estimate(course):
+        abort(400, "This semester isn't published yet, so there's nothing to check.")
     now = datetime.now(timezone.utc)
     last = course.get("checked")
     if not last or now - last["at"].replace(tzinfo=timezone.utc) > RECHECK:
@@ -399,6 +692,35 @@ def instructors(subject, number):
     return jsonify(cached["history"])
 
 
+@app.get("/api/professor")
+def professor():
+    """What one professor has taught, and their rating if we have it."""
+    name = request.args.get("name", "").strip()
+    found = db.professors.find_one({"_id": name})
+    if not found:
+        courses, people = purdue.taught_by(name)
+        if not people:
+            abort(404, "Purdue.io doesn't list this professor.")
+        found = {"_id": name, "courses": courses, "people": people, "fetchedAt": datetime.now(timezone.utc)}
+        db.professors.replace_one({"_id": name}, found, upsert=True)
+    rating, note = professor_rating(name, found["people"])
+    return jsonify(name=name, courses=found["courses"], people=found["people"], rating=rating, ratingNote=note)
+
+
+def professor_rating(name, people):
+    """(rating, None), or (None, why there isn't one)."""
+    if people > 1:
+        return None, "Ratings aren't shown because we can't tell which person they're for."
+    saved = db.ratings.find_one({"_id": name})
+    if not saved:
+        try:
+            saved = {"_id": name, "found": ratings.find(name), "fetchedAt": datetime.now(timezone.utc)}
+        except ratings.Unavailable:
+            return None, "Ratings aren't available right now."
+        db.ratings.replace_one({"_id": name}, saved, upsert=True)
+    return saved["found"], None if saved["found"] else "No ratings found on RateMyProfessors."
+
+
 @app.errorhandler(accounts.Refused)
 def refused(e):
     return jsonify(error=str(e)), e.status
@@ -423,4 +745,4 @@ def no_purdue(e):
 
 if __name__ == "__main__":
     ensure_indexes()
-    app.run(host="127.0.0.1", port=5000)
+    app.run(host="127.0.0.1", port=5000, use_reloader=True)  # restarts when the code changes

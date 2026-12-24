@@ -44,6 +44,31 @@ def instructors_for(subject, number):
     ]
 
 
+def taught_by(name):
+    """What an instructor has taught, most recent first: (courses, how many people have this name)."""
+    people = get(
+        "Instructors",
+        filter=f"Name eq {quote(name)}",
+        expand="Meetings($select=Id;$expand=Section($select=Id;$expand=Class($select=Id;"
+               "$expand=Term($select=Code,Name),Course($select=Number,Title;$expand=Subject($select=Abbreviation)))))",
+    )
+    courses = {}
+    for person in people:
+        for meeting in person["Meetings"]:
+            cls = meeting["Section"]["Class"]
+            code = f"{cls['Course']['Subject']['Abbreviation']} {cls['Course']['Number']}"
+            course = courses.setdefault(code, {"title": {}, "terms": {}})
+            course["terms"][cls["Term"]["Code"]] = cls["Term"]["Name"]
+            course["title"][cls["Term"]["Code"]] = cls["Course"]["Title"]
+    ordered = sorted(courses.items(), key=lambda c: (max(c[1]["terms"]), len(c[1]["terms"])), reverse=True)
+    return [{
+        "code": code,
+        "title": c["title"][max(c["title"])],
+        "latest": c["terms"][max(c["terms"])],
+        "terms": len(c["terms"]),
+    } for code, c in ordered], len(people)
+
+
 def terms():
     """Real terms, oldest first (the API includes a 999999 placeholder)."""
     return sorted((t for t in get("Terms") if t["StartDate"]), key=lambda t: t["Code"])

@@ -4,119 +4,402 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Course Selector</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23141a22%22/%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%222%22%20fill%3D%22%23f4c534%22/%3E%3Crect%20x%3D%2217%22%20y%3D%226%22%20width%3D%229%22%20height%3D%227%22%20rx%3D%222%22%20fill%3D%22%237fc4ff%22/%3E%3Crect%20x%3D%2217%22%20y%3D%2215%22%20width%3D%229%22%20height%3D%2211%22%20rx%3D%222%22%20fill%3D%22%23ff9d86%22/%3E%3Crect%20x%3D%226%22%20y%3D%2220%22%20width%3D%229%22%20height%3D%226%22%20rx%3D%222%22%20fill%3D%22%2386dba4%22/%3E%3C/svg%3E">
+<script>
+  // Runs before the page is drawn, so the wrong theme never flashes.
+  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  const savedTheme = () => { try { return localStorage.getItem("theme"); } catch { return null; } };
+  document.documentElement.dataset.theme = savedTheme() || (systemDark.matches ? "dark" : "light");
+</script>
 <style>
+  @font-face { font-family: Archivo; src: url(/static/archivo.woff2) format("woff2"); font-weight: 400 800; font-stretch: 75% 125%; font-display: swap; }
   :root {
-    color-scheme: light dark;
-    --bg: light-dark(#f7f7f5, #191a1b);
-    --panel: light-dark(#ffffff, #232527);
-    --text: light-dark(#1d1f21, #ececea);
-    --muted: light-dark(#5d6266, #a4a9ad);
-    --line: light-dark(#dcddd9, #3a3d40);
-    --accent: light-dark(#7a5c12, #dcb65a);
-    --on-accent: light-dark(#ffffff, #1d1f21);
-    --warn-bg: light-dark(#fdecea, #45211e);
-    --warn: light-dark(#8c1d13, #ffb4aa);
+    color-scheme: light;
+    --bg: light-dark(#e9ecf0, #101318);
+    --panel: light-dark(#ffffff, #1a1f26);
+    --field: light-dark(#ffffff, #1a1f26);
+    --text: light-dark(#141a22, #edeff2);
+    --muted: light-dark(#545e6b, #a0a9b5);
+    --line: light-dark(#d3d9e0, #2e353f);
+    --accent: light-dark(#6d4f00, #f4c534);
+    --gold: #f4c534;
+    --ink: #141a22;
+    --pick: light-dark(#0a5fae, #7fc4ff);
+    --pick-bg: #7fc4ff;
+    --warn-bg: light-dark(#fde6e2, #47201c);
+    --warn: light-dark(#8c1d13, #ffb9af);
+    --radius: 10px;
   }
+  :root[data-theme=dark] { color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
-  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
-  h1 { font-size: 20px; margin: 0; }
-  h2 { font-size: 16px; margin: 0 0 12px; }
-  main { display: grid; grid-template-columns: 260px minmax(320px, 1fr) minmax(420px, 1.2fr); gap: 20px; padding: 20px 24px; align-items: start; }
-  @media (max-width: 1100px) { main { grid-template-columns: 260px minmax(0, 1fr); } #right { grid-column: 1 / -1; } }
-  @media (max-width: 700px) { main { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
-  label, legend { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
-  .field { margin-bottom: 14px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 Archivo, system-ui, sans-serif; }
+  h1, h2 { font-stretch: 118%; font-weight: 750; line-height: 1.15; text-wrap: balance; }
+  h1 { font-size: 19px; margin: 0; }
+  h2 { font-size: 20px; margin: 0 0 14px; }
+  [hidden] { display: none !important; }
+
+  /* Controls */
+  label, legend { display: block; padding: 0; font-weight: 600; font-size: 13px; margin-bottom: 5px; }
+  .field { margin-bottom: 18px; }
+  .step { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 8px; background: var(--gold); color: var(--ink); font-size: 15px; font-stretch: 100%; font-weight: 800; }
   .hint { color: var(--muted); font-size: 13px; }
   input, select, button { font: inherit; color: inherit; }
-  input:not([type=checkbox]), select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
-  fieldset { border: 0; padding: 0; margin: 0 0 14px; }
-  .days { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-  .days label { font-weight: 400; margin: 0; }
-  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-  button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; white-space: nowrap; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
-  button.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
+  input:not([type=checkbox]), select { width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+  input:not([type=checkbox]):hover, select:hover:enabled { border-color: var(--muted); }
+  ::placeholder { color: var(--muted); opacity: 1; }
+  fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+  button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button:hover:enabled { border-color: var(--muted); }
+  button { transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), background .15s, border-color .15s; }
+  button:active:enabled { transform: scale(.94); }
+  button.primary { min-height: 42px; background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 700; }
+  button.primary:hover:enabled { background: #ffd658; border-color: #ffd658; }
+  button.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
   button:disabled { opacity: .55; cursor: default; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .list { list-style: none; margin: 12px 0 0; padding: 0; }
-  .list li { padding: 12px 0; border-top: 1px solid var(--line); }
-  .top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
-  .name { font-weight: 600; overflow-wrap: anywhere; }
-  .dual { font-size: 13px; font-weight: 600; }
-  .reasons { color: var(--accent); font-size: 13px; }
-  .note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-  .alert { background: var(--warn-bg); color: var(--warn); padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; }
-  #error { margin: 16px 24px 0; }
-  #account { display: flex; align-items: center; gap: 12px; }
-  #login { max-width: 360px; margin: 48px auto; width: calc(100% - 24px); }
-  #login .primary { width: 100%; margin-bottom: 14px; }
-  .scroll { overflow-x: auto; }
-  .week { display: grid; min-width: 420px; position: relative; font-size: 12px; margin-top: 12px; }
-  .week .head { text-align: center; font-weight: 600; padding-bottom: 4px; }
-  .week .hour { color: var(--muted); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-  .block { margin: 0 2px; padding: 2px 5px; border-radius: 4px; overflow: hidden; line-height: 1.25; background: light-dark(hsl(var(--hue) 55% 88%), hsl(var(--hue) 45% 26%)); border-left: 3px solid light-dark(hsl(var(--hue) 55% 40%), hsl(var(--hue) 55% 65%)); }
+  .days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .days label { margin: 0; padding: 8px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--field); text-align: center; cursor: pointer; }
+  .days label:hover { border-color: var(--muted); }
+  .days input { position: absolute; opacity: 0; pointer-events: none; }
+  .days label:has(:checked) { background: var(--text); border-color: var(--text); color: var(--bg); }
+  .days label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .chips:empty { display: none; }
-  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; background: var(--bg); }
-  .chip .grade[aria-pressed=true] { color: var(--warn); font-weight: 600; }
-  .chip button { border: 0; background: none; padding: 0 5px; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 3px 2px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; background: light-dark(#d8dde4, #2a313b); }
+  .chip button { border: 0; background: none; padding: 1px 6px; }
+  .chip .grade { padding-left: 0; }
+  .chip .grade[aria-pressed=true] { color: var(--warn); }
   .combo { position: relative; }
-  .options { position: absolute; z-index: 2; inset: 100% 0 auto; margin: 4px 0 0; padding: 4px; list-style: none; max-height: 300px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px #0004; font-size: 13px; }
-  .options li { padding: 6px 8px; border-radius: 4px; cursor: pointer; }
-  .options li[aria-selected=true] { background: var(--accent); color: var(--on-accent); }
-  #requirements { margin-top: 20px; }
-  #university-requirements, #core-requirements { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .options { position: absolute; z-index: 2; inset: 100% 0 auto; margin: 4px 0 0; padding: 4px; list-style: none; max-height: 300px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #0005; font-size: 13px; }
+  .options li { padding: 7px 9px; border-radius: 5px; cursor: pointer; }
+  .options li[aria-selected=true] { background: var(--gold); color: var(--ink); }
+  .alert { background: var(--warn-bg); color: var(--warn); padding: 11px 14px; border-radius: 8px; margin-bottom: 14px; }
+  body > #error { margin: 16px 28px 0; }
+
+  /* Light and dark switch: a sun that slides into a moon */
+  .theme { flex: none; width: 54px; height: 30px; padding: 3px; border: 0 !important; border-radius: 15px; background: #8cc8ff !important; transition: background .35s; }
+  .theme:active:enabled { transform: none; }
+  .theme span { display: block; width: 24px; height: 24px; border-radius: 50%; background: #ffd447; box-shadow: inset 0 0 0 0 #edeff2; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1), background .35s, box-shadow .35s; }
+  [data-theme=dark] .theme { background: #35416e !important; }
+  [data-theme=dark] .theme span { transform: translateX(24px) rotate(-20deg); background: transparent; box-shadow: inset 7px -3px 0 0 #edeff2; }
+  .theme:active span { width: 28px; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  /* Course colours: --hue is set for each course */
+  .block, .flyer { background: oklch(.8 .135 var(--hue)); color: var(--ink); }
+  .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; background: light-dark(oklch(.7 .15 var(--hue)), oklch(.72 .14 var(--hue))); }
+
+  /* Sign in */
+  #login { display: grid; grid-template-columns: minmax(380px, 5fr) 7fr; min-height: 100vh; min-height: 100dvh; }
+  .entry { display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 448px; margin: 0 auto; padding: 40px 32px; }
+  .entry { position: relative; }
+  .entry .theme { position: absolute; top: 24px; left: 32px; }
+  .entry h1 { font-size: clamp(34px, 3.4vw, 46px); font-weight: 800; letter-spacing: -.02em; line-height: 1.02; }
+  .entry .lead { margin: 16px 0 36px; color: var(--muted); font-size: 16px; text-wrap: pretty; }
+  .entry input { min-height: 46px !important; }
+  .entry .primary { width: 100%; min-height: 48px; }
+  .entry .switch { margin: 18px 0 0; }
+  .entry .official { margin: 40px 0 0; }
+  .secret { position: relative; }
+  .secret input { padding-right: 68px !important; }
+  .secret button { position: absolute; inset: 5px 5px 5px auto; padding: 0 10px; border: 0; background: none; font-size: 13px; color: var(--accent); }
+  .secret button:active:enabled { transform: none; }
+  .poster { display: grid; grid-template: 52px repeat(20, 1fr) / repeat(5, 1fr); overflow: hidden; background: var(--ink); color: #edeff2;
+    background-image: linear-gradient(to right, #2c3540 1px, transparent 1px); background-size: 20% 100%; }
+  .poster b { align-self: center; padding-left: 14px; font-size: 13px; font-weight: 600; color: #a0a9b5; }
+  .poster div { margin: 2px 4px 2px 5px; padding: 12px; border-radius: 8px; overflow: hidden; background: oklch(.8 .135 var(--hue)); color: var(--ink); font-size: 13px; line-height: 1.3; font-stretch: 85%; font-weight: 500; animation: settle .55s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--n) * 45ms); }
+  .poster strong { display: block; font-size: clamp(15px, 1.5vw, 21px); font-weight: 800; line-height: 1.1; }
+  .poster { position: relative; cursor: pointer; }
+  @keyframes settle { from { opacity: 0; transform: translateY(-28px); } }
+  .poster div { transition: transform .35s cubic-bezier(.3, 1.8, .5, 1); }
+  .poster div:hover { transform: rotate(-2deg) scale(1.05); }
+
+  /* The app */
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 14px 28px; background: var(--ink); color: #edeff2; border-bottom: 1px solid light-dark(transparent, var(--line)); }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  #account { display: flex; align-items: center; gap: 14px; }
+  #account .hint { color: #c3cad3; font-weight: 600; }
+  #account button { background: none; border-color: #48525f; }
+  #account button:hover { border-color: #a0a9b5; }
+  header :focus-visible { outline-color: var(--gold); }
+  main { display: grid; grid-template-columns: 264px minmax(320px, 1fr) minmax(460px, 1.35fr); gap: 32px; padding: 28px; align-items: start; }
+  main > *, #right > * { min-width: 0; }
+  #right { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  #plan, #requirements { padding: 22px; border-radius: var(--radius); background: var(--panel); }
+  /* The plan stays beside the course list and scrolls by itself */
+  @media (min-width: 861px) {
+    main { padding-bottom: 16px; } /* same as the gap above the plan, or the end of the page pushes it up */
+    #right { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius); scrollbar-width: thin; }
+  }
+  @media (max-width: 1180px) {
+    main { grid-template-columns: minmax(0, 1fr) minmax(460px, 1.2fr); grid-template-rows: auto 1fr; gap: 28px 24px; }
+    #right { grid-area: 1 / 2 / span 2; }
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    #right { grid-area: auto; }
+  }
+  @media (max-width: 760px) {
+    #login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .entry { padding: 76px 24px 32px; }
+    .entry .theme { left: 24px; }
+    .entry .lead { margin-bottom: 28px; }
+    .entry .official { margin-top: 24px; }
+    .poster { min-height: 300px; grid-template-rows: 36px repeat(20, 1fr); }
+    .poster b { padding-left: 8px; }
+    .poster div { margin: 1px 2px; padding: 6px; font-size: 0; }
+    .poster strong { font-size: 13px; }
+    header { flex-wrap: nowrap; padding: 12px 16px; }
+    h1 { font-size: 15px; }
+    #account { min-width: 0; }
+    #user { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 480px) { #user { display: none; } }
+    @media (max-width: 360px) { .brand svg { display: none; } #account { gap: 8px; } #sign-out { padding: 7px 8px; } }
+    main { padding: 20px 16px; }
+    header { flex-wrap: wrap; }
+    .brand { gap: 8px; }
+    #account { gap: 8px; }
+    #sign-out { padding: 7px 9px; }
+    nav { order: 3; width: 100%; margin: 0; padding: 0; }
+    nav a { flex: 1; text-align: center; }
+    #semester-bar { padding: 18px 16px 0; }
+    #plan, #requirements { padding: 16px; }
+    body > #error { margin: 16px 16px 0; }
+  }
+
+  /* Two pages: the four years, and one semester's scheduler */
+  nav { display: flex; gap: 4px; margin-right: auto; padding-left: 12px; }
+  nav a { padding: 7px 14px; border-radius: 8px; color: #c3cad3; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s; }
+  nav a:hover { background: #2a313b; }
+  nav a[aria-current] { background: var(--gold); color: var(--ink); }
+  [data-page=years] :is(#pick, #right, #jump), [data-page=semester] #four-years { display: none; }
+  @media (min-width: 861px) { main[data-page=years] { grid-template-columns: 264px minmax(0, 1fr); grid-template-rows: none; } }
+  #semester-bar { padding: 24px 28px 0; }
+  #semester-bar .top { justify-content: flex-start; align-items: center; }
+  #semester-bar h2 { margin: 0; font-size: 26px; outline: none; }
+  #semester-bar button { padding: 5px 13px; font-size: 17px; line-height: 1.4; }
+  #semester-bar p { margin: 6px 0 0; }
+  .years-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 24px; margin-bottom: 22px; }
+  .years-head h2 { margin: 0; }
+  .years-head .field { display: flex; align-items: center; gap: 10px; margin: 0; }
+  .years-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
+  .years-head label { margin: 0; white-space: nowrap; }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .key li { display: flex; align-items: center; gap: 7px; }
+  .key i { width: 20px; height: 14px; border-radius: 4px; --hue: 250; }
+  #years { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); column-gap: 16px; }
+  .year { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 26px; margin-bottom: 28px; min-width: 0; }
+  .year > h3 { margin: 0 0 -14px; font-size: 14px; color: var(--muted); }
+  .semester { position: relative; min-width: 0; min-height: 150px; padding: 14px 12px 12px; border-radius: var(--radius); background: var(--panel); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), box-shadow .25s; }
+  .semester.past { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+  .semester.next { box-shadow: 0 0 0 2px var(--gold); border-top-left-radius: 0; }
+  .semester .top { align-items: baseline; margin: 0 4px; }
+  .semester h4 { margin: 0; font-size: 17px; font-stretch: 112%; }
+  .semester h4 button { padding: 0; border: 0; background: none; font-weight: 750; }
+  .semester h4 button::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); } /* the whole box opens it */
+  .semester h4 button:active { transform: none; }
+  .semester h4 button:focus-visible { outline: none; }
+  .semester h4 button:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 3px; }
+  @media (hover: hover) { .semester:hover { transform: translateY(-4px); box-shadow: 0 12px 28px #0004; } .semester.next:hover { box-shadow: 0 0 0 2px var(--gold), 0 12px 28px #0004; } }
+  .semester ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .class { padding: 5px 9px; border: 1px solid transparent; border-radius: 7px; font-size: 13px; line-height: 1.35; }
+  .class > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .class.done { background: light-dark(#dde2e8, #262d36); }
+  .class.chosen { background: oklch(.8 .135 var(--hue)); color: var(--ink); }
+  .class.suggested { border: 1px dashed light-dark(oklch(.58 .13 var(--hue)), oklch(.72 .12 var(--hue))); background: oklch(.8 .135 var(--hue) / .13); }
+  .class.pick { border: 1px solid var(--pick); background: color-mix(in srgb, var(--pick-bg) 14%, transparent); }
+  .class.pick b { color: var(--pick); font-weight: 650; }
+  .class .first { float: right; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--gold); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.55; }
+  .switch-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .switch-row input { appearance: none; flex: none; width: 44px; height: 25px; margin: 0; border-radius: 13px; background: light-dark(#97a1ad, #56606d); cursor: pointer; transition: background .2s; }
+  .switch-row input::before { content: ""; display: block; width: 19px; height: 19px; margin: 3px; border-radius: 50%; background: #fff; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+  .switch-row input:checked { background: light-dark(#0a5fae, #3d95dd); }
+  .switch-row input:checked::before { transform: translateX(19px); }
+  #completed-chips { display: grid; gap: 5px; }
+  .took { display: grid; grid-template-columns: minmax(82px, 1fr) minmax(0, 132px) auto; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+  .took button { padding: 3px 7px; border: 0; background: none; }
+  .took .grade { padding-left: 0; text-align: left; white-space: normal; }
+  .took .grade[aria-pressed=true] { color: var(--warn); }
+  .took select { min-height: 30px; padding: 3px 5px; font-size: 13px; font-weight: 400; }
+  .class.open { border: 1px dashed light-dark(#97a1ad, #56606d); background: none; }
+  .class.open > strong { font-weight: 600; white-space: normal; }
+  .class .note { font-size: 12px; }
+  .class.open .note { white-space: normal; }
+  .class.chosen .note { color: inherit; }
+  .opening { animation: wait 1s infinite; }
+  .years-notes { display: grid; gap: 8px; max-width: 75ch; margin: 0; }
+  .years-notes p { margin: 0; }
+  ::view-transition-group(semester) { animation-duration: .45s; animation-timing-function: cubic-bezier(.3, 1.1, .4, 1); }
+
+  .list { list-style: none; margin: 14px 0 0; padding: 0; }
+  .list li { padding: 14px 0; border-top: 1px solid var(--line); }
+  #results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #results > li { padding: 14px 16px; border: 0; border-radius: var(--radius); background: var(--panel); }
+  /* The next courses in the student's degree: a gold edge and a small tab on top */
+  #results > .important { position: relative; margin-top: 22px; border-top-left-radius: 0; box-shadow: 0 0 0 2px var(--gold); }
+  .tab { position: absolute; left: -2px; bottom: 100%; padding: 2px 10px 1px; border-radius: 7px 7px 0 0; background: var(--gold); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 1.4; }
+  /* Auto plot's top pick for a requirement or an elective */
+  #results > .pick { position: relative; margin-top: 22px; border-top-left-radius: 0; box-shadow: 0 0 0 2px var(--pick-bg); }
+  .pick > .tab { background: var(--pick-bg); }
+  .top { display: flex; justify-content: space-between; gap: 14px; align-items: start; }
+  #results-more { width: 100%; margin-top: 8px; }
+  #options { margin: 0 0 18px; }
+  #options summary { margin: 0 0 14px; }
+  .name { font-weight: 600; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+  .code { font-weight: 750; font-stretch: 88%; margin-right: 3px; }
+  .dual { font-size: 13px; font-weight: 600; }
+  .reasons { color: var(--accent); font-size: 13px; }
+  .note { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  #credits { margin-left: 6px; font-size: 14px; font-weight: 500; font-stretch: 100%; }
+
+  .scroll { position: relative; overflow-x: auto; margin: 0 -8px; border-radius: 12px; background: #141a22; color: #edeff2; }
+  .scroll:has(> [hidden]) { display: none; }
+  .week { position: relative; display: grid; padding: 12px 10px 10px 12px; min-width: 410px; font-size: 12px; font-stretch: 85%; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-40px) scale(.7) rotate(-6deg); } 60% { opacity: 1; transform: translateY(4px) scale(1.04) rotate(1deg); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes hop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-16px); } }
+  .pop { animation: pop .55s cubic-bezier(.2, .8, .3, 1) backwards; animation-delay: calc(var(--n) * 60ms); }
+  .rise { animation: rise .4s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--n) * 50ms); }
+  .grow { transform-origin: left; animation: grow .35s ease-out backwards; animation-delay: calc(var(--n) * 50ms); }
+  .bit { position: fixed; z-index: 9; width: 11px; height: 11px; border-radius: 3px; pointer-events: none; background: oklch(.75 .16 var(--hue)); }
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; overflow-clip-margin: 5px; transition: height .3s cubic-bezier(.2, .8, .2, 1), content-visibility .3s allow-discrete; }
+  details[open]::details-content { height: auto; }
+  @keyframes wait { 50% { opacity: .45; } }
+  #results.busy { animation: wait 1s .25s infinite; }
+  #results > li { transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), box-shadow .25s; }
+  @media (hover: hover) { #results > li:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #0003; } #results > .important:hover { box-shadow: 0 0 0 2px var(--gold), 0 8px 22px #0003; } #results > .pick:hover { box-shadow: 0 0 0 2px var(--pick-bg), 0 8px 22px #0003; } }
+  #jump { position: fixed; z-index: 5; left: 50%; bottom: 18px; translate: -50% 0; padding: 11px 20px; border: 0; border-radius: 24px; background: var(--gold); color: var(--ink); font-weight: 700; box-shadow: 0 6px 20px #0006; animation: rise .4s cubic-bezier(.3, 1.6, .5, 1); }
+  @media (min-width: 861px) { #jump { display: none; } }
+  #loading { display: flex; justify-content: center; gap: 8px; padding-top: 38vh; }
+  #loading i { width: 18px; height: 26px; border-radius: 5px; background: oklch(.78 .14 var(--hue)); animation: hop 1s ease-in-out infinite; animation-delay: calc(var(--n) * 130ms); }
+  .brand rect { transition: transform .4s cubic-bezier(.3, 1.8, .5, 1); }
+  .brand:hover rect:nth-of-type(2) { transform: translateY(8px); }
+  .brand:hover rect:nth-of-type(3) { transform: translateY(13px); }
+  .brand:hover rect:nth-of-type(4) { transform: translateY(-9px); }
+  .brand:hover rect:nth-of-type(5) { transform: translateY(-14px); }
+  .week .block { transition: opacity .2s, transform .3s cubic-bezier(.3, 1.8, .5, 1); }
+  .week .block:hover, .week .lit { transform: scale(1.05); z-index: 1; }
+  @keyframes flash { 30% { background: oklch(.8 .135 var(--hue) / .3); } }
+  .flash { border-radius: 8px; animation: flash 1.1s; }
+  .week:has(.lit) .block:not(.lit) { opacity: .3; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+  .week .head { text-align: center; font-weight: 700; font-size: 13px; font-stretch: 100%; padding-bottom: 8px; }
+  .week .day { border-left: 1px solid #2c3540; }
+  .week .hour { color: #a0a9b5; border-top: 1px solid #2c3540; padding-top: 2px; font-variant-numeric: tabular-nums; }
+  .block { margin: 1px 2px 1px 3px; padding: 1px 7px; border-radius: 6px; overflow: hidden; line-height: 1.2; }
+  .week .block { cursor: pointer; }
+  .arriving { visibility: hidden; }
+  .week .ghost { border: 2px dashed oklch(.8 .135 var(--hue)); padding: 0 5px; background: oklch(.8 .135 var(--hue) / .18); color: oklch(.9 .07 var(--hue)); }
+  .flyer { position: fixed; z-index: 9; left: 0; top: 0; padding: 5px 12px; border-radius: 8px; font-weight: 750; font-stretch: 88%; pointer-events: none; }
+  .block > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .block strong { font-size: 13px; font-weight: 750; }
+
+  #university-requirements, #core-requirements { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .progress { display: flex; gap: 3px; margin: 0 0 8px; }
+  .progress i { flex: 1; height: 8px; border-radius: 2px; background: light-dark(#d8dde4, #2e353f); }
+  .progress .done, .progress .covered { background: light-dark(#141a22, #edeff2); }
+  .progress .planned { background: light-dark(#e0ab00, #f4c534); }
   #requirements .link { font-size: 13px; }
-  .status { font-size: 13px; white-space: nowrap; color: var(--muted); }
-  .status.fits, .status.chosen { color: var(--accent); }
-  .status.chosen { font-weight: 600; }
-  .more summary { margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--accent); }
-  .more .part { margin-top: 10px; font-size: 13px; }
-  .verify { margin: 6px 0; display: grid; gap: 4px; justify-items: start; overflow-wrap: anywhere; }
+  #requirements .list { margin-top: 10px; }
+  .status { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--muted); }
+  .status.fits, .status.chosen, .status.planned { color: var(--accent); }
+  summary { cursor: pointer; font-weight: 600; margin-top: 16px; }
+  .more summary { width: fit-content; margin-top: 6px; font-size: 13px; color: var(--accent); }
+  .more .part { margin-top: 12px; font-size: 13px; }
+  .person { padding: 0; border: 0; border-radius: 3px; background: none; color: inherit; font-weight: inherit; text-align: left; white-space: normal; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .person:hover:enabled, .sections .person:hover { color: var(--accent); }
+  .sections .person { color: inherit; }
+  #professor { position: fixed; inset: auto; margin: 0; width: min(330px, calc(100vw - 24px)); max-height: min(440px, calc(100vh - 24px)); overflow-y: auto; padding: 18px; border: 0; border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line), 0 16px 44px #0006; outline: none; }
+  #professor:popover-open { animation: card .3s cubic-bezier(.3, 1.5, .5, 1); }
+  @keyframes card { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+  #professor h3 { margin: 0 28px 0 0; font-size: 17px; font-stretch: 112%; line-height: 1.2; overflow-wrap: anywhere; }
+  #professor .close { position: absolute; top: 10px; right: 10px; padding: 2px 10px; border: 0; background: none; font-size: 18px; }
+  #professor .list { margin-top: 6px; }
+  #professor .list li { padding: 8px 0; font-size: 14px; }
+  #professor .list li:first-child { border-top: 0; }
+  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 6px; }
+  .scores strong { display: block; font-size: 25px; font-weight: 800; line-height: 1.1; }
+  .verify { margin: 8px 0; display: grid; gap: 5px; justify-items: start; overflow-wrap: anywhere; }
+  .verify button, .sections button { color: var(--text); }
   .verify ul { margin: 0; padding-left: 18px; }
-  .sections { max-height: 420px; overflow-y: auto; margin: 6px 0; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+  .sections { max-height: 420px; overflow-y: auto; margin: 8px 0; padding: 4px 12px; border-radius: 8px; background: var(--bg); font-size: 13px; }
   .sections .pick { display: flex; align-items: center; gap: 10px; }
-  .sections .pick button { padding: 2px 10px; }
+  .sections .pick button { padding: 3px 10px; }
   .sections .blocked > * { opacity: .5; }
   .sections p { margin: 6px 0; }
   .sections ul { list-style: none; margin: 0; padding: 0; }
-  .sections li { padding: 8px 0; }
-  .sections .group { font-weight: 600; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-  .status.planned { color: var(--accent); }
-  summary { cursor: pointer; font-weight: 600; margin-top: 12px; }
-  [hidden] { display: none !important; }
+  .sections li { padding: 9px 0; border: 0; }
+  .sections .group { font-weight: 700; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 </style>
 </head>
 <body>
-<header>
-  <h1>Course Selector</h1>
-  <div id="account" hidden><span id="user" class="hint"></span><button type="button" id="sign-out">Sign out</button></div>
+<header hidden>
+  <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2a313b"/><rect x="6" y="6" width="9" height="12" rx="2" fill="#f4c534"/><rect x="17" y="6" width="9" height="7" rx="2" fill="#7fc4ff"/><rect x="17" y="15" width="9" height="11" rx="2" fill="#ff9d86"/><rect x="6" y="20" width="9" height="6" rx="2" fill="#86dba4"/></svg><h1>Course Selector</h1></div>
+  <nav aria-label="Pages"><a href="#years">4-year plan</a><a href="#semester">Semester</a></nav>
+  <div id="account" hidden><button type="button" class="theme" role="switch" aria-label="Dark mode"><span></span></button><span id="user" class="hint"></span><button type="button" id="sign-out">Sign out</button></div>
 </header>
 <div id="error" class="alert" role="alert" hidden></div>
-<section id="login" hidden>
-  <h2 id="login-title">Sign in</h2>
-  <form id="login-form">
-    <div class="field">
-      <label for="username">Username</label>
-      <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-    </div>
-    <div class="field">
-      <label for="password">Password</label>
-      <input type="password" id="password" autocomplete="current-password" aria-describedby="password-hint" required>
-      <p class="hint" id="password-hint" style="margin:6px 0 0" hidden>At least 8 characters. Don't use your Purdue password. A forgotten password can't be reset, so save it somewhere.</p>
-    </div>
-    <button class="primary" id="login-button">Sign in</button>
-  </form>
-  <button type="button" class="link" id="login-switch">Create an account</button>
-</section>
+<div id="loading" role="status" aria-label="Loading"><i style="--hue:85;--n:0"></i><i style="--hue:245;--n:1"></i><i style="--hue:30;--n:2"></i><i style="--hue:155;--n:3"></i></div>
+<div id="login" hidden>
+  <div class="entry">
+    <button type="button" class="theme" role="switch" aria-label="Dark mode"><span></span></button>
+    <h1>Course Selector</h1>
+    <p class="lead">Find Purdue courses, see what your degree still needs, and get a week without conflicts.</p>
+    <h2 id="login-title">Sign in</h2>
+    <form id="login-form">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="secret">
+          <input type="password" id="password" autocomplete="current-password" aria-describedby="password-hint" required>
+          <button type="button" id="password-show" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <p class="hint" id="password-hint" style="margin:6px 0 0" hidden>At least 8 characters. Don't use your Purdue password. A forgotten password can't be reset, so save it somewhere.</p>
+      </div>
+      <button class="primary" id="login-button">Sign in</button>
+    </form>
+    <p class="switch"><button type="button" class="link" id="login-switch">Create an account</button></p>
+    <p class="hint official">Not an official Purdue site.</p>
+  </div>
+  <div class="poster" aria-hidden="true">
+    <b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b>
+    <div style="grid-area:3 / 1 / span 5;--hue:85;--n:0"><strong>CS 18000</strong>Lecture</div>
+    <div style="grid-area:12 / 1 / span 4;--hue:245;--n:1"><strong>MA 16100</strong>Lecture</div>
+    <div style="grid-area:2 / 2 / span 4;--hue:30;--n:2"><strong>ENGL 10600</strong>Lecture</div>
+    <div style="grid-area:9 / 2 / span 7;--hue:155;--n:3"><strong>CHM 11500</strong>Laboratory</div>
+    <div style="grid-area:18 / 2 / span 3;--hue:85;--n:4"><strong>CS 18000</strong>Recitation</div>
+    <div style="grid-area:3 / 3 / span 5;--hue:85;--n:5"><strong>CS 18000</strong>Lecture</div>
+    <div style="grid-area:12 / 3 / span 4;--hue:245;--n:6"><strong>MA 16100</strong>Lecture</div>
+    <div style="grid-area:2 / 4 / span 4;--hue:30;--n:7"><strong>ENGL 10600</strong>Lecture</div>
+    <div style="grid-area:8 / 4 / span 8;--hue:85;--n:8"><strong>CS 18000</strong>Laboratory</div>
+    <div style="grid-area:18 / 4 / span 3;--hue:245;--n:9"><strong>MA 16100</strong>Recitation</div>
+    <div style="grid-area:3 / 5 / span 5;--hue:85;--n:10"><strong>CS 18000</strong>Lecture</div>
+    <div style="grid-area:10 / 5 / span 4;--hue:155;--n:11"><strong>CHM 11500</strong>Lecture</div>
+    <div style="grid-area:15 / 5 / span 4;--hue:245;--n:12"><strong>MA 16100</strong>Lecture</div>
+  </div>
+</div>
+<div id="semester-bar" hidden>
+  <div class="top">
+    <button type="button" id="semester-back">‹</button>
+    <h2 id="semester-name" tabindex="-1"></h2>
+    <button type="button" id="semester-forward">›</button>
+  </div>
+  <p id="semester-note" class="hint"></p>
+</div>
 <main hidden>
   <section>
-    <h2>About you</h2>
+    <h2><span class="step">1</span>About you</h2>
     <form id="profile">
-      <div class="field"><label for="term">Term</label><select id="term"></select></div>
-      <div class="field"><label for="campus">Campus</label><select id="campus"></select></div>
+      <div class="field">
+        <label for="major">Major</label>
+        <select id="major"></select>
+      </div>
       <div class="field">
         <label for="completed">Courses you've completed</label>
         <div class="combo">
@@ -124,39 +407,55 @@
           <ul class="options" id="completed-options" role="listbox" aria-label="Matching courses" hidden></ul>
         </div>
         <div class="chips" id="completed-chips"></div>
-        <p class="hint" id="grade-hint" style="margin:6px 0 0" hidden>This major needs a C or better. Select a course above to mark it as below C. Leave out courses you failed.</p>
-      </div>
-      <div class="field">
-        <label for="major">Major</label>
-        <select id="major"></select>
+        <p class="hint" id="grade-hint" style="margin:6px 0 0" hidden>Got below a C? Tap the course to mark it. Leave out courses you failed.</p>
       </div>
       <div class="field">
         <label for="interests">Interests</label>
         <select id="interests"></select>
         <div class="chips" id="interests-chips"></div>
       </div>
-      <fieldset><legend>Days off</legend><div class="days" id="days"></div></fieldset>
-      <div class="row field">
-        <div><label for="earliest">Earliest</label><input type="time" id="earliest"></div>
-        <div><label for="latest">Latest</label><input type="time" id="latest"></div>
-      </div>
-      <button class="primary">Save and recommend</button>
+      <details id="options">
+        <summary>Campus and times</summary>
+        <div class="field"><label for="campus">Campus</label><select id="campus"></select></div>
+        <fieldset><legend>Days off</legend><div class="days" id="days"></div></fieldset>
+        <div class="row">
+          <div><label for="earliest">Earliest</label><input type="time" id="earliest"></div>
+          <div><label for="latest">Latest</label><input type="time" id="latest"></div>
+        </div>
+      </details>
+      <p id="saved" class="hint" role="status" style="margin:0">Changes save by themselves.</p>
     </form>
   </section>
 
-  <section>
-    <h2><label for="q" style="font-size:inherit">Find courses</label></h2>
+  <section id="four-years">
+    <div class="years-head">
+      <div>
+        <h2><span class="step">2</span>Open a semester</h2>
+        <ul class="key hint"><li><i class="class done"></i>Done</li><li><i class="class chosen"></i>In your plan</li><li><i class="class suggested"></i>Suggested</li><li id="key-pick"><i class="class pick"></i>Top pick</li><li><i class="class open"></i>You choose</li></ul>
+      </div>
+      <div class="years-controls">
+        <label class="switch-row" title="Names a real course for every open place, from your major and interests"><input type="checkbox" role="switch" id="auto">Auto plot degree</label>
+        <div class="field"><label for="start">First semester</label><select id="start"></select></div>
+      </div>
+    </div>
+    <div id="years"></div>
+    <div id="years-notes" class="years-notes"></div>
+  </section>
+
+  <section id="pick">
+    <h2><label for="q" style="font:inherit;font-stretch:inherit;margin:0"><span class="step">2</span>Pick courses</label></h2>
     <input type="search" id="q" placeholder="CS 251, or a word from the title">
     <p class="hint" style="margin:6px 0 0">This app only uses public information, so some sections may not be listed.</p>
-    <h2 id="list-title" style="margin:18px 0 0">Recommended</h2>
+    <h2 id="list-title" style="margin:20px 0 0;font-size:17px">Recommended</h2>
     <p id="list-note" class="hint" style="margin:4px 0 0"></p>
     <button type="button" class="link" id="list-close" hidden>Back to recommendations</button>
     <ul class="list" id="results"></ul>
+    <button type="button" id="results-more" hidden>Show more</button>
   </section>
 
   <div id="right">
   <section id="plan">
-    <h2>Your plan <span id="credits" class="hint"></span></h2>
+    <h2><span class="step">3</span>Your plan <span id="credits" class="hint"></span></h2>
     <div id="problem" class="alert" role="status" hidden></div>
     <div class="scroll"><div class="week" id="week"></div></div>
     <ul class="list" id="chosen"></ul>
@@ -164,16 +463,155 @@
   <section id="requirements" hidden></section>
   </div>
 </main>
+<button type="button" id="jump" hidden></button>
+<div id="professor" popover role="dialog" aria-labelledby="professor-name" tabindex="-1" autofocus></div>
 
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-let plan = { courses: [] };
+let plan = { courses: [], credits: 0 };
 let majors = {};
 let completed = [];
 let lowGrades = [];
 let gradedMajors = [];
 let interests = [];
+let languages = [];
+let taken = {};
+
+const root = document.documentElement;
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const wait = ms => new Promise(done => setTimeout(done, ms));
+
+function setTheme(theme) {
+  root.dataset.theme = theme;
+  document.querySelectorAll(".theme").forEach(b => b.setAttribute("aria-checked", theme === "dark"));
+}
+setTheme(root.dataset.theme);
+systemDark.onchange = () => { if (!savedTheme()) setTheme(systemDark.matches ? "dark" : "light"); };
+document.querySelectorAll(".theme").forEach(button => button.onclick = async () => {
+  const theme = root.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem("theme", theme); } catch {} // blocked storage: lasts until the page closes
+  if (calm.matches || !document.startViewTransition) return setTheme(theme);
+  // The new theme spreads out from the switch.
+  const box = button.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  try {
+    await document.startViewTransition(() => setTheme(theme)).ready;
+    root.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+      { duration: 500, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" });
+  } catch {} // skipped by the browser; the theme has still changed
+});
+
+// Throws little timetable blocks out of a spot on the screen.
+function burst(x, y, count, spread) {
+  if (calm.matches) return;
+  for (let i = 0; i < count; i++) {
+    const bit = el("div", { className: "bit" });
+    bit.style.cssText = `left:${x}px;top:${y}px`;
+    bit.style.setProperty("--hue", HUES[i % HUES.length]);
+    document.body.append(bit);
+    const angle = Math.random() * 2 * Math.PI, far = spread * (.4 + Math.random() * .6);
+    const dx = Math.cos(angle) * far, dy = Math.sin(angle) * far - spread * .4, turn = Math.random() * 720 - 360;
+    bit.animate([
+      { transform: "none", opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(${turn / 2}deg)`, opacity: 1, offset: .45, easing: "ease-in" },
+      { transform: `translate(${dx * 1.3}px, ${dy + spread * 1.2}px) rotate(${turn}deg)`, opacity: 0 },
+    ], { duration: 700 + Math.random() * 500, easing: "cubic-bezier(.1, .7, .4, 1)" }).onfinish = () => bit.remove();
+  }
+}
+
+// Redraws a box, sliding whatever was already in it to its new place.
+function glide(box, items, redraw, gone) {
+  const spots = () => {
+    const at = box.getBoundingClientRect();
+    return new Map([...box.querySelectorAll(items)].map(node => {
+      const r = node.getBoundingClientRect();
+      return [node.dataset.key, { node, x: r.x - at.x, y: r.y - at.y, width: r.width, height: r.height }];
+    }));
+  };
+  const before = calm.matches ? new Map() : spots();
+  redraw(before);
+  if (calm.matches) return;
+  const after = spots();
+  for (const [key, now] of after) {
+    const was = before.get(key);
+    if (was && Math.hypot(was.x - now.x, was.y - now.y) > 1) now.node.animate(
+      { transform: [`translate(${was.x - now.x}px, ${was.y - now.y}px)`, "none"] }, { duration: 450, easing: "cubic-bezier(.3, 1.3, .5, 1)" });
+  }
+  if (gone) for (const [key, was] of before) if (!after.has(key)) gone(was);
+}
+
+// Sends a course from its Add button to its place in the plan. It stays hidden there until it lands.
+let planVisible = true;
+const arriving = new Set();
+async function fly(from, course) {
+  const inPlan = () => [...$("week").querySelectorAll(`[data-course="${course.id}"]`), ...$("chosen").querySelectorAll(`[data-key="${course.id}"]`)];
+  const to = (planVisible ? inPlan()[0] : $("jump")).getBoundingClientRect();
+  let x = from.x + from.width / 2, y = from.y + from.height / 2;
+  if (to.width) {
+    x = to.x + Math.min(to.width / 2, 60);
+    y = Math.min(to.y + Math.min(to.height / 2, 30), innerHeight - 40);
+    const chip = el("div", { className: "flyer", textContent: course.code });
+    chip.style.setProperty("--hue", hueOf(course));
+    document.body.append(chip);
+    await chip.animate([
+      { transform: `translate(${from.x}px, ${from.y}px) scale(.6)`, easing: "ease-out" },
+      { transform: `translate(${(from.x + x) / 2}px, ${Math.min(from.y, y) - 60}px) scale(1.25) rotate(-8deg)`, easing: "ease-in" },
+      { transform: `translate(${x - 30}px, ${y - 15}px) scale(.8)` },
+    ], 520).finished;
+    chip.remove();
+  }
+  arriving.delete(course.id);
+  inPlan().forEach((node, i) => {
+    node.classList.remove("arriving");
+    enter(node, node.matches(".block") ? "pop" : "rise", i);
+  });
+  burst(x, y, 12, 80);
+}
+
+// Counts a number up or down to its new value.
+function count(node, to, text) {
+  const from = +node.dataset.value || 0, start = performance.now();
+  node.dataset.value = to;
+  if (calm.matches || from === to) { node.textContent = text(to); return; }
+  const step = now => {
+    if (+node.dataset.value !== to || node.dataset.held) return; // something newer is showing
+    const done = Math.min((now - start) / 450, 1);
+    node.textContent = text(done < 1 ? Math.round(from + (to - from) * done) : to);
+    if (done < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// The week beside the sign-in form tries other arrangements: a few by itself, more when clicked.
+const poster = document.querySelector(".poster");
+const posterBlocks = [...poster.querySelectorAll("div")].map((node, i) => {
+  node.dataset.key = i;
+  const [, row, day, span] = node.getAttribute("style").match(/(\d+) \/ (\d+) \/ span (\d+)/).map(Number);
+  return { node, row, day, span };
+});
+let flipped = false;
+function shuffle() {
+  const days = [1, 2, 3, 4, 5].sort(() => Math.random() - .5);
+  flipped = !flipped;
+  glide(poster, "div", () => posterBlocks.forEach(({ node, row, day, span }) => {
+    node.style.gridArea = `${flipped ? 24 - row - span : row} / ${days[day - 1]} / span ${span}`;
+  }));
+}
+poster.onclick = shuffle;
+let shuffles = 4;
+const shuffling = setInterval(() => {
+  if ($("login").hidden || document.hidden || calm.matches || $("login-form").contains(document.activeElement)) return;
+  shuffle();
+  if (!--shuffles) clearInterval(shuffling);
+}, 4000);
+
+// Gives an item its entrance animation, one after another.
+function enter(node, effect, n) {
+  node.classList.add(effect);
+  node.style.setProperty("--n", Math.min(n, 12));
+  return node;
+}
 
 // Text always goes in through textContent, so course data can't inject HTML.
 function el(tag, props = {}, ...children) {
@@ -198,8 +636,14 @@ async function api(path, options = {}) {
 
 function showLogin() {
   $("login").hidden = false;
+  $("loading").hidden = true;
+  $("login-form").prepend($("error")); // next to what needs fixing; signing in reloads the page
+  document.querySelector("header").hidden = true;
   $("account").hidden = true;
+  planWatcher.disconnect();
+  $("jump").hidden = true;
   document.querySelector("main").hidden = true;
+  $("semester-bar").hidden = true;
 }
 
 let creating = false;
@@ -213,6 +657,13 @@ $("login-switch").onclick = () => {
   $("username").focus();
 };
 
+$("password-show").onclick = () => {
+  const show = $("password").type === "password";
+  $("password").type = show ? "text" : "password";
+  $("password-show").textContent = show ? "Hide" : "Show";
+  $("password-show").setAttribute("aria-pressed", show);
+};
+
 // Reloading after signing in or out leaves nothing from the last student on the page.
 $("login-form").onsubmit = event => {
   event.preventDefault();
@@ -222,13 +673,20 @@ $("login-form").onsubmit = event => {
       await api(creating ? "/api/signup" : "/api/signin", { method: "POST", body: JSON.stringify({
         username: $("username").value, password: $("password").value,
       }) });
+      const blocks = [...document.querySelectorAll(".poster div")];
+      clearInterval(shuffling);
+      if (!calm.matches) {
+        blocks.forEach((b, i) => b.animate({ transform: ["none", `translateY(110vh) rotate(${i % 2 ? 14 : -14}deg)`] },
+          { duration: 420, delay: i * 18, easing: "ease-in", fill: "forwards" }));
+        await wait(600);
+      }
       location.reload();
     } finally {
       $("login-button").disabled = false;
     }
   });
 };
-$("sign-out").onclick = () => run(async () => { await api("/api/signout", { method: "POST" }); location.reload(); });
+$("sign-out").onclick = () => run(async () => { if (saveTimer) await saveProfile(); await api("/api/signout", { method: "POST" }); location.reload(); });
 
 // Runs an action, showing its error at the top of the page if it fails.
 async function run(action) {
@@ -239,6 +697,7 @@ async function run(action) {
     $("error").textContent = e.message;
     $("error").hidden = false;
     $("error").scrollIntoView({ block: "nearest" });
+    if (!calm.matches) $("error").animate({ transform: [0, -8, 7, -5, 3, 0].map(x => `translateX(${x}px)`) }, 350);
   }
 }
 
@@ -246,7 +705,25 @@ const clock = m => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2
 const toInput = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const toMinutes = (v, empty) => v ? +v.slice(0, 2) * 60 + +v.slice(3) : empty;
 const credits = n => n ? `${n} credit${n === 1 ? "" : "s"}` : "Variable or no credit";
-const hue = course => [...course.code].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
+// Each course gets a colour from its code, moved along if another course in the plan has it.
+const HUES = [250, 85, 155, 25, 310, 200, 120, 350];
+let hues = new Map();
+function hueOf({ id, code }) {
+  if (hues.has(id)) return hues.get(id);
+  let i = [...code].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % HUES.length;
+  const used = new Set(hues.values());
+  if (used.size < HUES.length) while (used.has(HUES[i])) i = (i + 1) % HUES.length;
+  return HUES[i];
+}
+function pickHues() {
+  hues = new Map([...hues].filter(([id]) => plan.courses.some(c => c.id === id)));
+  plan.courses.forEach(c => hues.set(c.id, hueOf(c)));
+}
+
+// Changes run one at a time, so an older answer never replaces a newer plan.
+let queue = Promise.resolve();
+const inOrder = change => queue = queue.catch(() => {}).then(change);
 
 function when(meeting) {
   if (meeting.start === null || !meeting.days.length) return "time not set";
@@ -281,19 +758,28 @@ function more(course, list = "results") {
     box.scrollTop = fold.scroll || 0;
     box.onscroll = () => { fold.scroll = box.scrollTop; };
   }
-  const show = data => [verifyPanel(course, data.checked, data => put(sectionsBody, "Sections", show(data))),
-    el("div", { className: "sections" }, ...sectionList(course, data.classes))];
+  const show = data => [
+    // Another year's classes can't be checked or chosen.
+    ...(data.estimate ? [] : [verifyPanel(course, data.checked, data => put(sectionsBody, "Sections", show(data)))]),
+    el("div", { className: "sections" }, ...sectionList(course, data.classes, data.estimate))];
   const [fillSections, sections] = part("Sections", async () => show(await api(`/api/sections/${encodeURIComponent(course.id)}`)));
   const sectionsBody = sections.lastChild;
   const [fillLecturers, lecturers] = part("Past lecturers", async () => {
     const terms = await api(`/api/instructors/${encodeURIComponent(course.subject)}/${course.number}`);
-    return terms.length ? terms.slice(0, 6).map(t => el("div", { textContent: `${t.term}: ${t.instructors.join(", ")}` })) : ["No lecturers on record."];
+    return terms.length ? terms.slice(0, 6).map(t => el("div", {}, `${t.term}: `, ...people(t.instructors))) : ["No lecturers on record."];
   });
   const summary = el("summary", { textContent: "Details" });
   summary.setAttribute("aria-label", `Details for ${course.code}`);
   const box = el("details", { className: "more" }, summary,
-    course.reasons ? el("div", { className: "part" }, el("strong", { textContent: "Why it's recommended" }),
+    course.pick ? el("div", { className: "part" }, el("strong", { textContent: `Why it's a top pick for: ${course.pick.name.toLowerCase()}` }),
+      el("div", { className: "reasons", textContent: `${course.pick.why.join(". ")}.` })) : null,
+    course.important ? el("div", { className: "part" }, el("strong", { textContent: "Why it's important" }),
+      el("div", { className: "reasons", textContent: course.important })) : null,
+    course.reasons?.length ? el("div", { className: "part" }, el("strong", { textContent: "Why it's recommended" }),
       el("div", { className: "reasons", textContent: course.reasons.join(" · ") })) : null,
+    el("div", { className: "part" }, el("strong", { textContent: "About" }),
+      ...[[course.types.join(", ")], people(course.instructors.slice(0, 4)), [course.description]].filter(line => line[0])
+        .map(line => el("div", { className: "note" }, ...line))),
     sections, lecturers);
   let loaded = false;
   box.ontoggle = () => {
@@ -308,6 +794,59 @@ function more(course, list = "results") {
   if (was) box.open = true;
   return box;
 }
+
+// Names that open a card about the professor.
+function people(names) {
+  return names.flatMap((name, i) => {
+    const button = el("button", { type: "button", className: "person", textContent: name });
+    button.setAttribute("aria-haspopup", "dialog");
+    button.onclick = () => showProfessor(name, button);
+    return i ? [", ", button] : [button];
+  });
+}
+
+let professorShown, professorMoved = () => 0;
+async function showProfessor(name, button) {
+  const card = $("professor"), at = button.getBoundingClientRect();
+  professorShown = name;
+  professorMoved = () => Math.abs(button.getBoundingClientRect().top - at.top);
+  const close = el("button", { type: "button", className: "close", textContent: "×", onclick: () => card.hidePopover() });
+  close.setAttribute("aria-label", "Close");
+  const fill = (...content) => {
+    card.replaceChildren(el("h3", { id: "professor-name", textContent: name }), close, ...content);
+    // Below the name if there's room, otherwise above it, and always on the screen.
+    const { offsetWidth: width, offsetHeight: height } = card;
+    const top = at.bottom + 8 + height <= innerHeight - 12 ? at.bottom + 8 : at.top - 8 - height;
+    card.style.left = `${Math.max(12, Math.min(at.left, innerWidth - width - 12))}px`;
+    card.style.top = `${Math.max(12, Math.min(top, innerHeight - height - 12))}px`;
+  };
+  card.showPopover();
+  fill(el("p", { className: "note", textContent: "Loading…" }));
+  let content;
+  try {
+    const { courses, people: sharing, rating, ratingNote } = await api(`/api/professor?${new URLSearchParams({ name })}`);
+    const score = (value, label) => el("div", { className: "note" }, el("strong", { textContent: value, style: "color:var(--text)" }), label);
+    content = [
+      rating ? el("div", { className: "scores" }, score(rating.rating.toFixed(1), "out of 5"), score(rating.difficulty.toFixed(1), "difficulty"),
+        score(rating.again === null ? "–" : `${Math.round(rating.again)}%`, "would take again")) : null,
+      rating ? el("div", { className: "note", textContent: `From ${rating.count} rating${rating.count === 1 ? "" : "s"} on RateMyProfessors, listed as ${rating.listed}${rating.department ? ` (${rating.department})` : ""}` })
+        : el("div", { className: "note", textContent: ratingNote }),
+      el("p", { style: "margin:14px 0 0;font-weight:600;font-size:13px", textContent: "Has taught" }),
+      el("ul", { className: "list" }, ...courses.slice(0, 6).map(c => el("li", {},
+        el("span", { className: "code", textContent: c.code }), ` ${c.title}`,
+        el("div", { className: "note", textContent: c.terms === 1 ? c.latest : `${c.terms} terms, latest ${c.latest}` })))),
+      courses.length > 6 ? el("div", { className: "note", textContent: `And ${courses.length - 6} more` }) : null,
+      sharing > 1 ? el("p", { className: "note", textContent: `Purdue lists ${sharing} people with this name, so this may mix them.` }) : null,
+    ].filter(Boolean);
+  } catch (e) {
+    content = [el("p", { className: "note", textContent: e.message })];
+  }
+  if (professorShown === name && card.matches(":popover-open")) fill(...content);
+}
+// The card stays where it opened, so scrolling the page away from it closes it.
+addEventListener("scroll", () => {
+  if ($("professor").matches(":popover-open") && professorMoved() > 40) $("professor").hidePopover();
+}, { capture: true, passive: true });
 
 // Purdue is only contacted when this button is pressed.
 function verifyPanel(course, checked, show) {
@@ -347,14 +886,14 @@ const shortDate = iso => new Date(`${iso}T00:00`).toLocaleDateString("en-US", { 
 
 async function choose(course, section) {
   const path = `/api/choice/${encodeURIComponent(course.id)}/${section.crn}`;
-  plan = await api(path, { method: section.locked ? "DELETE" : "PUT" });
+  plan = await inOrder(() => api(path, { method: section.locked ? "DELETE" : "PUT" }));
   // Keep the sections in view: a recommended course leaves that list once it's in the plan.
   if (folds.has(`results ${course.id}`) && !folds.has(`plan ${course.id}`)) folds.set(`plan ${course.id}`, {});
   renderPlan();
   await refreshList();
 }
 
-function sectionList(course, classes) {
+function sectionList(course, classes, estimate) {
   const labels = { chosen: "In your plan", fits: "Fits", blocked: "Doesn't fit", unknown: "Not checked" };
   const meetings = classes.flat().flatMap(s => s.meetings).filter(m => m.from && m.to);
   const first = meetings.map(m => m.from).sort()[0], last = meetings.map(m => m.to).sort().at(-1);
@@ -371,11 +910,12 @@ function sectionList(course, classes) {
   };
   const row = s => el("li", { className: s.status === "blocked" ? "blocked" : "" },
     el("div", { className: "top" },
-      el("div", {}, el("strong", { textContent: s.type }), ` CRN ${s.crn}`),
+      el("div", {}, el("strong", { textContent: s.type }), estimate ? "" : ` CRN ${s.crn}`),
       el("div", { className: "pick" },
-        el("span", { className: `status ${s.status}`, textContent: s.locked ? "Your choice" : labels[s.status] }), button(s))),
-    ...(s.meetings.length ? s.meetings : [null]).map(m => el("div", { className: "note", textContent: m
-      ? [when(m), dates(m), m.room, m.instructors.join(", ")].filter(Boolean).join(" · ") : "time not set" })),
+        el("span", { className: `status ${s.status}`, textContent: s.locked ? "Your choice" : labels[s.status] }), estimate ? "" : button(s))),
+    ...(s.meetings.length ? s.meetings : [null]).map(m => m
+      ? el("div", { className: "note" }, [when(m), dates(m), m.room].filter(Boolean).join(" · "), ...(m.instructors.length ? [" · ", ...people(m.instructors)] : []))
+      : el("div", { className: "note", textContent: "time not set" })),
     s.seats ? el("div", { className: "note", textContent: seatText(s.seats) }) : null,
     s.reason ? el("div", { className: "note", textContent: s.reason }) : null);
   const linked = classes.some(c => new Set(c.map(s => s.type)).size > 1);
@@ -388,49 +928,138 @@ function sectionList(course, classes) {
   ].filter(Boolean);
 }
 
-function details(course) {
+function details(course, hue) {
+  const swatch = hue === undefined ? null : el("span", { className: "swatch" });
+  swatch?.style.setProperty("--hue", hue);
   return [
-    el("div", { className: "name", textContent: `${course.code} ${course.title}` }),
-    el("div", { className: "note", textContent: [credits(course.credits), course.types.join(", "), course.instructors.slice(0, 4).join(", ")].filter(Boolean).join(" · ") }),
+    el("div", { className: "name" }, swatch, el("span", { className: "code", textContent: course.code }), ` ${course.title}`),
+    el("div", { className: "note", textContent: credits(course.credits) }),
     course.dual ? el("div", { className: "dual", textContent: "Dual campus: "
       + (course.places.length ? `room listed in ${course.places.join(" and ")}. Check where yours meets.` : "online or no room listed yet") }) : null,
   ].filter(Boolean);
 }
 
-function renderResults(courses) {
+const PAGE = 6; // courses shown before "Show more"
+let shown = PAGE, listed = "", seen = new Set();
+
+function renderResults(courses, list = listed) {
+  if (list !== listed) { shown = PAGE; seen = new Set(); listed = list; }
   const chosen = new Set(plan.courses.map(c => c.id));
-  $("results").replaceChildren(...courses.map(course => {
+  let fresh = 0;
+  glide($("results"), ":scope > li", before => $("results").replaceChildren(...courses.slice(0, shown).map(course => {
     const added = chosen.has(course.id);
     const button = el("button", { type: "button", textContent: added ? "Added" : "Add", disabled: added });
     button.setAttribute("aria-label", `${button.textContent} ${course.code}`);
-    button.onclick = () => run(() => changePlan("POST", course.id));
-    return el("li", {},
-      el("div", { className: "top" }, el("div", {}, ...details(course)), button),
-      course.description ? el("div", { className: "note", textContent: course.description }) : null,
-      more(course));
-  }));
+    button.onclick = () => run(async () => {
+      const box = button.getBoundingClientRect();
+      button.disabled = true;
+      button.textContent = "Adding…";
+      try { await changePlan("POST", course.id, box); }
+      finally {
+        button.disabled = plan.courses.some(c => c.id === course.id);
+        button.textContent = button.disabled ? "Added" : "Add";
+      }
+    });
+    const flag = added ? "" : course.important ? "important" : course.pick ? "pick" : "";
+    const item = el("li", { className: flag }, flag ? el("div", { className: "tab", textContent: flag === "pick" ? `Top pick: ${course.pick.name}` : "Important" }) : null,
+      el("div", { className: "top" }, el("div", {}, ...details(course)), button), more(course));
+    item.dataset.key = course.id;
+    if (!seen.has(course.id) && !before.has(course.id)) enter(item, "rise", fresh++);
+    seen.add(course.id);
+    // On a real move, not on entering: a redrawn list can slide a card under a resting pointer.
+    let pointed = false;
+    item.onpointermove = event => {
+      if (pointed || event.pointerType !== "mouse") return;
+      pointed = true;
+      startPreview(course);
+    };
+    item.onpointerleave = () => { pointed = false; stopPreview(); };
+    button.onfocus = () => { if (button.matches(":focus-visible")) startPreview(course); };
+    button.onblur = stopPreview;
+    return item;
+  })));
+  $("results-more").hidden = courses.length <= shown;
+  $("results-more").onclick = () => {
+    const first = shown;
+    shown += PAGE * 2;
+    renderResults(courses);
+    $("results").children[first].querySelector("button:enabled, summary").focus({ preventScroll: true });
+  };
+}
+
+// Pointing at a course shows the week as it would be with it. Nothing is saved.
+let previewTimer, previewing = null;
+const previews = new Map();
+function startPreview(course) {
+  clearTimeout(previewTimer);
+  if (!planVisible) return;
+  if (plan.courses.some(c => c.id === course.id)) return light(course.id);
+  previewTimer = setTimeout(async () => {
+    previewing = course.id;
+    const base = plan;
+    try {
+      if (!previews.has(course.id)) previews.set(course.id, await api(`/api/preview/${encodeURIComponent(course.id)}`));
+    } catch {
+      if (previewing !== course.id) return;
+      $("credits").dataset.held = "yes";
+      $("credits").textContent = "Preview isn't available right now";
+      return;
+    }
+    if (base !== plan) return previews.delete(course.id); // the plan changed meanwhile
+    if (previewing !== course.id) return;
+    const next = previews.get(course.id);
+    $("credits").dataset.held = "yes";
+    $("credits").textContent = next.problem ? `${course.code} doesn't fit` : `${credits(next.credits)} with ${course.code}`;
+    if (!next.problem) renderWeek(next, course.id);
+  }, 220);
+}
+function stopPreview() {
+  clearTimeout(previewTimer);
+  light(null);
+  if (!previewing) return;
+  previewing = null;
+  showCredits();
+  renderWeek();
+}
+function light(id) {
+  document.querySelectorAll("#week .block").forEach(b => b.classList.toggle("lit", b.dataset.course === id));
+}
+function showCredits() {
+  delete $("credits").dataset.held;
+  count($("credits"), plan.credits, n => plan.courses.length ? `${n} credit${n === 1 ? "" : "s"}` : "");
+  $("jump").textContent = `Your plan${plan.courses.length ? ` · ${credits(plan.credits)}` : ""}`;
 }
 
 function renderPlan() {
-  const total = plan.credits;
-  $("credits").textContent = plan.courses.length ? `${total} credit${total === 1 ? "" : "s"}` : "";
+  clearTimeout(previewTimer);
+  previewing = null;
+  previews.clear();
+  showCredits();
   $("problem").hidden = !plan.problem;
   $("problem").textContent = plan.problem || "";
 
-  $("chosen").replaceChildren(...(plan.courses.length ? plan.courses.map(course => {
+  pickHues();
+  glide($("chosen"), ":scope > li[data-key]", before => $("chosen").replaceChildren(...(plan.courses.length ? plan.courses.map(course => {
     const remove = el("button", { type: "button", textContent: "Remove" });
     remove.setAttribute("aria-label", `Remove ${course.code}`);
     remove.onclick = () => run(() => changePlan("DELETE", course.id));
-    return el("li", {},
-      el("div", { className: "top" }, el("div", {}, ...details(course)), remove),
+    const item = el("li", { onpointerenter: e => { if (e.pointerType === "mouse") light(course.id); }, onpointerleave: () => light(null) },
+      el("div", { className: "top" }, el("div", {}, ...details(course, hueOf(course))), remove),
       ...course.sections.map(s => el("div", { className: "note", textContent:
-        `${s.type}, CRN ${s.crn}${s.locked ? " (your choice)" : ""}: ` + (s.meetings.map(m => [when(m), m.room].filter(Boolean).join(", ")).join("; ") || "no meetings") })),
+        `${s.type}${semester.estimate ? "" : `, CRN ${s.crn}`}${s.locked ? " (your choice)" : ""}: ` + (s.meetings.map(m => [when(m), m.room].filter(Boolean).join(", ")).join("; ") || "no meetings") })),
       more(course, "plan"));
-  }) : [el("li", { className: "hint", textContent: "Add courses and a timetable without conflicts appears here." })]));
+    item.dataset.key = course.id;
+    item.style.setProperty("--hue", hueOf(course));
+    if (arriving.has(course.id)) item.classList.add("arriving");
+    else if (!before.has(course.id)) enter(item, "rise", 0);
+    return item;
+  }) : [el("li", { className: "hint", textContent: "Your week is empty. Add a course and its times appear here." })])));
   renderWeek();
   renderRequirements();
 }
 
+const openFolds = new Set(); // requirement lists the student opened stay open when redrawn
+const filled = new Map(); // how much of each progress bar has been drawn
 function renderRequirements() {
   const r = plan.requirements;
   $("requirements").hidden = !r;
@@ -466,76 +1095,148 @@ function renderRequirements() {
       (unmet(g) || g.key) && g.note ? el("div", { className: "note", textContent: g.note }) : null);
   };
   const list = groups => el("ul", { className: "list" }, ...groups.map(row));
-  const fold = (title, content) => el("details", {}, el("summary", { textContent: title }), content);
-  const link = (href, textContent) => el("a", { href, target: "_blank", rel: "noopener", textContent, style: "color:var(--accent)" });
-  const part = (id, title, groups, ...hint) => {
-    const by = status => groups.filter(g => g.status === status);
-    const [open, planned, done, covered] = [groups.filter(unmet), by("planned"), by("done"), by("covered")];
-    const box = el("div", { id }, ...[
-      el("h2", { textContent: title }),
-      el("div", { textContent: `${done.length} of ${groups.length} done` + (planned.length ? `, ${planned.length} in your plan` : "")
-        + (covered.length ? `, ${covered.length} covered by your major` : "") }),
-      el("p", { className: "hint", style: "margin:4px 0 0" }, ...hint),
-      planned.length ? list(planned) : null,
-      open.length ? fold(`Still needed (${open.length})`, list(open)) : null,
-      covered.length ? fold(`Covered by your major (${covered.length})`, list(covered)) : null,
-      done.length ? fold(`Done (${done.length})`, list(done)) : null,
-    ].filter(Boolean));
-    if (open.length) box.querySelector("details").open = true;
+  const fold = (key, title, ...content) => {
+    const box = el("details", { open: openFolds.has(key) }, el("summary", { textContent: title }), ...content);
+    box.ontoggle = () => { if (box.isConnected) openFolds[box.open ? "add" : "delete"](key); };
     return box;
   };
+  const link = (href, textContent) => el("a", { href, target: "_blank", rel: "noopener", textContent, style: "color:var(--accent)" });
+  // One piece per requirement. The line below it says the same in words.
+  const progress = (id, groups) => {
+    const statuses = ["done", "covered", "planned", "open"].flatMap(status =>
+      groups.filter(g => (unmet(g) ? "open" : g.status) === status).map(() => status));
+    const was = filled.get(id) || 0, now = statuses.filter(s => s !== "open").length;
+    filled.set(id, now);
+    const bar = el("div", { className: "progress" }, ...statuses.map((status, i) => {
+      const piece = el("i", { className: status });
+      return i >= was && i < now ? enter(piece, "grow", i - was) : piece;
+    }));
+    bar.setAttribute("aria-hidden", true);
+    return bar;
+  };
+  const part = (id, title, groups) => {
+    const by = status => groups.filter(g => g.status === status);
+    const [open, planned, done, covered] = [groups.filter(unmet), by("planned"), by("done"), by("covered")];
+    return el("div", { id }, ...[
+      el("h2", { textContent: title }),
+      progress(id, groups),
+      el("div", { textContent: `${done.length} of ${groups.length} done` + (planned.length ? `, ${planned.length} in your plan` : "")
+        + (covered.length ? `, ${covered.length} covered by your major` : "") }),
+      open.length ? fold(`${id} open`, `Still needed (${open.length})`, list(open)) : null,
+      planned.length ? fold(`${id} planned`, `In your plan (${planned.length})`, list(planned)) : null,
+      covered.length ? fold(`${id} covered`, `Covered by your major (${covered.length})`, list(covered)) : null,
+      done.length ? fold(`${id} done`, `Done (${done.length})`, list(done)) : null,
+    ].filter(Boolean));
+  };
+  const say = (...content) => el("p", { className: "note" }, ...content);
 
   $("requirements").replaceChildren(
-    part("major-requirements", `${r.major} requirements`, r.groups,
-      `From the ${r.catalog} `, link(r.source, "degree guide"),
-      ". Confirm with MyPurduePlan or your advisor. Add courses you have credit for, such as AP, to your completed courses."),
-    part("university-requirements", "University core", r.core.filter(g => g.university),
-      "For every Purdue student. A course here can also count for your major or the science core."),
-    part("core-requirements", "Science core", r.core.filter(g => !g.university),
-      "For ", link(r.coreSource, "every science major"),
-      ". Language and culture, general education and great issues each need their own courses."),
-    fold("Not tracked here", el("ul", { className: "note" }, ...r.untracked.map(t => el("li", { textContent: t })))));
+    part("major-requirements", `${r.major} requirements`, r.groups),
+    part("university-requirements", "University core", r.core.filter(g => g.university)),
+    part("core-requirements", "Science core", r.core.filter(g => !g.university)),
+    el("p", { className: "hint", style: "margin:20px 0 0", textContent: "Confirm with MyPurduePlan or your advisor." }),
+    fold("about", "About these lists",
+      say(`Major requirements come from the ${r.catalog} `, link(r.source, "degree guide"), ". Add courses you have credit for, such as AP, to your completed courses."),
+      say("The university core is for every Purdue student. A course there can also count for your major or the science core."),
+      say("The science core is for ", link(r.coreSource, "every science major"), ". Language and culture, general education and great issues each need their own courses."),
+      say("Not tracked here:"),
+      el("ul", { className: "note" }, ...r.untracked.map(t => el("li", { textContent: t })))));
 }
 
-function renderWeek() {
-  const blocks = plan.courses.flatMap(course => course.sections.flatMap(s => s.meetings
+// The plan's week, or a preview of it with one more course.
+function renderWeek(shownPlan = plan, extra = null) {
+  const blocks = shownPlan.courses.flatMap(course => course.sections.flatMap(s => s.meetings
     // One-off meetings such as evening exams are listed below, not drawn weekly.
     .filter(m => m.start !== null && m.from !== m.to)
     .flatMap(m => m.days.map(day => ({ course, s, m, day })))));
-  $("week").hidden = !blocks.length;
-  if (!blocks.length) return;
+  // An empty plan shows an empty week. Courses with nothing to draw show no week.
+  $("week").hidden = !blocks.length && shownPlan.courses.length > 0;
+  if ($("week").hidden) return;
 
-  const first = Math.floor(Math.min(...blocks.map(b => b.m.start)) / 60);
-  const last = Math.ceil(Math.max(...blocks.map(b => b.m.end)) / 60);
+  // At least 9 to 5, so the page doesn't jump as courses come and go.
+  const first = Math.floor(Math.min(9 * 60, ...blocks.map(b => b.m.start)) / 60);
+  const last = Math.ceil(Math.max(17 * 60, ...blocks.map(b => b.m.end)) / 60);
   const dayCount = Math.max(5, ...blocks.map(b => b.day + 1));
   const line = minutes => Math.round((minutes - first * 60) / 5) + 2; // one grid row per 5 minutes
   const week = $("week");
   week.style.gridTemplateColumns = `52px repeat(${dayCount}, 1fr)`;
-  week.style.gridTemplateRows = `auto repeat(${(last - first) * 12}, 4px)`;
+  week.style.gridTemplateRows = `auto repeat(${(last - first) * 12}, 5px)`;
 
   const cells = DAYS.slice(0, dayCount).map((d, i) => {
     const head = el("div", { className: "head", textContent: d });
     head.style.gridArea = `1 / ${i + 2}`;
     return head;
   });
+  for (let i = 0; i < dayCount; i++) {
+    const day = el("div", { className: "day" });
+    day.style.gridArea = `2 / ${i + 2} / -1`;
+    cells.push(day);
+  }
   for (let h = first; h < last; h++) {
     const hour = el("div", { className: "hour", textContent: `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}` });
     hour.style.gridArea = `${line(h * 60)} / 1 / span 12 / -1`;
     cells.push(hour);
   }
-  for (const { course, s, m, day } of blocks) {
-    const block = el("div", { className: "block", title: `${course.code} ${s.type}, ${when(m)}, ${m.room}` },
-      el("strong", { textContent: course.code }), el("div", { textContent: s.type }));
-    block.style.gridArea = `${line(m.start)} / ${day + 2} / ${line(m.end)}`;
-    block.style.setProperty("--hue", hue(course));
-    cells.push(block);
-  }
-  week.replaceChildren(...cells);
+  // Named by order, not section, so a class that changes section slides to its new time.
+  const counts = {};
+  const keyed = blocks.map(b => {
+    const name = `${b.course.id} ${b.s.type}`;
+    return { ...b, key: `${name} ${counts[name] = (counts[name] || 0) + 1}` };
+  });
+  glide(week, ".block", before => {
+    let fresh = 0;
+    for (const { course, s, m, day, key } of keyed) {
+      const block = el("div", { className: "block", title: `${course.code} ${s.type}, ${when(m)}, ${m.room}` },
+        el("strong", { textContent: course.code }), el("div", { textContent: s.type }), el("div", { textContent: m.room || "" }));
+      block.style.gridArea = `${line(m.start)} / ${day + 2} / ${line(m.end)}`;
+      block.style.setProperty("--hue", hueOf(course));
+      block.dataset.course = course.id;
+      block.dataset.key = key;
+      block.classList.toggle("ghost", course.id === extra);
+      if (course.id !== extra) block.onclick = () => reveal(course.id);
+      if (arriving.has(course.id)) block.classList.add("arriving");
+      else if (!before.has(key) || (before.get(key).node.matches(".ghost") && course.id !== extra)) enter(block, "pop", fresh++);
+      cells.push(block);
+    }
+    week.replaceChildren(...cells);
+  }, was => {
+    // A class that left the week shrinks away.
+    was.node.className = "block";
+    was.node.style.cssText += `;grid-area:auto;position:absolute;margin:0;left:${was.x}px;top:${was.y}px;width:${was.width}px;height:${was.height}px;pointer-events:none`;
+    delete was.node.dataset.key;
+    was.node.dataset.course = "";
+    week.append(was.node);
+    was.node.animate({ transform: ["none", "scale(.3) rotate(12deg)"], opacity: [1, 0] }, { duration: 260, easing: "ease-in" }).onfinish = () => was.node.remove();
+  });
 }
 
-async function changePlan(method, id) {
-  plan = await api(`/api/plan/${encodeURIComponent(id)}`, { method });
+// Selecting a class in the week shows it in the list below.
+function reveal(id) {
+  const item = $("chosen").querySelector(`[data-key="${id}"]`);
+  item.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+  item.classList.remove("flash", "rise");
+  item.offsetWidth; // lets the same animation start again
+  item.classList.add("flash");
+}
+
+const planWatcher = new IntersectionObserver(([entry]) => {
+  planVisible = entry.isIntersecting;
+  $("jump").hidden = planVisible;
+}, { rootMargin: "-120px 0px" });
+$("jump").onclick = () => $("plan").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" });
+
+async function changePlan(method, id, from) {
+  const before = plan.credits;
+  plan = await inOrder(() => api(`/api/plan/${encodeURIComponent(id)}`, { method }));
+  const added = from && !calm.matches && plan.courses.find(c => c.id === id);
+  if (added) arriving.add(id);
   renderPlan();
+  const landed = added ? fly(from, added) : Promise.resolve();
+  // 12 credits makes a full-time student.
+  if (before < 12 && plan.credits >= 12 && !plan.problem) landed.then(() => {
+    const box = $("plan").getBoundingClientRect();
+    burst(box.x + box.width / 2, Math.min(Math.max(box.y + 160, 120), innerHeight - 120), 60, 320);
+  });
   await refreshList();
 }
 
@@ -557,18 +1258,24 @@ async function refreshList() {
   // Filling a requirement closes its list.
   if (browsing && !plan.requirements?.core.some(g => g.key === browsing.key && g.status === "open")) browsing = null;
   const core = browsing;
-  const courses = await api(q || core ? `/api/search?${new URLSearchParams({ q, core: core?.key || "" })}` : "/api/recommendations");
+  $("results").classList.add("busy");
+  let courses;
+  try {
+    courses = await api(q || core ? `/api/search?${new URLSearchParams({ q, core: core?.key || "" })}` : "/api/recommendations");
+  } finally {
+    if (request === latestRequest) $("results").classList.remove("busy");
+  }
   if (request !== latestRequest) return; // a newer search has started
   $("list-title").textContent = core ? core.name : q ? "Search results" : "Recommended";
   $("list-close").hidden = !core;
   const hasProfile = completed.length || interests.length || plan.requirements;
   $("list-note").textContent = q || core
     ? (courses.length === 60 ? (core ? "Showing the first 60. Search to narrow this list." : "Showing the first 60. Add a course number to narrow it.") : courses.length ? "" : "Nothing matches on this campus and term.")
-    : courses.length ? "These fit your current plan. Check prerequisites before you register."
+    : courses.length ? "Courses from your 4-year plan come first. All of these fit your week. Check prerequisites before you register."
     : plan.problem ? "Fix the problem in your plan to see courses that fit it."
     : hasProfile ? "Nothing fits. Try other interests, or loosen your days and times."
     : "Fill in your major, completed courses or interests to get recommendations.";
-  renderResults(courses);
+  renderResults(courses, `${core?.key || ""} ${q}`);
 }
 
 function renderState(state) {
@@ -577,7 +1284,11 @@ function renderState(state) {
     select.replaceChildren(...items.map(([v, text]) => el("option", { value: v, textContent: text })));
     select.value = value;
   };
-  fill($("term"), state.terms.map(t => [t.code, t.name]), p.term);
+  semester ??= state.semester;
+  fill($("start"), state.starts.map(t => [t.code, t.name]), p.start);
+  if (semester?.term !== state.semester.term) { browsing = null; $("q").value = ""; }
+  semester = state.semester;
+  renderSemester();
   const names = { PWL: "West Lafayette", PIN: "Indianapolis (dual campus)" };
   const campuses = state.campuses.includes(p.campus) ? state.campuses : [p.campus, ...state.campuses];
   fill($("campus"), campuses.map(c => [c, names[c] || c]), p.campus);
@@ -590,6 +1301,9 @@ function renderState(state) {
   $("major").value = p.major;
   completed = p.completed;
   lowGrades = p.lowGrades;
+  taken = p.taken;
+  languages = state.languages;
+  $("auto").checked = p.auto;
   gradedMajors = state.gradedMajors;
   interests = p.interests;
   renderCompleted();
@@ -599,7 +1313,6 @@ function renderState(state) {
   document.querySelectorAll("#days input").forEach(box => box.checked = p.daysOff.includes(+box.value));
   plan = state.plan;
   renderPlan();
-  if (!state.terms.length) throw new Error("No courses in the database yet. Run: python sync.py");
 }
 
 $("days").append(...DAYS.slice(0, 5).map((d, i) => el("label", {}, el("input", { type: "checkbox", value: i }), ` ${d}`)));
@@ -613,28 +1326,47 @@ function renderChips(box, items, onRemove) {
   }));
 }
 
+// Each finished course, with when it was taken. "Not sure" leaves the four-year page to place it.
 function renderCompleted() {
-  renderChips($("completed-chips"), completed, code => {
-    completed = completed.filter(c => c !== code);
-    lowGrades = lowGrades.filter(c => c !== code);
-    renderCompleted();
-    $("completed").focus();
-  });
   // Grades only matter in majors that need a C or better.
   const graded = gradedMajors.includes($("major").value);
   $("grade-hint").hidden = !graded || !completed.length;
-  if (graded) [...$("completed-chips").children].forEach((chip, i) => {
-    const code = completed[i], low = lowGrades.includes(code);
-    const mark = el("button", { type: "button", className: "grade", textContent: low ? `${code} below C` : code });
-    mark.setAttribute("aria-pressed", low);
-    mark.setAttribute("aria-label", `${code}, below C`);
-    mark.onclick = () => {
-      lowGrades = low ? lowGrades.filter(c => c !== code) : [...lowGrades, code];
-      renderCompleted();
-      $("completed-chips").children[i].querySelector("button").focus();
+  const over = semester.terms.filter(t => t.over);
+  $("completed-chips").replaceChildren(...completed.map((code, i) => {
+    const low = graded && lowGrades.includes(code);
+    const name = graded ? el("button", { type: "button", className: "grade", textContent: low ? `${code} below C` : code }) : el("span", { textContent: code });
+    if (graded) {
+      name.setAttribute("aria-pressed", low);
+      name.setAttribute("aria-label", `${code}, below C`);
+      name.onclick = () => {
+        lowGrades = low ? lowGrades.filter(c => c !== code) : [...lowGrades, code];
+        renderCompleted();
+        changed();
+        $("completed-chips").children[i].querySelector("button").focus();
+      };
+    }
+    const when = el("select", {}, el("option", { value: "", textContent: "When?" }),
+      ...over.map(t => el("option", { value: t.code, textContent: t.name })), el("option", { value: "credit", textContent: "AP or transfer" }));
+    when.value = taken[code] || "";
+    if (when.selectedIndex < 0) when.value = "";
+    when.setAttribute("aria-label", `When you took ${code}`);
+    when.onchange = () => {
+      const { [code]: _, ...rest } = taken;
+      taken = when.value ? { ...rest, [code]: when.value } : rest;
+      changed();
     };
-    chip.firstChild.replaceWith(mark);
-  });
+    const remove = el("button", { type: "button", textContent: "×" });
+    remove.setAttribute("aria-label", `Remove ${code}`);
+    remove.onclick = () => {
+      completed = completed.filter(c => c !== code);
+      lowGrades = lowGrades.filter(c => c !== code);
+      delete taken[code];
+      renderCompleted();
+      changed();
+      $("completed").focus();
+    };
+    return el("div", { className: "took" }, name, when, remove);
+  }));
 }
 
 // The dropdown lists the chosen major's interests. Ones already picked stay
@@ -642,18 +1374,21 @@ function renderCompleted() {
 function renderInterests() {
   const major = $("major").value;
   const left = (majors[major] || []).filter(i => !interests.includes(i));
-  const prompt = !major ? "Choose a major first" : left.length ? "Add an interest" : "All added";
-  $("interests").replaceChildren(el("option", { value: "", textContent: prompt }), ...left.map(i => el("option", { value: i, textContent: i })));
-  $("interests").disabled = !left.length;
+  const option = i => el("option", { value: i, textContent: i });
+  $("interests").replaceChildren(el("option", { value: "", textContent: "Add an interest or language" }),
+    ...(left.length ? [el("optgroup", { label: major }, ...left.map(option))] : []),
+    el("optgroup", { label: "Languages" }, ...languages.filter(l => !interests.includes(l)).map(option)));
   renderChips($("interests-chips"), interests, interest => {
     interests = interests.filter(i => i !== interest);
     renderInterests();
+    changed();
   });
 }
-$("major").onchange = () => { renderInterests(); renderCompleted(); };
+$("major").onchange = () => { renderInterests(); renderCompleted(); changed(); };
 $("interests").onchange = () => {
   if ($("interests").value) interests = [...interests, $("interests").value];
   renderInterests();
+  changed();
 };
 
 // Autofill for completed courses.
@@ -694,6 +1429,7 @@ function addCompleted(code) {
   $("error").hidden = true;
   closeOptions();
   renderCompleted();
+  changed();
 }
 
 // Accepts full codes that aren't in the list, and several at once: "CS 180, MA 161".
@@ -732,27 +1468,189 @@ $("completed").onkeydown = event => {
   }
 };
 
+// Saves shortly after the last change, then updates the plan and the list.
+let edits = 0, saveTimer = null;
+const profileBody = () => JSON.stringify({
+  start: $("start").value,
+  auto: $("auto").checked,
+  taken,
+  campus: $("campus").value,
+  completed,
+  lowGrades,
+  major: $("major").value,
+  interests,
+  daysOff: [...document.querySelectorAll("#days input:checked")].map(b => +b.value),
+  earliest: toMinutes($("earliest").value, 0),
+  latest: toMinutes($("latest").value, 1440),
+});
+function changed() {
+  edits++;
+  $("saved").textContent = "Saving…";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => run(saveProfile), 450);
+}
+async function saveProfile() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  const edit = edits;
+  try {
+    const state = await inOrder(() => api("/api/profile", { method: "PUT", body: profileBody() }));
+    if (edit !== edits) return; // changed again; that save is on its way
+    if (state.semester.term !== semester.term || state.profile.start !== semester.terms[0].code) renderState(state); // other semesters
+    else { plan = state.plan; renderPlan(); }
+    $("saved").textContent = "Saved";
+  } catch (e) {
+    if (edit === edits) $("saved").textContent = "Not saved yet.";
+    throw e;
+  }
+  await refresh();
+}
 $("profile").onsubmit = event => {
   event.preventDefault();
-  run(async () => {
-    if ($("completed").value.trim()) addTyped(); // typed but not picked yet
-    const state = await api("/api/profile", { method: "PUT", body: JSON.stringify({
-      term: $("term").value,
-      campus: $("campus").value,
-      completed,
-      lowGrades,
-      major: $("major").value,
-      interests,
-      daysOff: [...document.querySelectorAll("#days input:checked")].map(b => +b.value),
-      earliest: toMinutes($("earliest").value, 0),
-      latest: toMinutes($("latest").value, 1440),
-    }) });
-    renderState(state);
-    $("q").value = "";
-    browsing = null;
-    await refreshList();
-  });
+  run(async () => { if ($("completed").value.trim()) addTyped(); await saveProfile(); });
 };
+for (const id of ["start", "auto", "campus", "earliest", "latest", "days"]) $(id).addEventListener("change", changed);
+// Leaving the page straight after a change still saves it.
+addEventListener("pagehide", () => {
+  if (saveTimer) fetch("/api/profile", { method: "PUT", body: profileBody(), headers: { "Content-Type": "application/json" }, keepalive: true });
+});
+
+// --- Pages -------------------------------------------------------------------
+
+let semester, page;
+const refresh = () => page === "years" ? loadYears() : refreshList();
+
+function setPage(name) {
+  page = document.body.dataset.page = document.querySelector("main").dataset.page = name;
+  $("semester-bar").hidden = name !== "semester";
+  document.querySelectorAll("nav a").forEach(a => {
+    if (a.hash === `#${name}`) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  document.title = `${name === "years" ? "4-year plan" : semester.name} | Course Selector`;
+}
+
+// Changes page while one box grows into another.
+async function turn(from, change, to) {
+  if (calm.matches || !document.startViewTransition) return change();
+  if (from) from.style.viewTransitionName = "semester";
+  let end;
+  const turning = document.startViewTransition(() => {
+    if (from) from.style.viewTransitionName = "";
+    change();
+    end = to();
+    if (end) end.style.viewTransitionName = "semester";
+  });
+  turning.ready.catch(() => {}); // skipped by the browser; the page still changes
+  await turning.updateCallbackDone;
+  turning.finished.finally(() => { if (end) end.style.viewTransitionName = ""; });
+}
+
+const semesterBox = () => $("years").querySelector(`[data-term="${semester.term}"]`);
+
+// Opens a semester in the scheduler, from its box or from the arrows.
+async function openSemester(term, box) {
+  box?.classList.add("opening");
+  try {
+    if (saveTimer) await saveProfile();
+    const state = term === semester.term ? null : await inOrder(() => api(`/api/semester/${term}`, { method: "PUT" }));
+    const change = () => {
+      if (state) renderState(state);
+      if (state) $("results").replaceChildren();
+      setPage("semester");
+      if (box) scrollTo(0, 0);
+    };
+    if (box) {
+      history.pushState(null, "", "#semester");
+      await turn(box, change, () => $("plan"));
+      $("semester-name").focus({ preventScroll: true });
+    } else change();
+  } finally {
+    box?.classList.remove("opening");
+  }
+  await refreshList();
+}
+
+addEventListener("hashchange", () => run(async () => {
+  if (!semester) return;
+  const name = location.hash === "#semester" ? "semester" : "years";
+  if (name === page) return;
+  if (saveTimer) await saveProfile();
+  if (name === "semester") {
+    await turn(semesterBox(), () => { setPage(name); scrollTo(0, 0); }, () => $("plan"));
+    await refreshList();
+  } else {
+    const data = await api("/api/years");
+    await turn($("plan"), () => { setPage(name); renderYears(data); scrollTo(0, 0); }, semesterBox);
+  }
+}));
+
+function renderSemester() {
+  const { name, year, past, source, estimate, terms, term } = semester;
+  const at = terms.findIndex(t => t.code === term);
+  $("semester-name").textContent = name;
+  for (const [id, to, label] of [["semester-back", terms[at - 1], "Previous"], ["semester-forward", terms[at + 1], "Next"]]) {
+    $(id).disabled = !to;
+    $(id).setAttribute("aria-label", to ? `${label} semester, ${to.name}` : `${label} semester`);
+    $(id).onclick = () => run(() => openSemester(to.code));
+  }
+  $("semester-note").textContent = `Year ${year}` + (!source ? `. No ${name.split(" ")[0].toLowerCase()} classes are loaded yet, so there is nothing to pick from.`
+    : estimate && past ? `. This semester is over. These classes are from ${source}.`
+    : estimate ? `. ${name} classes aren't out yet, so these are from ${source}. Pick courses now, and sections once they're published.`
+    : past ? ". This semester is over." : "");
+}
+
+let yearsRequest = 0;
+async function loadYears() {
+  const request = ++yearsRequest;
+  const data = await api("/api/years");
+  if (request === yearsRequest && page === "years") renderYears(data);
+}
+
+function renderYears(data) {
+  const subjectHue = code => HUES[[...code.split(" ")[0]].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % HUES.length];
+  const names = {}; // several places can share a name
+  const item = (kind, c, before, fresh) => {
+    const node = c.code
+      ? el("li", { className: `class ${c.pick ? "pick" : kind}` },
+          c.before?.length && !c.pick ? el("span", { className: "first", textContent: "Prereq" }) : null,
+          el("strong", { textContent: c.code + (c.or?.length ? ` or ${c.or[0].replace(`${c.code.split(" ")[0]} `, "")}` : "") }),
+          el("div", { className: "note" }, ...(c.pick ? [el("b", { textContent: c.pick }), ` ${c.title}`] : [c.title])))
+      : el("li", { className: "class open" }, el("strong", { textContent: c.title }),
+          c.idea || c.note || c.count ? el("div", { className: "note", textContent: c.idea ? `Such as ${c.idea} ${c.ideaTitle}` : c.note || `${c.count} to choose from` }) : null);
+    node.title = [c.code ? `${c.code} ${c.title}` : c.title, ...(c.why || []), c.before?.length ? `Take it before ${c.before.join(", ")}` : ""].filter(Boolean).join(". ");
+    if (c.code) node.style.setProperty("--hue", subjectHue(c.code));
+    node.dataset.key = c.code || `${c.title} ${names[c.title] = (names[c.title] || 0) + 1}`;
+    return before.has(node.dataset.key) ? node : enter(node, "rise", fresh);
+  };
+  const box = (s, before, n) => {
+    const open = el("button", { type: "button", textContent: s.name });
+    const items = [...s.done.map(c => ["done", c]), ...s.chosen.map(c => ["chosen", c]), ...s.suggested.map(c => ["suggested", c])];
+    open.setAttribute("aria-label", `Open ${s.name}`);
+    const node = el("section", { className: `semester ${s.past ? "past" : s.next ? "next" : ""}` },
+      s.next ? el("div", { className: "tab", textContent: "Up next" }) : null,
+      el("div", { className: "top" }, el("h4", {}, open), el("span", { className: "note", textContent: s.credits ? `${s.credits} cr` : "" })),
+      items.length ? el("ul", {}, ...items.map(([kind, c], i) => item(kind, c, before, n + i)))
+        : el("p", { className: "hint", style: "margin:10px 4px 0", textContent: s.past ? "Add your completed courses to fill this in." : "Nothing here yet." }));
+    node.dataset.term = s.term;
+    open.onclick = () => run(() => openSemester(s.term, node));
+    return node;
+  };
+  glide($("years"), ".class", before => $("years").replaceChildren(...[0, 1, 2, 3].map(y => el("div", { className: "year" },
+    el("h3", { textContent: `Year ${y + 1}` }), ...data.semesters.slice(y * 2, y * 2 + 2).map((s, i) => box(s, before, y * 2 + i))))));
+
+  $("key-pick").hidden = !$("auto").checked;
+  const note = text => el("p", { className: "hint", textContent: text });
+  $("years-notes").replaceChildren(...[
+    data.unplaced.length ? el("p", { className: "alert", textContent: `No room in the semesters left for: ${data.unplaced.join(", ")}. Take more credits in some semesters, or plan on extra time.` }) : null,
+    data.credit.length ? note(`AP and transfer credit: ${data.credit.join(", ")}.`) : null,
+    data.before.length ? note(`Finished before you start: ${data.before.join(", ")}.`) : null,
+    !$("major").value ? note("Choose your major to fill in the rest.")
+      : !data.checked ? note("Only Purdue's core is suggested here. This app has course lists for College of Science majors, so add your major's courses yourself.") : null,
+    data.guessed ? note("Some finished courses are placed by your degree guide. Choose when you took them, next to each one, to put them in the right semester.") : null,
+    note($("auto").checked ? "Top picks are on the approved lists and offered now, but the app can't see every prerequisite or who a class is reserved for. Check them, and the plan, with your advisor."
+      : "Credits are approximate. Check your plan with your advisor."),
+  ].filter(Boolean));
+}
 
 let typing;
 $("q").oninput = () => { clearTimeout(typing); typing = setTimeout(() => run(refreshList), 250); };
@@ -762,14 +1660,24 @@ run(async () => {
   try {
     state = await api("/api/state");
   } catch (e) {
+    $("loading").hidden = true;
     if (!$("login").hidden) return; // not signed in yet, which isn't an error
+    document.querySelector("header").hidden = false;
     throw e;
   }
+  $("loading").hidden = true;
   $("user").textContent = state.user;
+  document.querySelector("header").hidden = false;
   $("account").hidden = false;
   document.querySelector("main").hidden = false;
+  semester = state.semester;
+  setPage(location.hash === "#semester" ? "semester" : "years");
+  // Open these if they're narrowing the timetable, so it's clear why.
+  const { daysOff, earliest, latest } = state.profile;
+  $("options").open = daysOff.length > 0 || earliest > 0 || latest < 1440;
   renderState(state);
-  await refreshList();
+  planWatcher.observe($("plan"));
+  await refresh();
 });
 </script>
 </body>

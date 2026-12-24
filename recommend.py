@@ -69,7 +69,7 @@ def score(course, interests, completed, requirements=None):
     taken = subjects[course["subject"]]
     if taken:
         points += 1 + 2 * taken / len(completed)
-        reasons.append(f"You've taken {taken} {course['subject']} course{'s' if taken > 1 else ''}")
+        reasons.append(f"Builds on {taken} {course['subject']} course{'s' if taken > 1 else ''}")
 
     highest = max((c.split()[1] for c in completed if c.split()[0] == course["subject"]), default="0")
     step = course["level"] - int(highest[0])
@@ -88,8 +88,9 @@ def score(course, interests, completed, requirements=None):
     return points, reasons
 
 
-def recommend(candidates, interests, completed, plan, prefs, requirements=None, limit=12):
-    """Best-scoring courses that still leave a conflict-free timetable."""
+def recommend(candidates, interests, completed, plan, prefs, requirements=None, limit=12, important=(), picks=()):
+    """Best-scoring courses that still leave a conflict-free timetable, starting with any important ones,
+    then the picks for this semester."""
     # A course below the grade the major needs can be taken again.
     again = {c for c in (requirements or {}).get("retake", ()) if why_needed(requirements, c)}
     skip = (set(completed) - again) | {c["code"] for c in plan}
@@ -100,18 +101,20 @@ def recommend(candidates, interests, completed, plan, prefs, requirements=None, 
             continue
         # Level II of a language needs level I: SPAN 10200 after SPAN 10100.
         first = f"{course['code'][:-3]}100"
-        if course["code"] in LANGUAGE and course["code"] != first and first not in completed:
+        pick = course["code"] in picks
+        if not pick and course["code"] in LANGUAGE and course["code"] != first and first not in completed:
             continue
         points, reasons = score(course, interests, completed, requirements)
-        if points > 0 and reasons:
+        if pick or (points > 0 and reasons):
             ranked.append((points, reasons, course))
-    ranked.sort(key=lambda r: (-r[0], r[2]["code"], r[2]["title"]))
+    ranked.sort(key=lambda r: (0 if r[2]["code"] in important else 1 if r[2]["code"] in picks else 2,
+                               picks.index(r[2]["code"]) if r[2]["code"] in picks else 0, -r[0], r[2]["code"], r[2]["title"]))
 
     results, shown = [], []
     for points, reasons, course in ranked:
         # Courses that only help with the core: a few, each for something different.
         core = core_help(requirements["core"], course["code"]) if requirements else None
-        extra = core and not why_needed(requirements, course["code"]) and not any(match(i, course) == 1 for i in interests)
+        extra = core and course["code"] not in picks and not why_needed(requirements, course["code"]) and not any(match(i, course) == 1 for i in interests)
         if extra and (len(shown) == MAX_CORE or core[2] in shown):
             continue
         try:
