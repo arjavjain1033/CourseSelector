@@ -22,7 +22,8 @@ def where(years):
 
 @pytest.mark.parametrize("day, term", [
     ((2026, 9, 1), "202710"), ((2026, 12, 19), "202710"), ((2026, 12, 23), "202720"),
-    ((2027, 1, 5), "202720"), ((2027, 5, 9), "202720"), ((2027, 5, 10), "202810"),
+    ((2027, 1, 5), "202720"), ((2027, 5, 9), "202720"), ((2027, 5, 10), "202730"),
+    ((2027, 8, 7), "202730"), ((2027, 8, 8), "202810"),
 ])
 def test_current_term(day, term):
     assert roadmap.current_term(date(*day)) == term
@@ -138,3 +139,89 @@ def test_required_groups_never_share_a_course():
         firm = [c for g in program["groups"] if len(g["options"]) <= 3 and g["pick"] == 1 and not any("-" in o for o in g["options"])
                 for c in {c for o in g["options"] for c in roadmap.codes(o)}]
         assert len(firm) == len(set(firm)), major
+
+
+# --- Other starts, dates and goals ---------------------------------------------
+
+def paced(major, start="202710", end=None, summers=False, now=1, seasons=None, **goals):
+    terms = roadmap.plan_terms(start, end or roadmap.terms_from(start)[-1], summers)
+    pace = roadmap.make_pace(terms, now, **goals)
+    years, left = roadmap.suggest(audit(major, [], []), [], {}, now, {}, seasons or {}, pace=pace)
+    return terms, pace, years, left
+
+
+def last(years):
+    return max(n for n in years if years[n])
+
+
+def summer_seasons(major):
+    return {c: {"10", "20", "30"} for c in GUIDES[major]}
+
+
+def test_terms_from_either_season_with_summers():
+    assert roadmap.terms_from("202720", 3) == ["202720", "202810", "202820"]
+    terms = roadmap.plan_terms("202720", "202830", True)
+    assert terms == ["202720", "202730", "202810", "202820", "202830"]
+    assert roadmap.years_of(terms) == [1, 1, 1, 2, 2]
+    assert roadmap.plan_terms("202710", "202820", False, {"202730"}) == ["202710", "202720", "202730", "202810", "202820"]
+    assert roadmap.term_name("202730") == "Summer 2027"
+
+
+@pytest.mark.parametrize("current", ["202710", "202720", "202730"])
+def test_every_start_has_a_graduation_that_is_not_over(current):
+    choices = roadmap.starts(current)
+    assert {t[4:] for t in choices} == {"10", "20"} and choices[0] < current < choices[-1]
+    for start in choices:
+        assert roadmap.usual_end(start, current) >= current
+        assert roadmap.usual_end(start, current) in roadmap.graduations(start, current)
+        assert min(roadmap.graduations(start, current, True)) >= current
+
+
+def test_the_guide_is_unchanged_over_four_years_and_scaled_otherwise():
+    stage = lambda count: list(roadmap.make_pace(roadmap.terms_from("202710", count))["stage"].values())
+    assert stage(8) == list(range(1, 9))
+    for count in (4, 6, 10, 12):
+        assert stage(count) == sorted(stage(count)) and stage(count)[-1] == 8
+
+
+@pytest.mark.parametrize("major", ["Computer Science", "Biology"])
+def test_faster_with_full_semesters_and_faster_still_with_summers(major):
+    usual = last(paced(major)[2])
+    terms, _, years, left = paced(major, fast=True)
+    quick = terms[last(years) - 1]
+    assert not left and last(years) < usual
+    terms, _, years, left = paced(major, fast=True, summers=True, seasons=summer_seasons(major))
+    assert not left and terms[last(years) - 1] <= quick
+    assert any(years[n] for n, t in enumerate(terms, 1) if t.endswith("30"))
+
+
+@pytest.mark.parametrize("start", ["202710", "202720"])
+@pytest.mark.parametrize("goals", [{}, {"fast": True}, {"cap": 12}, {"cap": 9, "fast": True}])
+@pytest.mark.parametrize("summers", [False, True])
+def test_limits_and_prerequisites_always_hold(start, goals, summers):
+    major = "Computer Science"
+    _, pace, years, _ = paced(major, start, summers=summers, seasons=summer_seasons(major), **goals)
+    everything, before = set(where(years)), set()
+    for n, items in years.items():
+        assert 3 * len(items) <= min(pace["most"][n], goals.get("cap", 18))
+        for i in items:
+            for need in GUIDES[major].get(i["code"], {}).get("needs", ()):
+                assert set(need) & before or not set(need) & everything, (i["code"], need)
+        before |= {i["code"] for i in items}
+        for level in (2, 1):
+            if before & CALCULUS[level]:
+                before |= CALCULUS[level - 1]
+
+
+def test_summers_need_classes_known_to_run_then():
+    terms, _, years, _ = paced("Computer Science", summers=True)
+    assert not any(years[n] for n, t in enumerate(terms, 1) if t.endswith("30"))
+
+
+def test_a_spring_start_waits_for_a_fall_course():
+    terms, _, years, _ = paced("Computer Science", "202720", seasons={"CS 18000": {"10"}})
+    assert terms[where(years)["CS 18000"] - 1] == "202810"
+
+
+def test_too_little_time_is_reported():
+    assert paced("Computer Science", end="202820", cap=12)[3]

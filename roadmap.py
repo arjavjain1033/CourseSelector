@@ -1,7 +1,10 @@
-"""A suggested plan for eight semesters, from the degree guides and what's already done.
+"""A suggested plan from the first semester to graduation, from the degree guides and what's already done.
 
-Semesters are numbered 1 (fall of year 1) to 8. Term codes are Purdue's: 202710 is
-fall 2026 and 202720 is spring 2027, both in the academic year that ends in 2027.
+The student's semesters are numbered from 1, whichever term they start in, and summers count
+when they're used. The guides have eight semesters, 1 being fall of year 1; make_pace() says
+how far along the guide each of the student's semesters is, and how much fits in it.
+Term codes are Purdue's: 202710 is fall 2026, 202720 is spring 2027 and 202730 is summer
+2027, all in the academic year that ends in 2027, so they sort by date.
 """
 import math
 from datetime import date
@@ -11,10 +14,12 @@ import recommend
 from core import audit_core, codes, fits
 from progression import CALCULUS, GUIDES
 
-SEMESTERS = range(1, 9)
+SEMESTERS = range(1, 9)  # the guides' semesters
 FULL_TIME = 12  # credits; a semester the student has filled this far gets no more suggestions
 USUAL = 15
 MOST = 18
+SUMMER_USUAL, SUMMER_MOST = 6, 9
+LEAST_CAP = 6  # the lowest credit limit a student can set, so that a 5-credit course still fits
 DEGREE = 120
 CREDITS = 3  # for a course we have no credit hours for
 USUAL_CORE = {
@@ -27,35 +32,69 @@ USUAL_CORE = {
 # --- Terms -------------------------------------------------------------------
 
 def current_term(today=None):
-    """The semester under way or about to start. Finals are over by these dates."""
+    """The fall, spring or summer under way or about to start. Finals are over by these dates."""
     today = today or date.today()
     if (today.month, today.day) < (5, 10):
         return f"{today.year}20"
+    if (today.month, today.day) < (8, 8):
+        return f"{today.year}30"
     if (today.month, today.day) < (12, 20):
         return f"{today.year + 1}10"
     return f"{today.year + 1}20"
 
 
-def terms_from(start):
-    """The eight fall and spring terms from a first fall."""
-    year = int(start[:4])
-    return [f"{year + n // 2}{'20' if n % 2 else '10'}" for n in range(8)]
+def is_summer(term):
+    return term.endswith("30")
+
+
+def terms_from(start, count=8):
+    """This many fall and spring terms, from either one."""
+    first = 2 * int(start[:4]) + start.endswith("20")
+    return [f"{n // 2}{'20' if n % 2 else '10'}" for n in range(first, first + count)]
+
+
+def plan_terms(start, end, summers=False, extra=()):
+    """Every term from the first to graduation. Without summers, only the summers in `extra` are kept."""
+    regular = [t for t in terms_from(start, 40) if t <= end]
+    between = {f"{t[:4]}30" for t in regular if t.endswith("20")}
+    return sorted([*regular, *(t for t in between if t <= end and (summers or t in extra))])
+
+
+def years_of(terms):
+    """The student's year, from 1, for each term. A summer belongs to the year before it."""
+    found, regular = [], 0
+    for t in terms:
+        regular += not is_summer(t)
+        found.append((regular + 1) // 2)
+    return found
 
 
 def term_name(code):
     year = int(code[:4])
-    return f"Fall {year - 1}" if code.endswith("10") else f"Spring {year}"
+    return f"Fall {year - 1}" if code.endswith("10") else f"{'Summer' if is_summer(code) else 'Spring'} {year}"
 
 
 def starts(current):
-    """The first semesters a student can choose from: up to three years ago, or next fall."""
-    year = int(current[:4])
-    return [f"{y}10" for y in range(year - 3, year + 2)]
+    """The first semesters a student can choose from: up to six years ago, or two years ahead."""
+    return terms_from(f"{int(current[:4]) - 6}10", 17)
 
 
 def guess_start(current, completed):
     """About ten courses a year."""
-    return f"{int(current[:4]) - min(len(completed) // 10, 3)}10"
+    return f"{int(current[:4]) + is_summer(current) - min(len(completed) // 10, 3)}10"
+
+
+def usual_end(start, current):
+    """Graduation after four years, or the next spring for someone who is past that."""
+    end = terms_from(start)[-1]
+    return end if end >= current else f"{int(current[:4]) + is_summer(current)}20"
+
+
+def graduations(start, current, summers=False):
+    """The last semesters a student can choose from: not over yet, and up to eight years after starting or six from now."""
+    regular = terms_from(start, 16)
+    latest = max(regular[-1], f"{int(current[:4]) + 6}20")
+    return [t for t in plan_terms(start, latest, summers) if t >= max(regular[1], current)]
 
 
 def stand_in(term, synced):
@@ -134,19 +173,59 @@ def core_items(core):
 
 # --- Putting it into semesters -----------------------------------------------
 
-def suggest(result, completed, chosen, now, credits, seasons, interests=(), titles=None, auto=None):
+def make_pace(terms, now=1, done=0, fast=False, cap=None):
+    """How much each semester holds, and how far along the degree guide it is.
+
+    `done` is the credits already earned. `fast` fills every semester. `cap` is the most
+    credits a semester the student can pay for.
+    """
+    numbers = range(1, len(terms) + 1)
+    summer = {n: is_summer(t) for n, t in zip(numbers, terms)}
+    most = {n: min(SUMMER_MOST if summer[n] else MOST, cap or MOST) for n in numbers}
+    usual = most if fast else {n: min(SUMMER_USUAL if summer[n] else USUAL, most[n]) for n in numbers}
+    # Someone in a hurry only stops adding to a semester when no other course would fit.
+    full = {n: most[n] - 2 if fast else min(SUMMER_USUAL if summer[n] else FULL_TIME, most[n]) for n in numbers}
+    regular = sum(not s for s in summer.values())
+    stage, count = {}, 0
+    for n in numbers:  # the guide's eight semesters, stretched or squeezed into the student's
+        count += not summer[n]
+        stage[n] = min(8, math.ceil(count * 8 / regular) + summer[n])
+    if fast:  # by credits instead, as if one semester further along
+        for n in numbers:
+            if n >= now:
+                done += most[n]
+                stage[n] = max(stage[n], min(8, math.ceil(done * 8 / DEGREE) + 1))
+    return {"seasons": {n: t[4:] for n, t in zip(numbers, terms)}, "stage": stage, "usual": usual, "most": most, "full": full, "fast": fast}
+
+
+def runs(season, seasons):
+    """Is a course taught in this season? `seasons` are the ones we've seen it in.
+
+    Not knowing is fine for fall and spring, but few courses run in summer.
+    """
+    if season == "30":
+        return "30" in (seasons or ())
+    regular = set(seasons or ()) - {"30"}
+    return not regular or season in regular
+
+
+def suggest(result, completed, chosen, now, credits, seasons, interests=(), titles=None, auto=None, pace=None, extra=0):
     """({semester: [item]}, [items that didn't fit]).
 
     `result` comes from audit() with every chosen course counted as planned, or is
     None for a major without requirements. `chosen` is {semester: [code]}. `now` is
-    the first semester that can still be planned. `seasons` is {code: {"10", "20"}}
-    for the terms we have classes for.
+    the first semester that can still be planned. `seasons` is {code: {"10", "20", "30"}}
+    for the terms we have classes for. `pace` comes from make_pace(), and is four years
+    from a fall if it's left out. `extra` is credits earned without a course number.
 
     `auto` turns on auto plot, which names a course for the places the guide leaves open:
     {"table": from autoplot.course_table(), "check": audit with more courses planned,
     "usual": the major's own interests}.
     """
     titles = titles or {}
+    pace = pace or make_pace(terms_from("202710"))
+    season_of, stage, usual, most = pace["seasons"], pace["stage"], pace["usual"], pace["most"]
+    numbers = list(season_of)
     if result:
         firm, slots = major_items(result, seasons)
         more, core_slots = core_items(result["core"])
@@ -172,9 +251,10 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
         credits = {c["code"]: c["credits"] for c in table.values() if c["credits"]} | credits
 
     guide = GUIDES.get(major, {})
-    plan = {n: [] for n in SEMESTERS}
-    load = {n: sum(credits.get(c, CREDITS) for c in chosen.get(n, ())) for n in SEMESTERS}
-    free = [n for n in SEMESTERS if n >= now and load[n] < FULL_TIME]
+    plan = {n: [] for n in numbers}
+    load = {n: sum(credits.get(c, CREDITS) for c in chosen.get(n, ())) for n in numbers}
+    summer_known = any("30" in s for s in seasons.values())  # otherwise there's nothing to suggest in one
+    free = [n for n in numbers if n >= now and load[n] < pace["full"][n] and (season_of[n] != "30" or summer_known)]
     known = {i["code"] for i in firm} | taken
 
     def waiting(item):
@@ -189,15 +269,14 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
         return len(found)
 
     def target(item):
-        """The guide's semester, moved if the course isn't offered in that season."""
-        when, season = item["target"], seasons.get(item["code"])
-        if season and ("20" if when % 2 == 0 else "10") not in season:
-            when += -1 if when == 8 else 1
-        return when
+        """The student's semester that matches the guide's, moved if the course isn't offered in that season."""
+        offered = [n for n in numbers if runs(season_of[n], seasons.get(item["code"]))]
+        return next((n for n in offered if stage[n] >= item["target"]), offered[-1] if offered else numbers[-1])
 
-    firm.sort(key=lambda i: (target(i), -waiting(i)))
+    # In a hurry, the longest chain of prerequisites decides how soon it all ends.
+    firm.sort(key=lambda i: (-waiting(i), target(i)) if pace["fast"] else (target(i), -waiting(i)))
     have = set(completed) - set(result["retake"] if result else ())
-    for n in SEMESTERS:
+    for n in numbers:
         before = set(have)
         for level in (2, 1):  # finishing a calculus course covers the ones before it
             if before & CALCULUS[level]:
@@ -207,9 +286,8 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
                 needs = guide.get(item["code"], {}).get("needs", ())
                 # A prerequisite the app knows nothing about can't be waited for.
                 ready = all(before & set(need) or not known & set(need) for need in needs)
-                season = seasons.get(item["code"])
-                offered = not season or ("20" if n % 2 == 0 else "10") in season
-                if target(item) <= n and ready and offered and load[n] + worth(item) <= MOST:
+                offered = runs(season_of[n], seasons.get(item["code"]))
+                if target(item) <= n and ready and offered and load[n] + worth(item) <= most[n]:
                     plan[n].append(item)
                     load[n] += worth(item)
                     have.add(item["code"])
@@ -226,18 +304,20 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
         for item in sorted(items, key=lambda i: not sequence(i)):  # sequences first, so both halves fit
             code = item["code"]
             size = worth(item)
-            can = [n for n in free if load[n] + size <= MOST and (not code or fits_in(code, n))]
-            can = [n for n in can if n >= item["target"]] or (can if code else [])
+            can = [n for n in free if load[n] + size <= most[n] and (not code or fits_in(code, n))]
+            can = [n for n in can if stage[n] >= item["target"]] or (can if code else [])
             if not can and code:  # keep the place, without the course
                 item = slot(item["name"], 1)
-                code, size, can = None, CREDITS, [n for n in free if load[n] + CREDITS <= MOST]
+                code, size, can = None, CREDITS, [n for n in free if load[n] + CREDITS <= most[n]]
             if not can:
                 unplaced.append(item)
                 continue
             if sequence(item) or item.get("early"):  # sequences, and ones the guide dates, go early and close together
-                n = min((n for n in can if load[n] + size <= USUAL + 1), default=min(can))
-            else:
-                n = min(can, key=lambda n: (load[n] + 2 * sum(i["name"] == item["name"] for i in plan[n]), n))
+                n = min((n for n in can if load[n] + size <= usual[n] + 1), default=min(can))
+            elif pace["fast"]:
+                n = min(can)
+            else:  # the lightest for its season
+                n = min(can, key=lambda n: ((load[n] + 2 * sum(i["name"] == item["name"] for i in plan[n])) / usual[n], n))
             plan[n].append(item)
             load[n] += size
 
@@ -247,12 +327,13 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
         for level in (2, 1):
             if before & CALCULUS[level]:
                 before |= CALCULUS[level - 1]
-        both = len({x for c in table.values() for x in c["seasons"]}) > 1 if auto else False
-        return (not both or ("20" if n % 2 == 0 else "10") in season) and autoplot.ready(code, major, table, before)
+        both = len({x for c in table.values() for x in c["seasons"]} - {"30"}) > 1 if auto else False
+        here = season_of[n] in season if both or season_of[n] == "30" else True
+        return here and autoplot.ready(code, major, table, before)
 
     spread(slots)
-    behind = sum(credits.get(c, CREDITS) for c in set(completed) - taken) + sum(load.values())
-    room = sum(max(0, int(USUAL - load[n] + 1) // CREDITS) for n in free)
+    behind = extra + sum(credits.get(c, CREDITS) for c in set(completed) - taken) + sum(load.values())
+    room = sum(max(0, int(min(usual[n] + 1, most[n]) - load[n]) // CREDITS) for n in free)
     electives = min(max(0, math.ceil((DEGREE - behind) / CREDITS)), room)
     named = plotter.electives(electives) if auto else []
     spread(named + [slot("Elective" if result else "Major or elective course", 1)] * (electives - len(named)))
@@ -265,7 +346,7 @@ def suggest(result, completed, chosen, now, credits, seasons, interests=(), titl
 def mark_prerequisites(plan, chosen, major, table):
     """Note on each suggested course what later in the plan can't be taken without it."""
     for n, items in plan.items():
-        later = [c for m in range(n + 1, 9) for c in [*(i["code"] for i in plan[m] if i["code"]), *chosen.get(m, ())]]
+        later = [c for m in plan if m > n for c in [*(i["code"] for i in plan[m] if i["code"]), *chosen.get(m, ())]]
         for i, item in enumerate(items):
             if item["code"]:
                 items[i] = item | {"before": [c for c in later if any(item["code"] in need for need in autoplot.needs(c, major, table))]}
@@ -291,23 +372,25 @@ def ideas(plan, interests, titles, used):
                 used.add(min(ranked))
 
 
-def place_completed(major, completed, count, taken=None):
+def place_completed(major, completed, count, taken=None, pace=None):
     """{semester: [code]} for finished courses. `taken` has the semesters the student gave.
 
     The rest are spread over the past in the degree guide's order, only for showing them.
     """
     taken = taken or {}
+    pace = pace or make_pace(terms_from("202710"))
     places = {n: [] for n in range(1, count + 1)}
     if not count:
         return {}
     guide = GUIDES.get(major, {})
+    regular = [n for n in places if pace["seasons"][n] != "30"]
     rest = []
     for code in completed:
-        n = taken.get(code) or guide.get(code, {}).get("term", 9)
-        if n <= count:
+        n = taken.get(code) or next((n for n in regular if code in guide and pace["stage"][n] >= guide[code]["term"]), None)
+        if n in places:
             places[n].append(code)
         else:
             rest.append(code)
     for code in sorted(rest, key=lambda c: (c.split()[1], c)):
-        places[min(places, key=lambda n: (len(places[n]), n))].append(code)
+        places[min(regular, key=lambda n: (len(places[n]), n))].append(code)
     return places

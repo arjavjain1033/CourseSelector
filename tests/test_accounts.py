@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 import accounts
 import app as web
 
-LOGIN = {"username": "Student_1", "password": "correct horse"}
+LOGIN = {"email": "Student_1@example.com", "password": "correct horse"}
 COURSE = "202620-CS-18000"
 
 
@@ -64,13 +64,13 @@ def test_everything_but_signing_in_needs_an_account(browser):
 def test_sign_up_out_and_in(browser, db):
     client = browser()
     assert client.post("/api/signup", json=LOGIN).status_code == 200
-    assert client.get("/api/state").json["user"] == "student_1"
+    assert client.get("/api/state").json["email"] == "student_1@example.com"
     old = client.get_cookie("session").value
     client.post("/api/signout")
     assert client.get("/api/state").status_code == 401
     client.set_cookie("session", old)
     assert client.get("/api/state").status_code == 401  # a copied cookie stops working too
-    assert client.post("/api/signin", json=LOGIN | {"username": " STUDENT_1 "}).status_code == 200
+    assert client.post("/api/signin", json=LOGIN | {"email": " STUDENT_1@Example.com "}).status_code == 200
     assert client.get("/api/state").status_code == 200
 
 
@@ -85,7 +85,7 @@ def test_secrets_are_not_stored(browser, db):
 def test_students_have_separate_plans(browser):
     one, two = browser(), browser()
     one.post("/api/signup", json=LOGIN)
-    two.post("/api/signup", json=LOGIN | {"username": "student_2"})
+    two.post("/api/signup", json=LOGIN | {"email": "student_2@example.com"})
     one.post(f"/api/plan/{COURSE}")
     assert one.get("/api/state").json["profile"]["selected"] == [COURSE]
     assert two.get("/api/state").json["profile"]["selected"] == []
@@ -143,7 +143,8 @@ def test_unknown_professor(browser, db, monkeypatch):
 
 
 @pytest.mark.parametrize("change", [
-    {"username": "me"}, {"username": "a b c"}, {"username": "x" * 21}, {"username": {"$ne": ""}}, {"username": None},
+    {"email": "me"}, {"email": "a b@example.com"}, {"email": "a@b"}, {"email": "a@example.com,b@example.com"}, {"email": "a@example.com\nBcc: b@example.com"},
+    {"email": "x" * 250 + "@example.com"}, {"email": {"$ne": ""}}, {"email": None},
     {"password": "short"}, {"password": "x" * 129}, {"password": 12345678},
 ])
 def test_bad_sign_ups_are_refused(browser, db, change):
@@ -151,10 +152,10 @@ def test_bad_sign_ups_are_refused(browser, db, change):
     assert db.users.count_documents({}) == 0
 
 
-def test_a_username_can_only_be_taken_once(browser):
+def test_an_email_can_only_be_used_once(browser):
     browser().post("/api/signup", json=LOGIN)
     again = browser()
-    assert again.post("/api/signup", json={"username": "STUDENT_1", "password": "another password"}).status_code == 409
+    assert again.post("/api/signup", json={"email": "STUDENT_1@example.com", "password": "another password"}).status_code == 409
     assert again.get("/api/state").status_code == 401
 
 
@@ -173,7 +174,7 @@ def test_wrong_passwords_are_limited(browser, db):
 def test_unknown_user_gets_the_same_answer(browser):
     browser().post("/api/signup", json=LOGIN)
     wrong = browser().post("/api/signin", json=LOGIN | {"password": "wrong password"})
-    unknown = browser().post("/api/signin", json=LOGIN | {"username": "nobody"})
+    unknown = browser().post("/api/signin", json=LOGIN | {"email": "nobody@example.com"})
     assert (wrong.status_code, wrong.json) == (unknown.status_code, unknown.json)
 
 
@@ -247,7 +248,7 @@ def test_each_semester_has_its_own_plan(student):
 def test_recommendations_follow_the_four_year_plan(student):
     first = student.get("/api/recommendations").json
     assert {c["code"] for c in first[:3]} == {"CS 18200", "CS 24000", "MA 16200"}
-    assert "In your 4-year plan for this semester" in first[0]["reasons"]
+    assert "In your degree plan for this semester" in first[0]["reasons"]
     assert "CS 25100" not in {c["code"] for c in first}  # it builds on two of those
     student.put("/api/semester/202720")
     later = {c["code"] for c in student.get("/api/recommendations").json}
@@ -332,3 +333,214 @@ def test_later_picks_can_be_taken_sooner(student, db):
     found = {c["code"]: c for c in student.get("/api/recommendations").json}  # English composition takes the last place
     assert found["SPAN 10100"]["pick"]["why"][-1] == "Planned for Fall 2026, but you could take it now"
     assert "SPAN 10200" not in found
+
+
+def test_goals_and_dates_shape_the_plan(student):
+    names = lambda: [s["name"] for s in student.get("/api/years").json["semesters"]]
+    state = student.put("/api/profile", json=PROFILE | {"start": "202620", "graduate": "202920"}).json
+    assert state["profile"]["graduate"] == "202920" and state["goals"]["catalog"] == "2025-2026"
+    assert names() == ["Spring 2026", "Fall 2026", "Spring 2027", "Fall 2027", "Spring 2028", "Fall 2028", "Spring 2029"]
+    student.put("/api/profile", json=PROFILE | {"start": "202620", "graduate": "202730", "summersOff": False})
+    assert names() == ["Spring 2026", "Summer 2026", "Fall 2026", "Spring 2027", "Summer 2027"]
+    state = student.put("/api/profile", json=PROFILE | {"start": "202620", "graduate": "202730"}).json
+    assert state["profile"]["graduate"] is None  # a summer graduation needs summers
+
+
+def test_every_start_offered_works(student):
+    for start in student.get("/api/state").json["goals"]["starts"]:
+        assert student.put("/api/profile", json=PROFILE | {"start": start["code"], "auto": False}).status_code == 200
+        years = student.get("/api/years").json
+        assert years["semesters"][0]["term"] == start["code"] and any(not s["past"] for s in years["semesters"])
+
+
+def test_a_credit_limit_is_kept_and_checked(student):
+    for wrong in (5, 19, "many"):
+        assert student.put("/api/profile", json=PROFILE | {"maxCredits": wrong}).status_code == 400
+    student.put("/api/profile", json=PROFILE | {"maxCredits": 9})
+    years = student.get("/api/years").json
+    assert all(s["credits"] <= 9 for s in years["semesters"] if not s["past"])
+    assert years["outcome"]["finish"] is None and years["outcome"]["missing"] > 0
+
+
+def test_a_summer_with_a_course_stays_when_summers_are_off(student, db):
+    db.offerings.insert_one(db.offerings.find_one({"_id": "202620-CS-24000"}) | {"_id": "202630-CS-24000", "term": "202630"})
+    db.terms.insert_one({"_id": "202630", "name": "Summer 2026"})
+    student.put("/api/profile", json=PROFILE | {"summersOff": False})
+    assert student.put("/api/semester/202630").json["semester"]["name"] == "Summer 2026"
+    student.post("/api/plan/202630-CS-24000")
+    student.put("/api/profile", json=PROFILE)
+    semesters = student.get("/api/years").json["semesters"]
+    assert [s["name"] for s in semesters if s["name"].startswith("Summer")] == ["Summer 2026"]
+
+
+def test_courses_outside_the_dates_are_kept_and_named(student):
+    student.post("/api/plan/202820-CS-25100")
+    student.put("/api/profile", json=PROFILE | {"graduate": "202720"})
+    assert student.get("/api/years").json["outside"] == ["CS 25100"]
+    student.put("/api/profile", json=PROFILE)
+    assert student.get("/api/years").json["outside"] == []
+
+
+def test_courses_outside_the_dates_are_named_by_code(student, db):
+    """Real ids are random, so the code can't be read from them."""
+    db.offerings.insert_one(db.offerings.find_one({"_id": "202620-CS-24000"}) | {"_id": "202620-ab12-cd34"})
+    student.post("/api/plan/202820-ab12-cd34")
+    student.put("/api/profile", json=PROFILE | {"graduate": "202720"})
+    assert student.get("/api/years").json["outside"] == ["CS 24000"]
+
+
+def test_transcript_credits_count(student, db):
+    pasted = {"text": "GEOL\t10300\tMade Up Rocks\tTR\t4.000\t0.00\nART\t1XXXX\tMade Up Art\tTR\t6.000\t0.00"}
+    found = student.post("/api/transcript", json=pasted).json
+    assert student.get("/api/state").json["profile"]["otherCredits"] == []  # only a preview
+    limited = PROFILE | {"maxCredits": 12}
+    student.put("/api/profile", json=limited)
+    before = student.get("/api/years").json["outcome"]["missing"]
+    saved = student.put("/api/profile", json=limited | {"completed": [*PROFILE["completed"], "GEOL 10300"],
+        "hours": {"GEOL 10300": 4, "ZZ 10000": 3}, "otherCredits": found["other"], "taken": {"GEOL 10300": "credit"}}).json["profile"]
+    assert saved["hours"] == {"GEOL 10300": 4} and saved["otherCredits"] == found["other"]
+    years = student.get("/api/years").json
+    assert years["credit"] == ["GEOL 10300"] and before - years["outcome"]["missing"] == 10
+    for wrong in ({"code": "<b>", "title": "", "credits": 3}, {"code": "ART 1XXXX", "title": "", "credits": 500}, "x"):
+        assert student.put("/api/profile", json=PROFILE | {"otherCredits": [wrong]}).status_code == 400
+
+
+# --- Email and forgotten passwords --------------------------------------------
+
+@pytest.fixture
+def mail(monkeypatch):
+    """What a mail server would have received."""
+    sent = []
+
+    class Server:
+        def __init__(self, host, port, timeout, context): assert timeout and context.check_hostname
+        def __enter__(self): return self
+        def __exit__(self, *_): pass
+        def login(self, user, password): assert (user, password) == ("site@example.com", "apppassword")
+        def send_message(self, message, to_addrs): sent.append((to_addrs, message))
+
+    for name in ("SITE_URL", "VERCEL_PROJECT_PRODUCTION_URL", "MAIL_HOST", "MAIL_PORT", "MAIL_FROM"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("MAIL_USER", "site@example.com")
+    monkeypatch.setenv("MAIL_PASSWORD", "app password")
+    monkeypatch.setattr(web.mailer.smtplib, "SMTP_SSL", Server)
+    return sent
+
+
+def link(message):
+    return next(line for line in message.get_content().splitlines() if "#reset=" in line)
+
+
+def test_forgotten_password(browser, db, mail):
+    old = browser()
+    old.post("/api/signup", json=LOGIN)
+    client = browser()
+    assert client.post("/api/forgot", json={"email": "STUDENT_1@example.com"}).status_code == 200
+    (to, message), = mail
+    assert to == ["student_1@example.com"] and link(message).startswith("http://localhost/#reset=")
+    token = link(message).split("=")[1]
+    assert token not in str(list(db.resets.find()))
+    assert client.post("/api/reset", json={"token": token, "password": "short"}).status_code == 400
+    assert client.post("/api/reset", json={"token": token, "password": "a new password"}).status_code == 200
+    assert client.get("/api/state").json["email"] == "student_1@example.com"
+    assert old.get("/api/state").status_code == 401  # everyone else is signed out
+    assert browser().post("/api/signin", json=LOGIN).status_code == 401
+    assert browser().post("/api/signin", json=LOGIN | {"password": "a new password"}).status_code == 200
+    assert browser().post("/api/reset", json={"token": token, "password": "yet another one"}).status_code == 400
+
+
+def test_reset_links_expire(browser, db, mail):
+    browser().post("/api/signup", json=LOGIN)
+    browser().post("/api/forgot", json={"email": LOGIN["email"]})
+    db.resets.update_many({}, {"$set": {"expires": accounts.now() - timedelta(seconds=1)}})
+    token = link(mail[0][1]).split("=")[1]
+    assert browser().post("/api/reset", json={"token": token, "password": "a new password"}).status_code == 400
+
+
+def test_resets_do_not_tell_who_has_an_account(browser, mail):
+    browser().post("/api/signup", json=LOGIN)
+    known = browser().post("/api/forgot", json={"email": LOGIN["email"]})
+    unknown = browser().post("/api/forgot", json={"email": "nobody@example.com"})
+    assert (known.status_code, known.json) == (unknown.status_code, unknown.json) and len(mail) == 1
+
+
+def test_reset_emails_are_limited(browser, mail, monkeypatch):
+    browser().post("/api/signup", json=LOGIN)
+    for _ in range(5):
+        assert browser().post("/api/forgot", json={"email": LOGIN["email"]}).status_code == 200
+    assert len(mail) == accounts.MAX_RESETS
+
+
+def test_links_never_use_a_faked_host(browser, mail, monkeypatch):
+    browser().post("/api/signup", json=LOGIN)
+    fake = {"json": {"email": LOGIN["email"]}, "base_url": "https://evil.example"}
+    assert browser().post("/api/forgot", **fake).status_code == 503 and not mail
+    monkeypatch.setenv("VERCEL_PROJECT_PRODUCTION_URL", "site.example")
+    browser().post("/api/forgot", **fake)
+    assert link(mail[0][1]).startswith("https://site.example/#reset=")
+
+
+def test_mail_problems_are_explained(browser, mail, monkeypatch):
+    browser().post("/api/signup", json=LOGIN)
+    def broken(*a, **k): raise OSError
+    monkeypatch.setattr(web.mailer.smtplib, "SMTP_SSL", broken)
+    assert browser().post("/api/forgot", json={"email": LOGIN["email"]}).status_code == 502
+    monkeypatch.delenv("MAIL_PASSWORD")
+    answer = browser().post("/api/forgot", json={"email": LOGIN["email"]})
+    assert answer.status_code == 503 and "can't send email yet" in answer.json["error"]
+
+
+def test_gmail_app_passwords_work_with_spaces(mail, monkeypatch):
+    monkeypatch.setenv("MAIL_PASSWORD", "app pass word")
+    seen = []
+    monkeypatch.setattr(web.mailer.smtplib.SMTP_SSL, "login", lambda self, user, password: seen.append(password))
+    web.mailer.send("student@example.com", "Hi", "Text")
+    assert seen == ["apppassword"] and mail[0][1]["Date"] and mail[0][1]["Message-ID"]
+
+
+def test_other_mail_servers_are_checked_before_the_password_is_sent(monkeypatch):
+    steps = []
+
+    class Server:
+        def __init__(self, host, port, timeout): steps.append((host, port))
+        def __enter__(self): return self
+        def __exit__(self, *_): pass
+        def starttls(self, context): steps.append(("tls", context.check_hostname))
+        def login(self, user, password):
+            steps.append(password)
+            raise web.mailer.smtplib.SMTPAuthenticationError(535, b"no")
+
+    for name, value in {"MAIL_USER": "a@example.com", "MAIL_PASSWORD": "my secret", "MAIL_HOST": "smtp.example.com", "MAIL_PORT": "587"}.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(web.mailer.smtplib, "SMTP", Server)
+    with pytest.raises(web.mailer.NotSent, match="refused MAIL_USER") as e:
+        web.mailer.send("student@example.com", "Hi", "Text")
+    assert steps == [("smtp.example.com", 587), ("tls", True), "my secret"] and "my secret" not in str(e.value)
+
+
+def test_older_accounts_keep_their_username_and_can_add_an_email(browser, db, mail):
+    db.users.insert_one({"_id": "old_name", "password": accounts.generate_password_hash("correct horse")})
+    db.users.insert_one({"_id": "other_old", "password": "x"})  # two without an email don't clash
+    db.profiles.insert_one({"_id": "old_name", "major": "Physics"})
+    client = browser()
+    assert client.post("/api/signin", json={"email": "Old_Name", "password": "correct horse"}).status_code == 200
+    state = client.get("/api/state").json
+    assert state["username"] == "old_name" and state["email"] is None
+    new = {"email": "Old@example.com", "password": "correct horse"}
+    assert client.put("/api/email", json=new | {"password": "wrong password"}).status_code == 403
+    assert client.put("/api/email", json=new).json == {"email": "old@example.com"}
+    again = browser()
+    assert again.post("/api/signin", json=new).status_code == 200
+    assert again.get("/api/state").json["profile"]["major"] == "Physics"
+    assert browser().post("/api/signin", json=new | {"email": "old_name"}).status_code == 200
+
+
+def test_changing_email(browser, db, mail):
+    one, two = browser(), browser()
+    one.post("/api/signup", json=LOGIN)
+    two.post("/api/signup", json=LOGIN | {"email": "two@example.com"})
+    assert two.put("/api/email", json=LOGIN).status_code == 409
+    two.post("/api/forgot", json={"email": "two@example.com"})
+    assert two.put("/api/email", json=LOGIN | {"email": "new@example.com"}).status_code == 200
+    assert db.resets.count_documents({}) == 0  # a link sent to the old address is dead
+    assert browser().post("/api/signin", json=LOGIN | {"email": "two@example.com"}).status_code == 401

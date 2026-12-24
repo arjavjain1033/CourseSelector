@@ -24,9 +24,10 @@ def ensure_indexes():
         weights={"title": 10, "subjectName": 5, "description": 1},
         name="course_text",
     )
-    # Finished sign-ins and old counts of wrong passwords delete themselves.
+    # Finished sign-ins, old counts of wrong passwords and unused reset links delete themselves.
     db.sessions.create_index("expires", expireAfterSeconds=0)
     db.attempts.create_index("expires", expireAfterSeconds=0)
+    db.resets.create_index("expires", expireAfterSeconds=0)
     # Instructor history and ratings are cached for a week, then fetched again.
     db.instructors.create_index("fetchedAt", expireAfterSeconds=7 * 24 * 3600)
     db.professors.create_index("fetchedAt", expireAfterSeconds=7 * 24 * 3600)

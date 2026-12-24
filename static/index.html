@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Course Selector</title>
+<title>Plan My Course</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23141a22%22/%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%222%22%20fill%3D%22%23f4c534%22/%3E%3Crect%20x%3D%2217%22%20y%3D%226%22%20width%3D%229%22%20height%3D%227%22%20rx%3D%222%22%20fill%3D%22%237fc4ff%22/%3E%3Crect%20x%3D%2217%22%20y%3D%2215%22%20width%3D%229%22%20height%3D%2211%22%20rx%3D%222%22%20fill%3D%22%23ff9d86%22/%3E%3Crect%20x%3D%226%22%20y%3D%2220%22%20width%3D%229%22%20height%3D%226%22%20rx%3D%222%22%20fill%3D%22%2386dba4%22/%3E%3C/svg%3E">
 <script>
   // Runs before the page is drawn, so the wrong theme never flashes.
@@ -99,7 +99,15 @@
   .entry .lead { margin: 16px 0 36px; color: var(--muted); font-size: 16px; text-wrap: pretty; }
   .entry input { min-height: 46px !important; }
   .entry .primary { width: 100%; min-height: 48px; }
-  .entry .switch { margin: 18px 0 0; }
+  .entry .switch { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin: 18px 0 0; }
+  #login-sent { margin: 0; text-wrap: pretty; outline: none; }
+  #account-card { position: fixed; inset: 62px 28px auto auto; width: min(320px, calc(100vw - 24px)); margin: 0; padding: 18px; border: 0; border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line), 0 16px 44px #0006; }
+  #account-card:popover-open { animation: card .3s cubic-bezier(.3, 1.5, .5, 1); }
+  #account-card h2 { margin: 0 0 4px; font-size: 17px; }
+  #account-card .field { margin: 12px 0 0; }
+  #account-card .hint { margin: 0; overflow-wrap: anywhere; }
+  #account-card form button { width: 100%; margin-top: 14px; }
+  #account-card #card-sign-out { display: none; width: 100%; margin-top: 10px; }
   .entry .official { margin: 40px 0 0; }
   .secret { position: relative; }
   .secret input { padding-right: 68px !important; }
@@ -119,7 +127,7 @@
   header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 14px 28px; background: var(--ink); color: #edeff2; border-bottom: 1px solid light-dark(transparent, var(--line)); }
   .brand { display: flex; align-items: center; gap: 11px; }
   #account { display: flex; align-items: center; gap: 14px; }
-  #account .hint { color: #c3cad3; font-weight: 600; }
+  #account #user { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
   #account button { background: none; border-color: #48525f; }
   #account button:hover { border-color: #a0a9b5; }
   header :focus-visible { outline-color: var(--gold); }
@@ -154,7 +162,7 @@
     h1 { font-size: 15px; }
     #account { min-width: 0; }
     #user { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    @media (max-width: 480px) { #user { display: none; } }
+    @media (max-width: 480px) { #account #sign-out { display: none; } #account #user { max-width: 76px; padding: 7px 9px; } #account-card { right: 12px; } #account-card #card-sign-out { display: block; } }
     @media (max-width: 360px) { .brand svg { display: none; } #account { gap: 8px; } #sign-out { padding: 7px 8px; } }
     main { padding: 20px 16px; }
     header { flex-wrap: wrap; }
@@ -168,13 +176,43 @@
     body > #error { margin: 16px 16px 0; }
   }
 
-  /* Two pages: the four years, and one semester's scheduler */
+  /* Three pages: the profile, the whole degree, and one semester's scheduler */
   nav { display: flex; gap: 4px; margin-right: auto; padding-left: 12px; }
   nav a { padding: 7px 14px; border-radius: 8px; color: #c3cad3; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s; }
   nav a:hover { background: #2a313b; }
   nav a[aria-current] { background: var(--gold); color: var(--ink); }
-  [data-page=years] :is(#pick, #right, #jump), [data-page=semester] #four-years { display: none; }
-  @media (min-width: 861px) { main[data-page=years] { grid-template-columns: 264px minmax(0, 1fr); grid-template-rows: none; } }
+  [data-page=years] :is(#pick, #right, #jump, #about), [data-page=profile] :is(#pick, #right, #jump, #four-years), [data-page=semester] :is(#four-years, .profile-only) { display: none !important; }
+  main:is([data-page=years], [data-page=profile]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  [data-page=profile] #about { width: 100%; max-width: 1040px; margin: 0 auto; }
+  [data-page=profile] #about h2 { font-size: 26px; }
+  [data-page=profile] #about h3 { margin: 0 0 14px; font-size: 17px; font-stretch: 112%; line-height: 1.2; }
+  [data-page=profile] .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  [data-page=profile] .cards > div { display: grid; gap: 16px; }
+  [data-page=profile] .card { padding: 22px; border-radius: var(--radius); background: var(--panel); }
+  [data-page=profile] .card > :last-child { margin-bottom: 0; }
+  @media (max-width: 760px) { [data-page=profile] .cards { grid-template-columns: minmax(0, 1fr); } [data-page=profile] .card { padding: 16px; } }
+  .goal { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: start; margin: 0 0 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; cursor: pointer; }
+  .goal:hover { border-color: var(--muted); }
+  .goal:has(:checked) { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+  .goal input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--gold); }
+  .goal .hint { display: block; font-weight: 400; }
+  #limit { margin: 0 0 8px; padding: 4px 14px 0 44px; }
+  #limit input { max-width: 110px; }
+  textarea { display: block; width: 100%; min-height: 130px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; font: inherit; font-size: 13px; resize: vertical; }
+  .button { display: inline-block; padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font-weight: 600; text-decoration: none; }
+  .button:hover { border-color: var(--muted); }
+  #bulk { margin: 0 0 14px; }
+  #bulk summary { margin: 0 0 12px; }
+  #bulk ol { margin: 0 0 12px; padding-left: 20px; }
+  #bulk .field { margin: 12px 0; }
+  .found { max-height: 260px; margin: 6px 0 12px; padding: 0; overflow-y: auto; list-style: none; font-size: 13px; }
+  .found li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); }
+  .found .note { flex: none; }
+  .outcome { margin: 0 0 20px; padding: 14px 18px; border-radius: var(--radius); background: var(--panel); box-shadow: inset 4px 0 0 var(--gold); }
+  .outcome.short { box-shadow: inset 4px 0 0 var(--warn); }
+  .outcome p { margin: 3px 0 0; }
+  .outcome button { margin-top: 10px; }
+  #about-line { margin: 0 0 18px; }
   #semester-bar { padding: 24px 28px 0; }
   #semester-bar .top { justify-content: flex-start; align-items: center; }
   #semester-bar h2 { margin: 0; font-size: 26px; outline: none; }
@@ -189,11 +227,12 @@
   .key li { display: flex; align-items: center; gap: 7px; }
   .key i { width: 20px; height: 14px; border-radius: 4px; --hue: 250; }
   #years { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); column-gap: 16px; }
-  .year { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 26px; margin-bottom: 28px; min-width: 0; }
+  .year { display: grid; grid-template-rows: subgrid; row-gap: 26px; margin-bottom: 28px; min-width: 0; }
   .year > h3 { margin: 0 0 -14px; font-size: 14px; color: var(--muted); }
   .semester { position: relative; min-width: 0; min-height: 150px; padding: 14px 12px 12px; border-radius: var(--radius); background: var(--panel); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1), box-shadow .25s; }
   .semester.past { background: none; box-shadow: inset 0 0 0 1px var(--line); }
-  .semester.next { box-shadow: 0 0 0 2px var(--gold); border-top-left-radius: 0; }
+  .semester.next { box-shadow: 0 0 0 2px var(--gold); border-top-right-radius: 0; }
+  .semester > .tab { left: auto; right: -2px; } /* clear of the year above it */
   .semester .top { align-items: baseline; margin: 0 4px; }
   .semester h4 { margin: 0; font-size: 17px; font-stretch: 112%; }
   .semester h4 button { padding: 0; border: 0; background: none; font-weight: 750; }
@@ -337,34 +376,35 @@
 </head>
 <body>
 <header hidden>
-  <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2a313b"/><rect x="6" y="6" width="9" height="12" rx="2" fill="#f4c534"/><rect x="17" y="6" width="9" height="7" rx="2" fill="#7fc4ff"/><rect x="17" y="15" width="9" height="11" rx="2" fill="#ff9d86"/><rect x="6" y="20" width="9" height="6" rx="2" fill="#86dba4"/></svg><h1>Course Selector</h1></div>
-  <nav aria-label="Pages"><a href="#years">4-year plan</a><a href="#semester">Semester</a></nav>
-  <div id="account" hidden><button type="button" class="theme" role="switch" aria-label="Dark mode"><span></span></button><span id="user" class="hint"></span><button type="button" id="sign-out">Sign out</button></div>
+  <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2a313b"/><rect x="6" y="6" width="9" height="12" rx="2" fill="#f4c534"/><rect x="17" y="6" width="9" height="7" rx="2" fill="#7fc4ff"/><rect x="17" y="15" width="9" height="11" rx="2" fill="#ff9d86"/><rect x="6" y="20" width="9" height="6" rx="2" fill="#86dba4"/></svg><h1>Plan My Course</h1></div>
+  <nav aria-label="Pages"><a href="#profile">Profile</a><a href="#years">Degree plan</a><a href="#semester">Semester</a></nav>
+  <div id="account" hidden><button type="button" class="theme" role="switch" aria-label="Dark mode"><span></span></button><button type="button" id="user" popovertarget="account-card"></button><button type="button" id="sign-out">Sign out</button></div>
 </header>
 <div id="error" class="alert" role="alert" hidden></div>
 <div id="loading" role="status" aria-label="Loading"><i style="--hue:85;--n:0"></i><i style="--hue:245;--n:1"></i><i style="--hue:30;--n:2"></i><i style="--hue:155;--n:3"></i></div>
 <div id="login" hidden>
   <div class="entry">
     <button type="button" class="theme" role="switch" aria-label="Dark mode"><span></span></button>
-    <h1>Course Selector</h1>
+    <h1>Plan My Course</h1>
     <p class="lead">Find Purdue courses, see what your degree still needs, and get a week without conflicts.</p>
     <h2 id="login-title">Sign in</h2>
     <form id="login-form">
       <div class="field">
-        <label for="username">Username</label>
-        <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="email" id="email-label">Email or username</label>
+        <input id="email" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="email" required>
       </div>
       <div class="field">
-        <label for="password">Password</label>
+        <label for="password" id="password-label">Password</label>
         <div class="secret">
           <input type="password" id="password" autocomplete="current-password" aria-describedby="password-hint" required>
           <button type="button" id="password-show" aria-label="Show password" aria-pressed="false">Show</button>
         </div>
-        <p class="hint" id="password-hint" style="margin:6px 0 0" hidden>At least 8 characters. Don't use your Purdue password. A forgotten password can't be reset, so save it somewhere.</p>
+        <p class="hint" id="password-hint" style="margin:6px 0 0" hidden>At least 8 characters. Don't use your Purdue password.</p>
       </div>
       <button class="primary" id="login-button">Sign in</button>
     </form>
-    <p class="switch"><button type="button" class="link" id="login-switch">Create an account</button></p>
+    <p id="login-sent" role="status" tabindex="-1" hidden></p>
+    <p class="switch"><button type="button" class="link" id="login-switch">Create an account</button><button type="button" class="link" id="login-forgot">Forgot password?</button></p>
     <p class="hint official">Not an official Purdue site.</p>
   </div>
   <div class="poster" aria-hidden="true">
@@ -393,57 +433,99 @@
   <p id="semester-note" class="hint"></p>
 </div>
 <main hidden>
-  <section>
-    <h2><span class="step">1</span>About you</h2>
+  <section id="about">
+    <h2 class="profile-only">Your profile</h2>
+    <p id="about-line" class="hint"></p>
+    <div id="profile-outcome" class="outcome profile-only" role="status" hidden></div>
     <form id="profile">
-      <div class="field">
-        <label for="major">Major</label>
-        <select id="major"></select>
-      </div>
-      <div class="field">
-        <label for="completed">Courses you've completed</label>
-        <div class="combo">
-          <input id="completed" placeholder="CS 180 or calculus" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="completed-options">
-          <ul class="options" id="completed-options" role="listbox" aria-label="Matching courses" hidden></ul>
+      <div class="cards">
+        <div>
+          <div class="card profile-only">
+            <h3>Your degree</h3>
+            <div class="field">
+              <label for="major">Major</label>
+              <select id="major"></select>
+            </div>
+            <div class="row">
+              <div><label for="start">First semester</label><select id="start"></select></div>
+              <div><label for="graduate">Graduation</label><select id="graduate"></select></div>
+            </div>
+            <p id="catalog-note" class="hint" style="margin:10px 0 0" hidden></p>
+          </div>
+          <fieldset class="card profile-only" id="goals" aria-labelledby="goals-title">
+            <h3 id="goals-title">Your goals</h3>
+            <label class="goal"><input type="checkbox" id="fast"><span>Graduate as fast as possible<span class="hint">Fills each semester, up to 18 credits or your own limit.</span></span></label>
+            <label class="goal"><input type="checkbox" id="summers-off"><span>Have summers off<span class="hint" id="summer-hint"></span></span></label>
+            <label class="goal"><input type="checkbox" id="limited"><span>Limited funds<span class="hint">Never suggests more credits in a semester than you set.</span></span></label>
+            <div id="limit" hidden>
+              <label for="max-credits">Most credits in a semester</label>
+              <input type="number" id="max-credits" min="6" max="18" step="1" inputmode="numeric" aria-describedby="limit-hint">
+              <p class="hint" id="limit-hint" style="margin:6px 0 0"></p>
+            </div>
+          </fieldset>
         </div>
-        <div class="chips" id="completed-chips"></div>
-        <p class="hint" id="grade-hint" style="margin:6px 0 0" hidden>Got below a C? Tap the course to mark it. Leave out courses you failed.</p>
-      </div>
-      <div class="field">
-        <label for="interests">Interests</label>
-        <select id="interests"></select>
-        <div class="chips" id="interests-chips"></div>
-      </div>
-      <details id="options">
-        <summary>Campus and times</summary>
-        <div class="field"><label for="campus">Campus</label><select id="campus"></select></div>
-        <fieldset><legend>Days off</legend><div class="days" id="days"></div></fieldset>
-        <div class="row">
-          <div><label for="earliest">Earliest</label><input type="time" id="earliest"></div>
-          <div><label for="latest">Latest</label><input type="time" id="latest"></div>
+        <div>
+          <div class="card profile-only">
+            <h3><label for="completed" style="font:inherit;font-stretch:inherit;margin:0">Courses you've completed</label></h3>
+            <details id="bulk">
+              <summary>Paste from your transcript</summary>
+              <ol class="hint">
+                <li>Open your transcript and sign in to Purdue.</li>
+                <li>Select the rows of a course table and copy them. Transfer and AP credit works too.</li>
+                <li>Paste them here. You can paste several tables at once.</li>
+              </ol>
+              <a class="button" href="https://apps.mypurdue.purdue.edu/StudentSelfService/ssb/academicTranscript#!/maintenance" target="_blank" rel="noopener">Open my Purdue transcript</a>
+              <div class="field"><label for="bulk-text">Copied rows</label><textarea id="bulk-text" spellcheck="false" aria-describedby="bulk-privacy"></textarea>
+                <p class="hint" id="bulk-privacy" style="margin:6px 0 0">Only courses, credits, and whether a grade is below C are saved, not the text or your grades.</p></div>
+              <div class="field"><label for="bulk-term">When you took them</label><select id="bulk-term"></select></div>
+              <button type="button" id="bulk-read">Find courses</button>
+              <div id="bulk-found" role="status" style="margin-top:14px"></div>
+            </details>
+            <div class="combo">
+              <input id="completed" placeholder="CS 180 or calculus" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="completed-options">
+              <ul class="options" id="completed-options" role="listbox" aria-label="Matching courses" hidden></ul>
+            </div>
+            <div class="chips" id="completed-chips"></div>
+            <p class="hint" id="grade-hint" style="margin:6px 0 0" hidden>Got below a C? Tap the course to mark it. Leave out courses you failed.</p>
+          </div>
+          <div class="card profile-only">
+            <h3><label for="interests" style="font:inherit;font-stretch:inherit;margin:0">Interests</label></h3>
+            <select id="interests"></select>
+            <div class="chips" id="interests-chips"></div>
+          </div>
+          <details id="options" class="card">
+            <summary>Campus and times</summary>
+            <div class="field"><label for="campus">Campus</label><select id="campus"></select></div>
+            <fieldset><legend>Days off</legend><div class="days" id="days"></div></fieldset>
+            <div class="row">
+              <div><label for="earliest">Earliest</label><input type="time" id="earliest"></div>
+              <div><label for="latest">Latest</label><input type="time" id="latest"></div>
+            </div>
+          </details>
         </div>
-      </details>
-      <p id="saved" class="hint" role="status" style="margin:0">Changes save by themselves.</p>
+      </div>
+      <p id="saved" class="hint" role="status" style="margin:14px 0 0">Changes save by themselves.</p>
     </form>
   </section>
 
   <section id="four-years">
     <div class="years-head">
       <div>
-        <h2><span class="step">2</span>Open a semester</h2>
+        <h2>Your degree plan</h2>
+        <p id="plan-line" class="hint" style="margin:6px 0 0"></p>
         <ul class="key hint"><li><i class="class done"></i>Done</li><li><i class="class chosen"></i>In your plan</li><li><i class="class suggested"></i>Suggested</li><li id="key-pick"><i class="class pick"></i>Top pick</li><li><i class="class open"></i>You choose</li></ul>
       </div>
       <div class="years-controls">
         <label class="switch-row" title="Names a real course for every open place, from your major and interests"><input type="checkbox" role="switch" id="auto">Auto plot degree</label>
-        <div class="field"><label for="start">First semester</label><select id="start"></select></div>
       </div>
     </div>
+    <div id="years-outcome" class="outcome" hidden></div>
     <div id="years"></div>
     <div id="years-notes" class="years-notes"></div>
   </section>
 
   <section id="pick">
-    <h2><label for="q" style="font:inherit;font-stretch:inherit;margin:0"><span class="step">2</span>Pick courses</label></h2>
+    <h2><label for="q" style="font:inherit;font-stretch:inherit;margin:0"><span class="step">1</span>Pick courses</label></h2>
     <input type="search" id="q" placeholder="CS 251, or a word from the title">
     <p class="hint" style="margin:6px 0 0">This app only uses public information, so some sections may not be listed.</p>
     <h2 id="list-title" style="margin:20px 0 0;font-size:17px">Recommended</h2>
@@ -455,7 +537,7 @@
 
   <div id="right">
   <section id="plan">
-    <h2><span class="step">3</span>Your plan <span id="credits" class="hint"></span></h2>
+    <h2><span class="step">2</span>Your plan <span id="credits" class="hint"></span></h2>
     <div id="problem" class="alert" role="status" hidden></div>
     <div class="scroll"><div class="week" id="week"></div></div>
     <ul class="list" id="chosen"></ul>
@@ -464,6 +546,17 @@
   </div>
 </main>
 <button type="button" id="jump" hidden></button>
+<div id="account-card" popover role="dialog" aria-labelledby="account-title">
+  <h2 id="account-title"></h2>
+  <p id="account-note" class="hint"></p>
+  <form id="email-form">
+    <div class="field"><label for="new-email">New email</label><input type="email" id="new-email" autocomplete="email" required></div>
+    <div class="field"><label for="current-password">Current password</label><input type="password" id="current-password" autocomplete="current-password" required></div>
+    <p id="email-error" class="alert" role="alert" style="margin:12px 0 0" hidden></p>
+    <button class="primary" id="email-save">Save email</button>
+  </form>
+  <button type="button" id="card-sign-out">Sign out</button>
+</div>
 <div id="professor" popover role="dialog" aria-labelledby="professor-name" tabindex="-1" autofocus></div>
 
 <script>
@@ -477,6 +570,10 @@ let gradedMajors = [];
 let interests = [];
 let languages = [];
 let taken = {};
+let goals = {};
+let creditLimit = null;
+let hours = {}; // credits earned, from a pasted transcript
+let otherCredits = [];
 
 const root = document.documentElement;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -646,16 +743,38 @@ function showLogin() {
   $("semester-bar").hidden = true;
 }
 
-let creating = false;
-$("login-switch").onclick = () => {
-  creating = !creating;
-  $("login-title").textContent = $("login-button").textContent = creating ? "Create an account" : "Sign in";
-  $("login-switch").textContent = creating ? "I already have an account" : "Create an account";
-  $("password-hint").hidden = !creating;
-  $("password").autocomplete = creating ? "new-password" : "current-password";
-  $("error").hidden = true;
-  $("username").focus();
+// The sign-in form has four uses. A link from a reset email opens the last one.
+const LOGIN = {
+  signin: { title: "Sign in", button: "Sign in", path: "/api/signin", other: "Create an account" },
+  create: { title: "Create an account", button: "Create an account", path: "/api/signup", other: "I already have an account" },
+  forgot: { title: "Reset your password", button: "Email me a link", path: "/api/forgot", other: "Back to sign in" },
+  reset: { title: "Choose a new password", button: "Save and sign in", path: "/api/reset", other: "Back to sign in" },
 };
+let loginMode = "signin", resetToken = "";
+function setLogin(mode) {
+  loginMode = mode;
+  const asksEmail = mode !== "reset", asksPassword = mode !== "forgot", fresh = mode === "create" || mode === "reset";
+  $("login-title").textContent = LOGIN[mode].title;
+  $("login-button").textContent = LOGIN[mode].button;
+  $("login-switch").textContent = LOGIN[mode].other;
+  $("login-forgot").hidden = mode !== "signin";
+  $("login-form").hidden = false;
+  $("login-sent").hidden = true;
+  $("email").closest(".field").hidden = !asksEmail;
+  $("email").required = asksEmail;
+  $("email").type = mode === "signin" ? "text" : "email"; // older accounts sign in with a username
+  $("email-label").textContent = mode === "signin" ? "Email or username" : "Email";
+  $("password").closest(".field").hidden = !asksPassword;
+  $("password").required = asksPassword;
+  $("password").value = "";
+  $("password-label").textContent = mode === "reset" ? "New password" : "Password";
+  $("password").autocomplete = fresh ? "new-password" : "current-password";
+  $("password-hint").hidden = !fresh;
+  $("error").hidden = true;
+  $(asksEmail ? "email" : "password").focus();
+}
+$("login-switch").onclick = () => setLogin(loginMode === "signin" ? "create" : "signin");
+$("login-forgot").onclick = () => setLogin("forgot");
 
 $("password-show").onclick = () => {
   const show = $("password").type === "password";
@@ -670,9 +789,16 @@ $("login-form").onsubmit = event => {
   $("login-button").disabled = true;
   run(async () => {
     try {
-      await api(creating ? "/api/signup" : "/api/signin", { method: "POST", body: JSON.stringify({
-        username: $("username").value, password: $("password").value,
+      await api(LOGIN[loginMode].path, { method: "POST", body: JSON.stringify({
+        email: $("email").value, password: $("password").value, token: resetToken,
       }) });
+      if (loginMode === "forgot") {
+        $("login-form").hidden = true;
+        $("login-sent").textContent = `If an account uses ${$("email").value.trim()}, a link is on its way. It works for 30 minutes. Check your spam folder too. An account that only has a username can't be reset.`;
+        $("login-sent").hidden = false;
+        $("login-sent").focus();
+        return;
+      }
       const blocks = [...document.querySelectorAll(".poster div")];
       clearInterval(shuffling);
       if (!calm.matches) {
@@ -686,7 +812,33 @@ $("login-form").onsubmit = event => {
     }
   });
 };
-$("sign-out").onclick = () => run(async () => { if (saveTimer) await saveProfile(); await api("/api/signout", { method: "POST" }); location.reload(); });
+$("sign-out").onclick = $("card-sign-out").onclick = () => run(async () => { if (saveTimer) await saveProfile(); await api("/api/signout", { method: "POST" }); location.reload(); });
+
+function showAccount({ email, username }) {
+  $("user").textContent = email || username;
+  $("user").setAttribute("aria-label", `Account: ${email || username}`);
+  $("account-title").textContent = email ? "Your account" : "Add your email";
+  $("account-note").textContent = email ? `You sign in with ${email}${username ? ` or ${username}` : ""}.`
+    : `You sign in with ${username}. With an email, you can reset a forgotten password.`;
+}
+$("email-form").onsubmit = async event => {
+  event.preventDefault();
+  $("email-save").disabled = true;
+  $("email-error").hidden = true;
+  try {
+    const { email } = await api("/api/email", { method: "PUT", body: JSON.stringify({ email: $("new-email").value, password: $("current-password").value }) });
+    account = { ...account, email };
+    showAccount(account);
+    $("email-form").reset();
+    $("account-note").textContent = `Saved. ${$("account-note").textContent}`;
+  } catch (e) {
+    $("email-error").textContent = e.message;
+    $("email-error").hidden = false;
+  } finally {
+    $("email-save").disabled = false;
+  }
+};
+let account;
 
 // Runs an action, showing its error at the top of the page if it fails.
 async function run(action) {
@@ -1026,7 +1178,7 @@ function light(id) {
 }
 function showCredits() {
   delete $("credits").dataset.held;
-  count($("credits"), plan.credits, n => plan.courses.length ? `${n} credit${n === 1 ? "" : "s"}` : "");
+  count($("credits"), plan.credits, n => plan.courses.length ? `${n} credit${n === 1 ? "" : "s"}${creditLimit && n > creditLimit ? `, over your limit of ${creditLimit}` : ""}` : "");
   $("jump").textContent = `Your plan${plan.courses.length ? ` · ${credits(plan.credits)}` : ""}`;
 }
 
@@ -1271,7 +1423,7 @@ async function refreshList() {
   const hasProfile = completed.length || interests.length || plan.requirements;
   $("list-note").textContent = q || core
     ? (courses.length === 60 ? (core ? "Showing the first 60. Search to narrow this list." : "Showing the first 60. Add a course number to narrow it.") : courses.length ? "" : "Nothing matches on this campus and term.")
-    : courses.length ? "Courses from your 4-year plan come first. All of these fit your week. Check prerequisites before you register."
+    : courses.length ? "Courses from your degree plan come first. All of these fit your week. Check prerequisites before you register."
     : plan.problem ? "Fix the problem in your plan to see courses that fit it."
     : hasProfile ? "Nothing fits. Try other interests, or loosen your days and times."
     : "Fill in your major, completed courses or interests to get recommendations.";
@@ -1285,7 +1437,15 @@ function renderState(state) {
     select.value = value;
   };
   semester ??= state.semester;
-  fill($("start"), state.starts.map(t => [t.code, t.name]), p.start);
+  goals = state.goals;
+  creditLimit = p.maxCredits;
+  fill($("start"), goals.starts.map(t => [t.code, t.name]), p.start);
+  fill($("graduate"), [["", goals.usualIsFour ? `Four years (${goals.usual})` : `Next spring (${goals.usual})`], ...goals.graduations.map(t => [t.code, t.name])], p.graduate || "");
+  $("fast").checked = p.fast;
+  $("summers-off").checked = p.summersOff;
+  $("limited").checked = p.maxCredits !== null;
+  if (document.activeElement !== $("max-credits")) $("max-credits").value = p.maxCredits ?? "";
+  renderGoals();
   if (semester?.term !== state.semester.term) { browsing = null; $("q").value = ""; }
   semester = state.semester;
   renderSemester();
@@ -1302,17 +1462,73 @@ function renderState(state) {
   completed = p.completed;
   lowGrades = p.lowGrades;
   taken = p.taken;
+  hours = p.hours;
+  otherCredits = p.otherCredits;
+  const when = $("bulk-term").value;
+  fill($("bulk-term"), [["", "Use the headings, or not sure"], ...goals.over.map(t => [t.code, t.name])], when);
+  if ($("bulk-term").selectedIndex < 0) $("bulk-term").value = "";
   languages = state.languages;
   $("auto").checked = p.auto;
   gradedMajors = state.gradedMajors;
   interests = p.interests;
   renderCompleted();
   renderInterests();
+  renderAbout();
   $("earliest").value = p.earliest > 0 ? toInput(p.earliest) : "";
   $("latest").value = p.latest < 1440 ? toInput(p.latest) : "";
   document.querySelectorAll("#days input").forEach(box => box.checked = p.daysOff.includes(+box.value));
   plan = state.plan;
   renderPlan();
+}
+
+function renderGoals() {
+  $("limit").hidden = !$("limited").checked;
+  const limit = +$("max-credits").value;
+  $("limit-hint").textContent = "Purdue charges one price for 8 or more credits in fall and spring, so a limit above 7 spreads out the work but doesn't lower a semester's tuition, and extra semesters cost more. "
+    + (limit && limit < 12 ? "Under 12 credits isn't full time, which can reduce financial aid. " : "") + "Ask the Bursar or your aid office first.";
+  $("summer-hint").textContent = $("summers-off").checked ? "No summer classes are suggested."
+    : goals.summerClasses ? "Summers are in your plan, with up to 9 credits each." : "Summers are in your plan, but no summer classes are loaded yet, so none are suggested.";
+  $("catalog-note").hidden = goals.catalog === goals.guides;
+  $("catalog-note").textContent = catalogNote();
+}
+const catalogNote = () => `Starting then usually puts you under Purdue's ${goals.catalog} catalog. This app has the ${goals.guides} requirements, so check with your advisor for differences.`;
+
+// Who the plan is for, in one line, on the pages where the profile isn't shown.
+function renderAbout() {
+  const edit = () => el("a", { href: "#profile", textContent: "Edit profile", style: "color:var(--accent)" });
+  const wants = [$("fast").checked && "as fast as possible", !$("summers-off").checked && "with summers", creditLimit && `up to ${creditLimit} credits a semester`].filter(Boolean);
+  const line = `${$("major").value || "No major chosen"}, ${semester.terms[0].name} to ${semester.terms.at(-1).name}${wants.length ? `, ${wants.join(", ")}` : ""}. `;
+  $("plan-line").replaceChildren(line, edit());
+  $("about-line").replaceChildren(...(page === "profile" ? ["Your degree plan follows what you set here."] : [line, edit()]));
+}
+
+// When the plan finishes the degree, and what to change if it doesn't.
+function renderOutcome(data) {
+  const { finish, later, missing, unplaced } = data.outcome;
+  const last = data.semesters.at(-1);
+  const move = (term, text) => {
+    const button = el("button", { type: "button", textContent: text });
+    button.onclick = () => { $("graduate").value = term.code; changed(); };
+    return button;
+  };
+  const blank = data.semesters.some(s => s.past && !s.done.length && !s.chosen.length) && !data.credit.length && !data.otherCredits.length;
+  const content = () => {
+    if (finish) return [el("strong", { textContent: `This plan finishes in ${finish.name}.` }),
+      finish.code < last.term ? el("p", { className: "hint", textContent: `That's before your graduation date, ${last.name}.` }) : null,
+      finish.code < last.term && [...$("graduate").options].some(o => o.value === finish.code) ? move(finish, `Set graduation to ${finish.name}`) : null];
+    const left = [missing ? `about ${missing} credits` : "", unplaced.length > 4 ? `${unplaced.length} courses` : unplaced.join(", ")].filter(Boolean).join(" and ");
+    const ideas = [!$("fast").checked && "fuller semesters", $("summers-off").checked && goals.summerClasses && "summer classes", creditLimit && "a higher credit limit"].filter(Boolean);
+    return [el("strong", { textContent: `This plan doesn't finish by ${last.name}.` }),
+      el("p", { className: "hint", textContent: `Left over: ${left}. ${blank ? "Some past semesters are empty, so add the courses you've completed. " : ""}`
+        + (later ? `At this pace you'd finish by ${later.name}.` : "It doesn't fit in any graduation date the app offers.")
+        + (ideas.length ? ` To finish sooner, try ${ideas.join(" or ")}.` : "") }),
+      later ? move(later, `Set graduation to ${later.name}`) : null];
+  };
+  for (const id of ["years-outcome", "profile-outcome"]) {
+    $(id).hidden = !$("major").value || !finish && !missing && !unplaced.length;
+    $(id).classList.toggle("short", !finish);
+    $(id).replaceChildren(...($(id).hidden ? [] : content().filter(Boolean)));
+  }
 }
 
 $("days").append(...DAYS.slice(0, 5).map((d, i) => el("label", {}, el("input", { type: "checkbox", value: i }), ` ${d}`)));
@@ -1326,12 +1542,11 @@ function renderChips(box, items, onRemove) {
   }));
 }
 
-// Each finished course, with when it was taken. "Not sure" leaves the four-year page to place it.
+// Each finished course, with when it was taken. "Not sure" leaves the degree plan page to place it.
 function renderCompleted() {
   // Grades only matter in majors that need a C or better.
   const graded = gradedMajors.includes($("major").value);
   $("grade-hint").hidden = !graded || !completed.length;
-  const over = semester.terms.filter(t => t.over);
   $("completed-chips").replaceChildren(...completed.map((code, i) => {
     const low = graded && lowGrades.includes(code);
     const name = graded ? el("button", { type: "button", className: "grade", textContent: low ? `${code} below C` : code }) : el("span", { textContent: code });
@@ -1346,7 +1561,7 @@ function renderCompleted() {
       };
     }
     const when = el("select", {}, el("option", { value: "", textContent: "When?" }),
-      ...over.map(t => el("option", { value: t.code, textContent: t.name })), el("option", { value: "credit", textContent: "AP or transfer" }));
+      ...goals.over.map(t => el("option", { value: t.code, textContent: t.name })), el("option", { value: "credit", textContent: "AP or transfer" }));
     when.value = taken[code] || "";
     if (when.selectedIndex < 0) when.value = "";
     when.setAttribute("aria-label", `When you took ${code}`);
@@ -1361,13 +1576,67 @@ function renderCompleted() {
       completed = completed.filter(c => c !== code);
       lowGrades = lowGrades.filter(c => c !== code);
       delete taken[code];
+      delete hours[code];
       renderCompleted();
       changed();
       $("completed").focus();
     };
     return el("div", { className: "took" }, name, when, remove);
+  }), ...otherCredits.map(c => {
+    const remove = el("button", { type: "button", textContent: "×" });
+    remove.setAttribute("aria-label", `Remove ${c.code} ${c.title}`);
+    remove.onclick = () => {
+      otherCredits = otherCredits.filter(o => o !== c);
+      renderCompleted();
+      changed();
+      $("completed").focus();
+    };
+    return el("div", { className: "took", title: "Counts toward your total credits, not a specific requirement" },
+      el("span", { textContent: c.code }), el("span", { className: "note", textContent: `${c.title}, ${credits(c.credits)}` }), remove);
   }));
 }
+
+// Courses from a pasted transcript, shown first and added only when the student agrees.
+$("bulk-read").onclick = async () => {
+  const button = $("bulk-read"), box = $("bulk-found");
+  button.disabled = true;
+  try {
+    const found = await api("/api/transcript", { method: "POST", body: JSON.stringify({ text: $("bulk-text").value }) });
+    const chosen = $("bulk-term").value;
+    const over = new Map(goals.over.map(t => [t.code, t.name]));
+    // A heading in the text wins over the menu.
+    const when = c => c.taken === "credit" ? "credit" : over.has(c.taken) ? c.taken : c.taken ? "" : chosen;
+    const row = (code, title, note) => el("li", {}, el("span", {}, el("strong", { textContent: code }), ` ${title}`), el("span", { className: "note", textContent: note }));
+    const total = found.courses.length + found.other.length;
+    const add = el("button", { type: "button", className: "primary", textContent: `Add ${total} course${total === 1 ? "" : "s"}` });
+    add.onclick = () => {
+      const codes = found.courses.map(c => c.code);
+      completed = [...new Set([...completed, ...codes])].sort();
+      lowGrades = [...lowGrades.filter(c => !codes.includes(c)), ...found.courses.filter(c => c.low).map(c => c.code)];
+      hours = { ...hours, ...Object.fromEntries(found.courses.map(c => [c.code, c.credits])) };
+      taken = { ...taken, ...Object.fromEntries(found.courses.filter(when).map(c => [c.code, when(c)])) };
+      const same = (a, b) => a.code === b.code && a.title === b.title;
+      otherCredits = [...otherCredits.filter(o => !found.other.some(c => same(o, c))), ...found.other];
+      $("bulk-text").value = "";
+      box.replaceChildren(el("p", { className: "hint", style: "margin:0", textContent: `Added ${total}. Paste another table, or check the list below.` }));
+      renderCompleted();
+      changed();
+      $("bulk-text").focus();
+    };
+    const list = (title, items) => items.length ? [el("strong", { textContent: title }), el("ul", { className: "found" }, ...items)] : [];
+    const place = c => [when(c) === "credit" ? "AP or transfer" : over.get(when(c)), c.low && "below C", credits(c.credits)].filter(Boolean).join(", ");
+    box.replaceChildren(...(total || found.skipped.length ? [
+      ...list("Found", found.courses.map(c => row(c.code, c.title, place(c)))),
+      ...list("Counts toward total credits only", found.other.map(c => row(c.code, c.title, credits(c.credits)))),
+      ...list("Not added", found.skipped.map(c => row(c.code, "", c.why))),
+      ...(total ? [add] : []),
+    ] : [el("p", { className: "alert", textContent: "No courses found. Copy whole rows from the table, including the subject, number and grade." })]));
+  } catch (e) {
+    box.replaceChildren(el("p", { className: "alert", textContent: e.message }));
+  } finally {
+    button.disabled = false;
+  }
+};
 
 // The dropdown lists the chosen major's interests. Ones already picked stay
 // when the major changes, so interests from two majors can be combined.
@@ -1472,11 +1741,17 @@ $("completed").onkeydown = event => {
 let edits = 0, saveTimer = null;
 const profileBody = () => JSON.stringify({
   start: $("start").value,
+  graduate: $("graduate").value || null,
+  fast: $("fast").checked,
+  summersOff: $("summers-off").checked,
+  maxCredits: $("limited").checked ? creditLimit : null,
   auto: $("auto").checked,
   taken,
   campus: $("campus").value,
   completed,
   lowGrades,
+  hours,
+  otherCredits,
   major: $("major").value,
   interests,
   daysOff: [...document.querySelectorAll("#days input:checked")].map(b => +b.value),
@@ -1496,8 +1771,9 @@ async function saveProfile() {
   try {
     const state = await inOrder(() => api("/api/profile", { method: "PUT", body: profileBody() }));
     if (edit !== edits) return; // changed again; that save is on its way
-    if (state.semester.term !== semester.term || state.profile.start !== semester.terms[0].code) renderState(state); // other semesters
-    else { plan = state.plan; renderPlan(); }
+    const terms = s => JSON.stringify([s.semester?.terms ?? semester.terms, s.goals ?? goals]);
+    if (state.semester.term !== semester.term || terms(state) !== terms({})) renderState(state); // other semesters
+    else { creditLimit = state.profile.maxCredits; renderAbout(); plan = state.plan; renderPlan(); }
     $("saved").textContent = "Saved";
   } catch (e) {
     if (edit === edits) $("saved").textContent = "Not saved yet.";
@@ -1509,7 +1785,15 @@ $("profile").onsubmit = event => {
   event.preventDefault();
   run(async () => { if ($("completed").value.trim()) addTyped(); await saveProfile(); });
 };
-for (const id of ["start", "auto", "campus", "earliest", "latest", "days"]) $(id).addEventListener("change", changed);
+$("goals").addEventListener("change", event => {
+  if (event.target === $("limited")) $("max-credits").value = $("limited").checked ? 12 : "";
+  // A cleared or impossible limit goes back to the nearest one that works.
+  if ($("limited").checked) $("max-credits").value = creditLimit = Math.min(18, Math.max(6, Math.round(+$("max-credits").value) || 12));
+  else creditLimit = null;
+  renderGoals();
+  changed();
+});
+for (const id of ["start", "graduate", "auto", "campus", "earliest", "latest", "days"]) $(id).addEventListener("change", changed);
 // Leaving the page straight after a change still saves it.
 addEventListener("pagehide", () => {
   if (saveTimer) fetch("/api/profile", { method: "PUT", body: profileBody(), headers: { "Content-Type": "application/json" }, keepalive: true });
@@ -1518,7 +1802,9 @@ addEventListener("pagehide", () => {
 // --- Pages -------------------------------------------------------------------
 
 let semester, page;
-const refresh = () => page === "years" ? loadYears() : refreshList();
+const PAGES = { profile: "Profile", years: "Degree plan", semester: "Semester" };
+const pageFor = hash => hash.slice(1) in PAGES ? hash.slice(1) : "years";
+const refresh = () => page === "semester" ? refreshList() : loadYears();
 
 function setPage(name) {
   page = document.body.dataset.page = document.querySelector("main").dataset.page = name;
@@ -1526,7 +1812,8 @@ function setPage(name) {
   document.querySelectorAll("nav a").forEach(a => {
     if (a.hash === `#${name}`) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  document.title = `${name === "years" ? "4-year plan" : semester.name} | Course Selector`;
+  document.title = `${name === "semester" ? semester.name : PAGES[name]} | Plan My Course`;
+  if (semester.terms && goals.starts) renderAbout();
 }
 
 // Changes page while one box grows into another.
@@ -1571,16 +1858,21 @@ async function openSemester(term, box) {
 }
 
 addEventListener("hashchange", () => run(async () => {
+  if (location.hash.startsWith("#reset=")) return location.reload(); // a link opened in this tab
   if (!semester) return;
-  const name = location.hash === "#semester" ? "semester" : "years";
+  const name = pageFor(location.hash), from = page;
   if (name === page) return;
   if (saveTimer) await saveProfile();
-  if (name === "semester") {
-    await turn(semesterBox(), () => { setPage(name); scrollTo(0, 0); }, () => $("plan"));
+  if (name === "profile") {
+    setPage(name);
+    scrollTo(0, 0);
+    await loadYears();
+  } else if (name === "semester") {
+    await turn(from === "years" ? semesterBox() : null, () => { setPage(name); scrollTo(0, 0); }, () => $("plan"));
     await refreshList();
   } else {
     const data = await api("/api/years");
-    await turn($("plan"), () => { setPage(name); renderYears(data); scrollTo(0, 0); }, semesterBox);
+    await turn(from === "semester" ? $("plan") : null, () => { setPage(name); renderYears(data); scrollTo(0, 0); }, semesterBox);
   }
 }));
 
@@ -1603,7 +1895,7 @@ let yearsRequest = 0;
 async function loadYears() {
   const request = ++yearsRequest;
   const data = await api("/api/years");
-  if (request === yearsRequest && page === "years") renderYears(data);
+  if (request === yearsRequest && page !== "semester") renderYears(data);
 }
 
 function renderYears(data) {
@@ -1630,19 +1922,28 @@ function renderYears(data) {
       s.next ? el("div", { className: "tab", textContent: "Up next" }) : null,
       el("div", { className: "top" }, el("h4", {}, open), el("span", { className: "note", textContent: s.credits ? `${s.credits} cr` : "" })),
       items.length ? el("ul", {}, ...items.map(([kind, c], i) => item(kind, c, before, n + i)))
-        : el("p", { className: "hint", style: "margin:10px 4px 0", textContent: s.past ? "Add your completed courses to fill this in." : "Nothing here yet." }));
+        : el("p", { className: "hint", style: "margin:10px 4px 0", textContent: s.past ? "Add your completed courses to fill this in."
+          : data.outcome.finish && s.term > data.outcome.finish.code ? "Your degree is done by now."
+          : s.term.endsWith("30") ? "Nothing planned. Open it to add a summer class." : "Nothing here yet." }));
     node.dataset.term = s.term;
     open.onclick = () => run(() => openSemester(s.term, node));
     return node;
   };
-  glide($("years"), ".class", before => $("years").replaceChildren(...[0, 1, 2, 3].map(y => el("div", { className: "year" },
-    el("h3", { textContent: `Year ${y + 1}` }), ...data.semesters.slice(y * 2, y * 2 + 2).map((s, i) => box(s, before, y * 2 + i))))));
+  // One column a year, with as many rows as the busiest year has semesters.
+  const years = Object.values(Object.groupBy(data.semesters, s => s.year));
+  const rows = 1 + Math.max(...years.map(y => y.length));
+  let n = 0;
+  glide($("years"), ".class", before => $("years").replaceChildren(...years.map(list => el("div", { className: "year", style: `grid-row:span ${rows}` },
+    el("h3", { textContent: `Year ${list[0].year}` }), ...list.map(s => box(s, before, n++))))));
+  renderOutcome(data);
 
   $("key-pick").hidden = !$("auto").checked;
   const note = text => el("p", { className: "hint", textContent: text });
   $("years-notes").replaceChildren(...[
-    data.unplaced.length ? el("p", { className: "alert", textContent: `No room in the semesters left for: ${data.unplaced.join(", ")}. Take more credits in some semesters, or plan on extra time.` }) : null,
+    data.outside.length ? note(`Courses you added in semesters that aren't in this plan any more: ${data.outside.join(", ")}. They come back if you change your dates or summers back.`) : null,
+    goals.catalog !== goals.guides && data.checked ? note(catalogNote()) : null,
     data.credit.length ? note(`AP and transfer credit: ${data.credit.join(", ")}.`) : null,
+    data.otherCredits.length ? note(`Other credit, counted toward the total only: ${data.otherCredits.map(c => `${c.code} ${c.title}`).join(", ")}.`) : null,
     data.before.length ? note(`Finished before you start: ${data.before.join(", ")}.`) : null,
     !$("major").value ? note("Choose your major to fill in the rest.")
       : !data.checked ? note("Only Purdue's core is suggested here. This app has course lists for College of Science majors, so add your major's courses yourself.") : null,
@@ -1657,6 +1958,12 @@ $("q").oninput = () => { clearTimeout(typing); typing = setTimeout(() => run(ref
 
 run(async () => {
   let state;
+  if (location.hash.startsWith("#reset=")) {
+    resetToken = location.hash.slice(7);
+    history.replaceState(null, "", location.pathname); // keeps the secret out of the history
+    showLogin();
+    return setLogin("reset");
+  }
   try {
     state = await api("/api/state");
   } catch (e) {
@@ -1666,12 +1973,15 @@ run(async () => {
     throw e;
   }
   $("loading").hidden = true;
-  $("user").textContent = state.user;
+  account = { email: state.email, username: state.username };
+  showAccount(account);
   document.querySelector("header").hidden = false;
   $("account").hidden = false;
   document.querySelector("main").hidden = false;
   semester = state.semester;
-  setPage(location.hash === "#semester" ? "semester" : "years");
+  // Someone new starts with their profile, because everything else depends on it.
+  if (!location.hash && !state.profile.major) history.replaceState(null, "", "#profile");
+  setPage(pageFor(location.hash));
   // Open these if they're narrowing the timetable, so it's clear why.
   const { daysOff, earliest, latest } = state.profile;
   $("options").open = daysOff.length > 0 || earliest > 0 || latest < 1440;

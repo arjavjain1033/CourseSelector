@@ -1,4 +1,4 @@
-# Course Selector
+# Plan My Course
 
 Search Purdue courses, build a timetable without conflicts, and get recommendations.
 Course data comes from [Purdue.io](https://api.purdue.io) and is stored in MongoDB.
@@ -15,7 +15,8 @@ Course data comes from [Purdue.io](https://api.purdue.io) and is stored in Mongo
 
 Then open http://127.0.0.1:5000. `python sync.py` loads the next fall or spring term.
 The second one loads an earlier term by its code (202710 is fall 2026), because the
-4-year plan needs one fall and one spring. Run `python sync.py` again to refresh,
+degree plan needs one fall and one spring. To plan summer classes too, load the newest
+summer, such as `python sync.py --term 202630` for summer 2026. Run `python sync.py` again to refresh,
 and each time Purdue publishes a new term.
 
 To use MongoDB Atlas instead of Docker, create a file named `.env` containing
@@ -33,29 +34,67 @@ Git ignores `.env`; never commit it, because it contains your password.
 | `recommend.py` | Scores courses; change the weights in `score()` |
 | `requirements.py` | College of Science major requirements (2025-2026 guides) and how they're checked |
 | `progression.py`, `progression.json` | Which courses to mark "Important": the semester, prerequisites and critical courses in the degree guides |
-| `roadmap.py` | The suggested four-year plan: which semester each remaining course goes in |
+| `roadmap.py` | The suggested degree plan: the student's semesters, how much each one holds, and which one each remaining course goes in |
 | `autoplot.py` | Auto plot: the best real course for each open requirement and elective |
 | `core.py` | Core requirements shared by all science majors, such as language and culture |
 | `core_lists.py` | Downloads Purdue's approved course lists into `core_lists.json`; run it before a new term |
-| `accounts.py` | Usernames, passwords and sign-ins |
+| `transcript.py` | Finds courses in rows pasted from Purdue's transcript page |
+| `accounts.py`, `mailer.py` | Emails, passwords, sign-ins and reset emails |
 | `majors.py` | Interests for each major; run it to check them against the courses |
 | `app.py`, `static/index.html` | Web app |
 
 Collections: `offerings` (one document per course per term, with its sections),
 `catalog` (every course code and title, for autofill), `terms`, `instructors` and `professors` (cached teaching history), `ratings` (cached for a week),
-`profiles` (one per account), `users`, `sessions` and `attempts` (recent wrong passwords).
+`profiles` (one per account), `users`, `sessions`, `resets` (unused reset links) and `attempts` (recent wrong passwords and reset emails).
 
 ## Accounts
 
 Anyone who can open the site can create an account, and each account has its own
 profile and plan. Passwords are stored only as salted hashes. A sign-in lasts 30
-days. After 10 wrong passwords, a username has to wait 15 minutes.
+days. After 10 wrong passwords, an account has to wait 15 minutes.
 
-There is no email, so a forgotten password can't be reset from the site.
+People sign in with an email. Accounts from before emails keep their username, and can add
+an email by clicking their name at the top of the page. "Forgot password?" emails a link that works
+once, for 30 minutes, and signs the account out everywhere else. Emails aren't confirmed when
+someone signs up, so whoever owns a mistyped address could reset that account.
 
-## The two pages
+Sending email needs a mailbox. Put these in `.env`, and in Vercel's environment variables:
 
-"4-year plan" shows eight semesters. Solid courses are ones you added, dashed ones are
+| Setting | Value |
+| --- | --- |
+| `MAIL_USER` | The address to send from |
+| `MAIL_PASSWORD` | For Gmail, an app password (needs 2-Step Verification), not the normal password |
+| `MAIL_HOST`, `MAIL_PORT` | Only if it isn't Gmail. Port 465 or 587 |
+| `MAIL_FROM` | Only if the sender's address isn't `MAIL_USER` |
+| `SITE_URL` | The hosted site's address, such as `https://example.vercel.app`, for links in emails |
+
+`.env.example` has these ready to copy. Restart the app after changing `.env`, then send
+yourself a test with `python mailer.py you@example.com`, which says what's wrong if it fails.
+
+## The three pages
+
+"Profile" holds the major, first semester, graduation date, goals, completed courses and
+interests. New accounts start there. Students can start in a fall or spring, from six years
+ago to two years ahead. The goals can be combined:
+
+| Goal | What it does |
+| --- | --- |
+| Graduate as fast as possible | Fills semesters up to 18 credits, and takes long chains of prerequisites first |
+| Have summers off | On unless changed. When off, summers join the plan with about 6 credits, or up to 9 in a hurry |
+| Limited funds | Never suggests more than the student's own limit, from 6 to 18 credits a semester |
+
+"Paste from your transcript" adds completed courses in bulk, from class tables and from transfer
+or AP credit. The student checks the list before it's added. Failed, withdrawn and unfinished
+courses are left out, and the last grade counts for a retake. Credit without a course number,
+such as HIST 1XXXX, only counts toward the 120 credits. The pasted text and grades aren't saved,
+only the courses, their credits, when they were taken and whether a grade was below C.
+
+The app says when the plan finishes. If it doesn't finish by the graduation date, it says what
+is left over and finds the first date that works. The degree guides' eight semesters are
+stretched or squeezed to fit the student's. The credit sizes are set at the top of
+`roadmap.py`; they are this app's own choices, not Purdue rules.
+
+"Degree plan" shows every semester until graduation. Solid courses are ones you added, dashed ones are
 suggestions, and plain dashed boxes are places for a course you choose. Suggestions follow
 the degree guide's semesters, keep prerequisites in order, skip seasons a course isn't
 offered in, and move when you add or finish something. Click a semester to open it in the
@@ -73,6 +112,11 @@ it off to choose those places yourself. It knows the prerequisites in the degree
 and any checked with Purdue, but not the rest, or which classes are reserved.
 
 ## Limits
+
+Every student gets the 2025-2026 requirements, whatever year they start. The app says so when
+their first year usually falls under a different catalog. Goals change the plan, not the
+"Important" marks. Summer suggestions come from the newest summer loaded, and
+the next one may differ.
 
 Completed courses without a semester are placed in the degree guide's order. Courses without known credit hours count as 3.
 
