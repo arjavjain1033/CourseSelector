@@ -16,7 +16,7 @@ Course data comes from [Purdue.io](https://api.purdue.io) and is stored in Mongo
 Then open http://127.0.0.1:5000. `python sync.py` loads the next fall or spring term.
 The second one loads an earlier term by its code (202710 is fall 2026), because the
 degree plan needs one fall and one spring. To plan summer classes too, load the newest
-summer, such as `python sync.py --term 202630` for summer 2026. Run `python sync.py` again to refresh,
+summer, such as `python sync.py --term 202730` for summer 2027. Run `python sync.py` again to refresh,
 and each time Purdue publishes a new term.
 
 To use MongoDB Atlas instead of Docker, create a file named `.env` containing

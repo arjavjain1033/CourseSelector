@@ -535,6 +535,8 @@
   .week .hour { color: #a0a9b5; border-top: 1px solid #2c3540; padding-top: 2px; font-variant-numeric: tabular-nums; }
   .block { margin: 1px 2px 1px 3px; padding: 1px 7px; border-radius: 6px; overflow: hidden; line-height: 1.2; }
   .week .block { cursor: pointer; }
+  .week .shared { margin-right: 0; padding: 1px 3px; }
+  .week .shared > * { font-size: 11px; white-space: normal; }
   .arriving { visibility: hidden; }
   .week .ghost { border: 2px dashed oklch(.8 .135 var(--hue)); padding: 0 5px; background: oklch(.8 .135 var(--hue) / .18); color: oklch(.9 .07 var(--hue)); }
   .flyer { position: fixed; z-index: 9; left: 0; top: 0; padding: 5px 12px; border-radius: 8px; font-weight: 750; font-stretch: 88%; pointer-events: none; }
@@ -1112,6 +1114,10 @@ function pickHues() {
   plan.courses.forEach(c => hues.set(c.id, hueOf(c)));
 }
 
+// Summer classes run in different sessions, so their dates matter. Another summer's dates would only mislead.
+const session = m => semester.term.endsWith("30") && !semester.estimate && m.from && m.to && m.from !== m.to
+  ? `${shortDate(m.from)} to ${shortDate(m.to)}` : "";
+
 // Changes run one at a time, so an older answer never replaces a newer plan.
 let queue = Promise.resolve();
 const inOrder = change => queue = queue.catch(() => {}).then(change);
@@ -1437,7 +1443,7 @@ function renderPlan() {
     const item = el("li", { onpointerenter: e => { if (e.pointerType === "mouse") light(course.id); }, onpointerleave: () => light(null) },
       el("div", { className: "top" }, el("div", {}, ...details(course, hueOf(course))), remove),
       ...course.sections.map(s => el("div", { className: "note", textContent:
-        `${s.type}${semester.estimate ? "" : `, CRN ${s.crn}`}${s.locked ? " (your choice)" : ""}: ` + (s.meetings.map(m => [when(m), m.room].filter(Boolean).join(", ")).join("; ") || "no meetings") })),
+        `${s.type}${semester.estimate ? "" : `, CRN ${s.crn}`}${s.locked ? " (your choice)" : ""}: ` + (s.meetings.map(m => [when(m), session(m), m.room].filter(Boolean).join(", ")).join("; ") || "no meetings") })),
       more(course, "plan"));
     item.dataset.key = course.id;
     item.style.setProperty("--hue", hueOf(course));
@@ -1574,11 +1580,20 @@ function renderWeek(shownPlan = plan, extra = null) {
     const name = `${b.course.id} ${b.s.type}`;
     return { ...b, key: `${name} ${counts[name] = (counts[name] || 0) + 1}` };
   });
+  // Two classes can share a time in different summer sessions. They go side by side, the earlier one first.
+  const sharing = b => keyed.filter(o => o.day === b.day && o.m.start < b.m.end && b.m.start < o.m.end)
+    .sort((a, b) => (a.m.from || "").localeCompare(b.m.from || "") || a.key.localeCompare(b.key));
   glide(week, ".block", before => {
     let fresh = 0;
-    for (const { course, s, m, day, key } of keyed) {
-      const block = el("div", { className: "block", title: `${course.code} ${s.type}, ${when(m)}, ${m.room}` },
-        el("strong", { textContent: course.code }), el("div", { textContent: s.type }), el("div", { textContent: m.room || "" }));
+    for (const b of keyed) {
+      const { course, s, m, day, key } = b, lanes = sharing(b);
+      const block = el("div", { className: "block", title: [`${course.code} ${s.type}`, when(m), session(m), m.room].filter(Boolean).join(", ") },
+        el("strong", { textContent: course.code }), el("div", { textContent: lanes.length > 1 && session(m) ? session(m) : s.type }), el("div", { textContent: m.room || "" }));
+      if (lanes.length > 1) {
+        block.classList.add("shared");
+        block.style.width = `calc(${100 / lanes.length}% - 3px)`;
+        block.style.marginLeft = `calc(${100 / lanes.length * lanes.indexOf(b)}% + 2px)`;
+      }
       block.style.gridArea = `${line(m.start)} / ${day + 2} / ${line(m.end)}`;
       block.style.setProperty("--hue", hueOf(course));
       block.dataset.course = course.id;
