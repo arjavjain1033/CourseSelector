@@ -187,6 +187,14 @@ search, and updates our copy. It never runs by itself. That search isn't a
 documented API and may change. The next `sync.py` replaces what it saved.
 Check everything in the registration system before you register.
 
+## Usage statistics
+
+The page sends a short list of events to PostHog (search `index.html` for `track(`), tied to a random
+id for each account. It never sends names, emails, courses, grades or typed text, and automatic
+capture and recordings are off. Nothing is sent from a local run. To try it locally, run
+`localStorage.setItem("usage-test", 1)` in the browser's console; those events have `test: true`.
+What's shared is explained at `/privacy`, so update `static/privacy.html` when the events change.
+
 ## Tests
 
     python -m pytest

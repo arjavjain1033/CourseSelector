@@ -162,6 +162,15 @@ def test_an_email_can_only_be_used_once(browser):
     assert again.get("/api/state").status_code == 401
 
 
+def test_usage_ids_are_random_and_stay(browser, db):
+    client = browser()
+    client.post("/api/signup", json=LOGIN)
+    first = client.get("/api/state").json["visitor"]
+    assert len(first) == 24 and first == client.get("/api/state").json["visitor"]
+    assert first not in db.users.find_one({"username": "student_1"})["_id"]
+    assert browser().get("/privacy").status_code == 200  # without an account
+
+
 def test_usernames(browser, db):
     db.users.insert_one({"_id": "old_name", "password": "x"})  # from before emails
     client = browser()

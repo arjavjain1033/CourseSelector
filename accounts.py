@@ -125,6 +125,12 @@ def names(user):
     return found.get("email"), found.get("username") or (user if USERNAME.fullmatch(user) else None)
 
 
+def visitor(user):
+    """A random id for usage statistics, which says nothing about whose account it is."""
+    db.users.update_one({"_id": user, "visitor": {"$exists": False}}, {"$set": {"visitor": secrets.token_hex(12)}})
+    return (db.users.find_one({"_id": user}, {"visitor": 1}) or {}).get("visitor")
+
+
 def set_email(user, email, password):
     """Add or change the email of a signed-in account."""
     email = clean_email(email)

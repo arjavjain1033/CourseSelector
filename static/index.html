@@ -155,6 +155,10 @@
   #account-card .field { margin: 12px 0 0; }
   #account-card .hint { margin: 0; overflow-wrap: anywhere; }
   #account-card form button { width: 100%; margin-top: 14px; }
+  .usage { display: flex; gap: 9px; align-items: start; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); cursor: pointer; }
+  .usage input { flex: none; width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--pick); }
+  .usage a { margin-left: 4px; }
+  .usage a, .official a { color: var(--accent); }
   #account-card #card-sign-out { display: none; width: 100%; margin-top: 10px; }
   .create .switch { display: none; }
   .entry .official { margin: 24px 0 0; }
@@ -941,7 +945,7 @@
     </form>
     <p id="login-sent" role="status" tabindex="-1" hidden></p>
     <p class="switch"><button type="button" class="link" id="login-switch" hidden>Back to sign in</button><button type="button" class="link" id="login-forgot">Forgot password?</button></p>
-    <p class="hint official">Not an official Purdue site.</p>
+    <p class="hint official">Not an official Purdue site. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></p>
   </div>
   <div class="poster" aria-hidden="true">
     <b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b>
@@ -1151,6 +1155,7 @@
     <p id="email-error" class="alert" role="alert" style="margin:12px 0 0" hidden></p>
     <button class="primary" id="email-save">Save email</button>
   </form>
+  <label class="usage"><input type="checkbox" id="usage" checked> <span>Share anonymous usage <a href="/privacy" target="_blank" rel="noopener">What's shared</a></span></label>
   <button type="button" id="card-sign-out">Sign out</button>
 </div>
 <div id="professor" popover role="dialog" aria-labelledby="professor-name" tabindex="-1" autofocus></div>
@@ -1333,6 +1338,58 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+// Usage statistics, through PostHog. Only the events named in this file are sent: never names, emails, courses,
+// grades or anything typed. The key is public by design. Nothing is sent from a local run, unless localStorage
+// has "usage-test", or when someone has turned it off here or in their browser.
+const usage = {
+  key: "phc_mpQdS9YEyusjGoPgutgjQpsCcRQjDn62oV59Sab4Ywbb",
+  waiting: [], spot: "/", hub: null,
+  local: ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname),
+  stored(name) { try { return localStorage.getItem(name); } catch { return null; } },
+  allowed() { return this.stored("usage") !== "off" && navigator.doNotTrack !== "1" && !navigator.globalPrivacyControl && (!this.local || !!this.stored("usage-test")); },
+  // Addresses keep only the page's name, because a reset link has a secret in it. Errors lose anything personal.
+  clean(event) {
+    if (!event || !usage.allowed()) return null;
+    for (const all of [event.properties, event.$set, event.$set_once, event.properties?.$set, event.properties?.$set_once]) for (const [name, value] of Object.entries(all || {})) {
+      if (typeof value !== "string") continue;
+      if (/current_url$/.test(name)) all[name] = location.origin + usage.spot;
+      else if (/pathname$/.test(name)) all[name] = usage.spot;
+      else if (/^https?:/.test(value)) all[name] = value.split(/[?#]/)[0];
+    }
+    delete event.properties?.title;
+    for (const e of event.properties?.$exception_list || []) {
+      e.value = String(e.value || "").replace(/\S+@\S+/g, "[email]").replace(/(["'“`]).*?["'”`]/g, "[text]").slice(0, 200);
+      for (const f of e.stacktrace?.frames || []) if (f.filename) f.filename = f.filename.split(/[?#]/)[0];
+    }
+    if (usage.local) event.properties.test = true;
+    return event;
+  },
+  start() {
+    if (this.started || !this.allowed()) return;
+    this.started = true;
+    const script = el("script", { src: "https://us-assets.i.posthog.com/static/array.js", async: true, crossOrigin: "anonymous" });
+    script.onload = () => {
+      window.posthog.init(this.key, {
+        api_host: "https://us.i.posthog.com", person_profiles: "identified_only", persistence: "localStorage",
+        autocapture: false, capture_pageview: false, capture_pageleave: true, capture_dead_clicks: false, capture_heatmaps: false, capture_performance: false,
+        capture_exceptions: true, disable_session_recording: true, disable_surveys: true, advanced_disable_feature_flags: true,
+        mask_all_text: true, mask_all_element_attributes: true, before_send: this.clean,
+      });
+      this.hub = window.posthog;
+      this.waiting.splice(0).forEach(send => send(this.hub));
+    };
+    document.head.append(script);
+  },
+  send(action) { if (!this.allowed()) return; if (this.hub) action(this.hub); else if (this.waiting.length < 50) this.waiting.push(action); },
+  track(name, facts = {}) { const spot = this.spot; this.send(hub => { const now = this.spot; this.spot = spot; hub.capture(name, facts); this.spot = now; }); },
+  see(spot) { if (this.spot === spot) return; this.spot = spot; this.track("$pageview"); },
+  who(id, facts) { this.send(hub => hub.identify(id, facts)); },
+  forget() { this.hub?.reset(); },
+};
+const track = (name, facts) => usage.track(name, facts);
+// The college rather than the major, because a small major could point to one person.
+const collegeNow = () => $("major").value ? collegeOf($("major").selectedOptions[0]?.parentElement.label || "Other majors").label : "Undecided";
+
 async function api(path, options = {}) {
   if (options.body) options.headers ??= { "Content-Type": "application/json" };
   let response;
@@ -1343,6 +1400,7 @@ async function api(path, options = {}) {
   }
   const data = await response.json().catch(() => ({}));
   if (response.status === 401) showLogin();
+  if (response.status >= 500) track("request_failed", { status: response.status, part: path.split(/[?/]/)[2] });
   if (!response.ok) throw new Error(data.error || "Something went wrong. Try again.");
   return data;
 }
@@ -1358,6 +1416,8 @@ function opened() {
 }
 
 function showLogin() {
+  usage.start();
+  usage.see("/sign-in");
   $("login").hidden = false;
   opened();
   $("login-form").prepend($("error")); // next to what needs fixing; signing in reloads the page
@@ -1400,6 +1460,7 @@ function fillPoster() {
 function setLogin(mode) {
   const from = loginMode, sides = [document.querySelector(".entry"), poster], was = sides.map(n => n.getBoundingClientRect().x);
   loginMode = mode;
+  usage.see({ signin: "/sign-in", create: "/create-account", forgot: "/forgot-password", reset: "/reset-password" }[mode]);
   $("login").classList.toggle("create", mode === "create");
   $("login-tabs").hidden = mode === "forgot" || mode === "reset";
   $("login-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
@@ -1479,6 +1540,7 @@ $("login-form").onsubmit = event => {
         $("login-sent").focus();
         return;
       }
+      if (loginMode !== "reset") track(loginMode === "create" ? "account_created" : "signed_in");
       try { sessionStorage.removeItem("welcomed"); } catch {}
       const blocks = [...document.querySelectorAll(".poster div")];
       clearInterval(shuffling);
@@ -1497,7 +1559,13 @@ $("login-form").onsubmit = event => {
     }
   });
 };
-$("sign-out").onclick = $("card-sign-out").onclick = () => run(async () => { if (saveTimer) await saveProfile(); await api("/api/signout", { method: "POST" }); location.reload(); });
+$("sign-out").onclick = $("card-sign-out").onclick = () => run(async () => { if (saveTimer) await saveProfile(); await api("/api/signout", { method: "POST" }); usage.forget(); location.reload(); });
+$("usage").checked = usage.stored("usage") !== "off";
+$("usage").onchange = () => {
+  try { if ($("usage").checked) localStorage.removeItem("usage"); else localStorage.setItem("usage", "off"); } catch {}
+  usage.waiting = [];
+  usage.start();
+};
 
 function showAccount({ email, username }) {
   $("user").textContent = username || email;
@@ -2295,6 +2363,7 @@ async function changePlan(method, id, from) {
   // An outlined course goes where its outline is.
   const drawn = method === "POST" && ideas().find(c => c.id === id);
   plan = await inOrder(() => api(`/api/plan/${encodeURIComponent(id)}`, { method, ...(drawn ? { body: JSON.stringify({ placed: drawn.sections.map(s => s.crn) }) } : {}) }));
+  track(method === "POST" ? "course_added" : "course_removed", { from: "semester", suggested: !!drawn, courses: plan.courses.length });
   const added = from && !calm.matches && plan.courses.find(c => c.id === id);
   if (added) arriving.add(id);
   renderPlan();
@@ -2705,7 +2774,9 @@ async function readTranscript(file) {
     const row = (code, title, note) => el("li", {}, el("span", {}, el("strong", { textContent: code }), ` ${title}`), el("span", { className: "note", textContent: note }));
     const total = found.courses.length + found.other.length;
     const add = el("button", { type: "button", className: "primary", textContent: `Add ${total} course${total === 1 ? "" : "s"}` });
+    track("transcript_read", { as: file ? "pdf" : "paste", found: total });
     add.onclick = () => {
+      track("transcript_added", { as: file ? "pdf" : "paste", courses: total });
       const codes = found.courses.map(c => c.code);
       completed = [...new Set([...completed, ...codes])].sort();
       lowGrades = [...lowGrades.filter(c => !codes.includes(c)), ...found.courses.filter(c => c.low).map(c => c.code)];
@@ -2967,7 +3038,7 @@ function welcome() {
     say(`${added}? Ooh, tell me more!`);
     draw();
   };
-  $("welcome-skip").onclick = () => $("welcome").close();
+  $("welcome-skip").onclick = () => { track("welcome_skipped"); $("welcome").close(); };
   $("welcome").onclose = () => { try { sessionStorage.setItem("welcomed", "1"); } catch {} };
   $("welcome-form").onsubmit = async event => {
     event.preventDefault();
@@ -2990,6 +3061,7 @@ function welcome() {
       save.disabled = false;
       save.textContent = "Build my plan";
     }
+    track("welcome_finished");
     $("welcome").close();
     if (page === "profile") {
       celebrate($("idcard"), 30);
@@ -3114,6 +3186,7 @@ function changed() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => run(saveProfile), 450);
 }
+let savedMajor = "";
 async function saveProfile(then = refresh) {
   clearTimeout(saveTimer);
   saveTimer = null;
@@ -3121,6 +3194,10 @@ async function saveProfile(then = refresh) {
   try {
     const state = await inOrder(() => api("/api/profile", { method: "PUT", body: profileBody() }));
     if (edit !== edits) return; // changed again; that save is on its way
+    if (savedMajor !== $("major").value) {
+      savedMajor = $("major").value;
+      track("major_chosen", { college: collegeNow(), $set: { college: collegeNow() } });
+    }
     const terms = s => JSON.stringify([s.semester?.terms ?? semester.terms, s.goals ?? goals]);
     if (state.semester.term !== semester.term || terms(state) !== terms({})) renderState(state); // other semesters
     else { creditLimit = state.profile.maxCredits; renderAbout(); plan = state.plan; renderPlan(); }
@@ -3168,6 +3245,7 @@ const pageFor = hash => hash.slice(1) in PAGES ? hash.slice(1) : "years";
 const refresh = () => page === "semester" ? refreshList() : page === "professors" ? loadProfessors() : loadYears();
 
 function setPage(name) {
+  usage.see(`/${{ years: "degree-plan" }[name] || name}`);
   page = document.body.dataset.page = document.querySelector("main").dataset.page = name;
   $("semester-bar").hidden = name !== "semester";
   document.querySelectorAll("nav a").forEach(a => {
@@ -3434,6 +3512,7 @@ function lean(node) {
 }
 
 $("auto").addEventListener("change", () => {
+  track("auto_plot_switched", { on: $("auto").checked });
   if ($("auto").checked) celebrate($("auto"), 16);
   $("years").querySelectorAll(".class").forEach((node, i) => node.style.setProperty("--i", i % 12));
   $("years").classList.add("plotting"); // until the new plan arrives
@@ -3901,6 +3980,7 @@ async function schedule(s, c, button) {
   button.textContent = "Adding…";
   try {
     plan = await inOrder(() => api(`/api/plan/${encodeURIComponent(c.id)}`, { method: "POST" }));
+    track("course_added", { from: "professors", suggested: true, courses: plan.courses.length });
     renderPlan();
     await loadProfessors();
   } finally {
@@ -3963,6 +4043,7 @@ $("faculty-terms").addEventListener("pointermove", event => {
 
 async function setProfessor(course, name) {
   const answer = await inOrder(() => api(`/api/professors/${encodeURIComponent(course.key)}`, { method: "PUT", body: JSON.stringify({ name }) }));
+  if (name) track("professor_chosen", { searched: !!$("swap-name")?.value.trim() });
   plan = answer.plan;
   renderPlan();
   $("swap").close();
@@ -4099,6 +4180,7 @@ function pickCourse(s, c) {
         button.disabled = true;
         try { plan = await inOrder(() => api(`/api/swap/${encodeURIComponent(c.id)}/${encodeURIComponent(o.id)}`, { method: "POST" })); }
         finally { button.disabled = false; }
+        track("course_swapped");
         renderPlan();
         $("swap").close();
         await loadProfessors();
@@ -4133,6 +4215,7 @@ run(async () => {
     throw e;
   }
   account = { email: state.email, username: state.username };
+  usage.start();
   showAccount(account);
   document.querySelector("header").hidden = false;
   $("account").hidden = false;
@@ -4145,6 +4228,8 @@ run(async () => {
   const { daysOff, earliest, latest } = state.profile;
   $("options").open = daysOff.length > 0 || earliest > 0 || latest < 1440;
   renderState(state);
+  savedMajor = state.profile.major || "";
+  if (state.visitor) usage.who(state.visitor, { college: collegeNow() });
   planWatcher.observe($("plan"));
   // The page opens complete, or with the error if its courses couldn't load.
   if (page === "professors") opened(); // The mascot takes over from the loading screen

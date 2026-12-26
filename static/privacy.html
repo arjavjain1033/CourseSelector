@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy | Plan My Course</title>
+<style>
+  @font-face { font-family: Archivo; src: url(/static/archivo.woff2) format("woff2"); font-weight: 400 800; font-stretch: 75% 125%; font-display: swap; }
+  :root { color-scheme: light dark; --line: light-dark(#a7b1bd, #4a5563); --rule: light-dark(#dce1e7, #191e25); }
+  body { margin: 0; padding: 40px 20px; background: light-dark(#e9ecf0, #101318); background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(to right, var(--rule) 1px, transparent 1px); background-size: 22px 22px; color: light-dark(#141a22, #edeff2); font: 16px/1.6 Archivo, system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 28px 32px; border: 1px solid var(--line); background: light-dark(#fff, #1a1f26); }
+  h1, h2 { font-stretch: 125%; font-weight: 800; line-height: 1.2; }
+  h1 { margin: 0 0 12px; font-size: 30px; }
+  h2 { margin: 28px 0 6px; font-size: 18px; }
+  p, ul { margin: 0 0 12px; } ul { padding-left: 20px; }
+  a { color: light-dark(#6d4f00, #f4c534); }
+</style>
+<main>
+  <h1>Privacy</h1>
+  <p>Plan My Course is a student project, not an official Purdue site. This is what it keeps and who else sees it.</p>
+  <h2>What your account keeps</h2>
+  <ul>
+    <li>Your username, email, and a scrambled form of your password that can't be read back.</li>
+    <li>Your major, interests, goals, dates, and campus and time choices.</li>
+    <li>The courses you've completed, their credits, when you took them, and whether a grade was below a C.</li>
+    <li>The courses, sections and professors in your plan.</li>
+  </ul>
+  <p>A transcript you paste or upload is read once and isn't kept.</p>
+  <h2>Usage statistics</h2>
+  <p>We use <a href="https://posthog.com/privacy">PostHog</a>, in the United States, to see which parts of the app get used and where it breaks. It receives:</p>
+  <ul>
+    <li>Which tab you open, and actions such as "course added" or "transcript read", with simple counts.</li>
+    <li>Your college, such as College of Science, but not your major.</li>
+    <li>Your browser, device type, language, time zone, the site that linked you here, and your IP address, which gives a rough location.</li>
+    <li>Errors in the app, with emails and quoted text removed.</li>
+  </ul>
+  <p>These are tied to a random number instead of your name. We never send your name, username, email, courses, grades, transcript, or anything you type or search for. Your screen isn't recorded.</p>
+  <p><strong>To turn this off,</strong> open your account at the top right of the app and uncheck "Share anonymous usage". It applies to that browser. We also follow your browser's Do Not Track and Global Privacy Control settings.</p>
+  <h2>Other services</h2>
+  <ul>
+    <li>Vercel runs the site, and MongoDB stores its data.</li>
+    <li>Course and teacher lookups go to Purdue.io and Purdue's public class search, and professors' names go to RateMyProfessors. None of them are told who is asking.</li>
+  </ul>
+  <p>We don't sell your information or show ads.</p>
+  <p><a href="/">Back to Plan My Course</a></p>
+</main>
+</html>

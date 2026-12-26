@@ -30,7 +30,7 @@ from majors import MAJORS
 app = Flask(__name__)
 
 COOKIE = "session"
-OPEN = {"index", "static", "sign_in", "sign_up", "sign_out", "forgot", "reset"}  # everything else needs an account
+OPEN = {"index", "privacy", "static", "sign_in", "sign_up", "sign_out", "forgot", "reset"}  # everything else needs an account
 DEFAULTS = {
     "start": None,  # the student's first fall or spring, such as 202710 for fall 2026
     "graduate": None,  # the last semester; None is four years after the first
@@ -538,6 +538,11 @@ def index():
     return app.send_static_file("index.html")
 
 
+@app.get("/privacy")
+def privacy():
+    return app.send_static_file("privacy.html")
+
+
 @app.get("/api/state")
 def state():
     profile = load_profile()
@@ -545,6 +550,7 @@ def state():
     return jsonify(
         email=email,
         username=username,
+        visitor=accounts.visitor(g.user),
         profile=profile,
         semester=semester_json(profile),
         goals=goals_json(profile),
