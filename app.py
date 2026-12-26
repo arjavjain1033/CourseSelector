@@ -1042,6 +1042,15 @@ def instructors(subject, number):
     return jsonify(looked_up(db.instructors, f"{subject} {number}", lambda: {"history": purdue.instructors_for(subject, number)}, "fresh" in request.args)["history"])
 
 
+@app.get("/api/teachers")
+def search_teachers():
+    """Names of anyone at Purdue who matches, for choosing who teaches a course."""
+    q = " ".join(request.args.get("q", "").split())
+    if not 2 <= len(q) <= 80:
+        return jsonify([])
+    return jsonify(purdue.named(q)[:30])
+
+
 @app.get("/api/professor")
 def professor():
     """What one professor has taught, and their rating if we have it."""

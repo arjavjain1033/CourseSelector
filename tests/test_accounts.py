@@ -420,6 +420,17 @@ def test_a_week_that_cannot_be_built_changes_nothing(student, db):
     assert student.post("/api/around/202620-CS-25100/999").status_code == 404
 
 
+def test_searching_for_a_teacher(student, browser, monkeypatch):
+    asked = []
+    names = ["Rosmith Vale", "Ada B. Smith", "Bo Smithson-Lee", "Ada B. Smith", "Lee O'Smith"]
+    monkeypatch.setattr(web.purdue, "get", lambda path, **options: asked.append(options["filter"]) or [{"Name": n} for n in names])
+    assert student.get("/api/teachers?q= SMITH ").json == ["Ada B. Smith", "Bo Smithson-Lee", "Lee O'Smith", "Rosmith Vale"]
+    student.get("/api/teachers?q=ada o'smith")
+    assert asked == ["contains(tolower(Name),'smith')", "contains(tolower(Name),'ada') and contains(tolower(Name),'o''smith')"]
+    assert student.get("/api/teachers?q=a").json == student.get("/api/teachers").json == [] and len(asked) == 2
+    assert browser().get("/api/teachers?q=smith").status_code == 401
+
+
 def test_saved_professors_come_with_the_page(student, db, monkeypatch):
     calls = []
     monkeypatch.setattr(web.purdue, "instructors_for", lambda *a: calls.append(a) or [{"term": "Fall 2025", "instructors": ["Ada Example", "Bo Sample"]}])

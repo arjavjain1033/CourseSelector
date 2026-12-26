@@ -44,6 +44,18 @@ def instructors_for(subject, number):
     ]
 
 
+def named(text):
+    """Everyone who has taught here with all of these words in their name, closest matches first."""
+    words = text.lower().split()
+    people = get("Instructors", filter=" and ".join(f"contains(tolower(Name),{quote(w)})" for w in words), select="Name")
+
+    def rank(name):
+        parts = re.split(r"[\s-]+", name.lower())
+        surname = name.lower().split()[-1]
+        return not all(w in parts for w in words), not all(any(p.startswith(w) for p in parts) for w in words), "-" in surname, surname, name
+    return sorted({p["Name"] for p in people}, key=rank)
+
+
 def taught_by(name):
     """What an instructor has taught, most recent first: (courses, how many people have this name)."""
     people = get(
