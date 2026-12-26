@@ -88,7 +88,7 @@ def class_options(course, prefs):
     return options
 
 
-def build(courses, prefs):
+def build(courses, prefs, most=None):
     """Return {course _id: [sections]} without conflicts, or None if impossible."""
     options = {c["_id"]: class_options(c, prefs) for c in courses}
     order = sorted(options, key=lambda cid: sum(len(g) for groups in options[cid] for g in groups))
@@ -107,7 +107,7 @@ def build(courses, prefs):
             return None
         for section in groups[0]:
             steps += 1
-            if steps > MAX_STEPS:
+            if steps > (most or MAX_STEPS):
                 raise TooManySteps
             if not any(clash(section, other) for _, other in chosen):
                 found = fill(index, groups[1:], chosen + [(order[index - 1], section)])

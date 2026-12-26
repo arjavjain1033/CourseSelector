@@ -31,6 +31,8 @@ Git ignores `.env`; never commit it, because it contains your password.
 | `purdue_live.py` | Checks one course with Purdue's own class search when you press "Check with Purdue" |
 | `sync.py` | Loads a term into MongoDB |
 | `schedule.py` | Picks sections that don't overlap, keeps the ones you choose, and says which others still fit |
+| `challenge.py` | Scores a semester's week, and works out which challenges its courses can meet; the numbers to beat are in `TARGETS` |
+| `rewards.py` | Accessories, their odds and rolls, and accolades; the drawings are in `index.html` (`GEAR`) |
 | `recommend.py` | Scores courses; change the weights in `score()` |
 | `requirements.py` | College of Science major requirements (2025-2026 guides) and how they're checked |
 | `colleges.py` | Requirements, semesters and prerequisites for majors in the other colleges |
@@ -114,6 +116,24 @@ the same courses show its times, and sections have to be chosen again.
 
 To change a section on the "Semester" page, click the class in the week, or "Change" next to it in the
 list. Other courses keep their sections unless one has to move, and the page says which did.
+
+The week gets a score out of 100: 40 for short gaps, 30 for good hours and 30 for weekdays without class. The
+number to beat is 70, then 80. A semester needs 12 credits (or the student's own limit) and three classes with
+set times to be scored, so dropping courses doesn't help. Challenges, such as "Nothing before 10", are only listed when the
+semester's courses can meet them and the first week that fits doesn't already. Each goal adds one of its own.
+Professors aren't part of the score, because upcoming sections don't name them. A semester that beat a number shows
+it in the degree plan until its schedule changes.
+
+Each beaten number and met challenge earns one roll (a spin of the slot machine in the profile), once a semester. A roll gives a random accessory for the mascot (`rewards.py` has the
+odds), never one the student already has, and it can't be bought. A number that the first week that fits already beats isn't offered.
+"Optimize" puts the best week found into a version of its own. After that the semester's score, and any challenge that week meets, can't earn a roll there;
+earlier rolls stay. Accolades are twelve more accessories, each for one feat, such as scoring 90, meeting a certain challenge or beating a number
+in four semesters (`AWARDS`). They're kept for good, don't use a roll, and follow the same rules about the first week and "Optimize". "Challenges and rewards" in the profile hides scores, challenges and accessories. "Optimize" and versions work without them, and
+using "Optimize" while they're off counts the same.
+
+A semester can have up to six versions, each with its own courses and sections. "Make a copy" and starting a
+challenge both open a copy and leave the original alone. Changes stay in the version that's open, and that one is
+what the degree plan and "Professors" use.
 
 "Professors" shows one semester at a time. Click a semester at the top to see its courses, each with
 the professor's rating, difficulty and how often they've taught it. "Change professor" lists who has taught it before, or takes a typed name. "Change

@@ -247,21 +247,16 @@
   [data-page=professors] :is(#pick, #right, #side, #jump, #about, #four-years), main:not([data-page=professors]) #faculty { display: none !important; }
   #summer-hint:empty { display: none; }
   #goals:not(:has(#limit:not([hidden]))) .goals:not(:has(+ #summer-hint:not(:empty))) { margin-bottom: 0; }
-  [data-page=profile] #options { margin: 0; }
+  [data-page=profile] :is(#options, #goals) { margin: 0; }
   [data-page=profile] #options:not([open]) summary { margin-bottom: 0; }
   [data-page=profile] #saved { margin-top: 10px !important; }
   main:not([data-page=semester]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   [data-page=profile] #about { width: 100%; max-width: 1040px; margin: 0 auto; }
   [data-page=profile] #about h3 { margin: 0 0 10px; font-size: 17px; font-stretch: 112%; line-height: 1.2; }
   [data-page=profile] .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-  [data-page=profile] .cards > div { display: grid; gap: 20px; }
+  [data-page=profile] .cards > div { display: grid; gap: 16px; }
   [data-page=profile] .card { padding: 18px 20px; background: var(--panel); }
-  /* A buddy peeks over each section, and stands up when it's being used */
   [data-page=profile] .card { position: relative; }
-  .pal { position: absolute; right: 26px; bottom: 100%; width: 38px; height: 38px; overflow: hidden; pointer-events: none; }
-  .pal::before { content: ""; position: absolute; inset: 6px 2px -8px; border-radius: 10px 10px 0 0; background: radial-gradient(circle at calc(33% + var(--look-x, 0px) / 2) calc(8.5px + var(--look-y, 0px) * .8), #141a22 3.2px, transparent 3.8px), radial-gradient(circle at calc(67% + var(--look-x, 0px) / 2) calc(8.5px + var(--look-y, 0px) * .8), #141a22 3.2px, transparent 3.8px), oklch(.78 .14 var(--hue)); transform: translateY(14px); transition: transform .4s cubic-bezier(.3, 1.8, .5, 1); }
-  .card:is(:hover, :focus-within) :is(.pal, summary .pal)::before { transform: none; }
-  [data-page=semester] .pal { display: none; }
   [data-page=profile] .card > :last-child { margin-bottom: 0; }
   @media (max-width: 760px) { [data-page=profile] .cards { grid-template-columns: minmax(0, 1fr); } [data-page=profile] .card { padding: 16px; } }
   [data-page=profile] #about-line { display: none; }
@@ -439,6 +434,116 @@
     #side #requirements summary { margin-top: 7px; }
     #side #requirements > * + :is(#university-requirements, #core-requirements) { margin-top: 13px; padding-top: 12px; }
   }
+  /* Accessories: drawn over the mascot's face, in its own 72 by 72 space with room around it */
+  .wear { position: absolute; left: -14px; top: -34px; width: 100px; height: 120px; overflow: visible; pointer-events: none; }
+  .wear.eyes { transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform .12s; }
+  .mascot:has(.wear.eyes) .shades, .mascot:has(.wear.head) .band { opacity: 0; }
+  .mascot:has(.wear.eyes) .face i { opacity: 1; }
+  .wear.new { animation: put-on .6s cubic-bezier(.3, 1.5, .5, 1); }
+  @keyframes put-on { from { opacity: 0; transform: translateY(-46px) rotate(-14deg); } }
+  /* Parts that move for a moment when it's put on, and while it's pointed at */
+  .move { transform-box: fill-box; transform-origin: center; }
+  .wear .whirl, #slot .won .whirl, :is(.mascot, .shelf button):hover .whirl { animation: whirl .45s linear 6; }
+  .wear .float, #slot .won .float, :is(.mascot, .shelf button):hover .float { animation: float-up 1.6s ease-in-out 3; }
+  .wear .twinkle, #slot .won .twinkle, :is(.mascot, .shelf button):hover .twinkle { animation: twinkle .9s ease-in-out 3; }
+  .wear .bob, #slot .won .bob, :is(.mascot, .shelf button):hover .bob { animation: bob .6s ease-in-out 4; }
+  .wear .honk, #slot .won .honk, :is(.mascot, .shelf button):hover .honk { animation: honk .5s ease-in-out 2; }
+  .wear .beat-it, #slot .won .beat-it, :is(.mascot, .shelf button):hover .beat-it { animation: honk .5s ease-in-out 6; }
+  .move.sway { transform-origin: 50% 0; }
+  .wear .sway, #slot .won .sway, :is(.mascot, .shelf button):hover .sway { animation: sway 1.2s ease-in-out 3; }
+  @keyframes whirl { 50% { transform: scaleX(-1); } }
+  @keyframes float-up { 50% { transform: translateY(-4px); } }
+  @keyframes twinkle { 50% { opacity: .45; } }
+  @keyframes bob { 50% { transform: translateY(-2px) scale(1.12); } }
+  @keyframes honk { 40% { transform: scale(1.14, .9); } 70% { transform: scale(.95, 1.06); } }
+  @keyframes sway { 25% { transform: rotate(8deg); } 75% { transform: rotate(-8deg); } }
+  .mini { display: block; width: 100%; height: auto; overflow: visible; }
+  #rewards .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; }
+  #rewards .head h3 { margin: 0 !important; }
+  #rewards .head .switch-row { font-size: 13px; }
+  #rewards-body { margin-top: 12px; }
+  .spinner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .spinner p { flex: 1 1 180px; margin: 0; font-size: 14px; line-height: 1.4; }
+  /* The slot machine, in the middle of the screen */
+  #slot { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px; border: 0; background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--edge), 0 16px 44px #0006; overflow: hidden auto; }
+  #slot[open] { animation: card .3s cubic-bezier(.3, 1.5, .5, 1); }
+  #slot::backdrop { background: light-dark(#141a22a6, #0a0d12d9); }
+  #slot > .close { position: absolute; top: 12px; right: 12px; padding: 2px 10px; border: 0; background: none; font-size: 20px; }
+  .cabinet { position: relative; margin-right: 44px; padding: 12px 14px 20px; border-radius: 12px; background: #4a90d4; box-shadow: inset 0 -8px 0 #326fae; }
+  .lights { display: flex; justify-content: space-between; margin: 0 4px 10px; }
+  .lights i { width: 9px; height: 9px; border-radius: 50%; background: #ffe694; }
+  #slot.spinning .lights i { animation: twinkle .5s ease-in-out infinite; animation-delay: calc(var(--n) * -110ms); }
+  .reels { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px; border-radius: 6px; background: #f4c534; box-shadow: inset 0 -5px 0 #c98f12; }
+  .reel { height: var(--cell); overflow: hidden; border-radius: 4px; background: light-dark(#fff, #10151c); --cell: clamp(92px, 27vw, 136px); }
+  .strip { will-change: transform; }
+  .strip > div { display: grid; place-items: center; height: var(--cell); background: color-mix(in srgb, var(--kind) 24%, transparent); }
+  .strip .mini { width: auto; height: calc(var(--cell) - 18px); }
+  .reel.hit { animation: hit .45s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes hit { 35% { transform: scale(1.06); } }
+  #lever { position: absolute; left: calc(100% - 2px); top: 34px; width: 42px; height: 108px; padding: 0; border: 0; background: none; }
+  #lever:hover:enabled { background: none; } #lever:disabled { opacity: 1; }
+  #lever svg { display: block; width: 42px; height: 108px; overflow: visible; }
+  #lever .arm { transform-origin: 8px 76px; transition: transform .25s; }
+  #lever:hover:enabled .arm { transform: rotate(7deg); }
+  #slot.spinning .arm { animation: pull .8s cubic-bezier(.5, 0, .3, 1); }
+  @keyframes pull { 45% { transform: scaleY(-.45); } }
+  #slot .won { display: flex; align-items: center; gap: 12px; min-height: 54px; margin: 12px 0 14px; }
+  #slot .won p { margin: 2px 0 0; }
+  #slot .won strong { font-size: 20px; font-stretch: 112%; line-height: 1.2; }
+  #slot .won .rarity { margin-left: 4px; vertical-align: 3px; }
+  #slot .won.show { animation: rise .4s cubic-bezier(.2, .8, .2, 1); }
+  #slot .acts { display: flex; gap: 10px; }
+  .rarity { display: inline-block; padding: 0 6px; border-radius: 4px; background: #b9c2cd; color: #141a22; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+  .rarity.uncommon { background: #6fd8bd; } .rarity.rare { background: #7fc4ff; } .rarity.legendary { background: #f4c534; }
+  [data-rarity] { --kind: #a9b4c1; } [data-rarity=uncommon] { --kind: #4fc4a6; } [data-rarity=rare] { --kind: #5aaef5; } [data-rarity=legendary] { --kind: #eeb01c; } [data-rarity=accolade] { --kind: #b795f2; }
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .shelf button, .shelf .missing { display: block; width: 100%; padding: 5px; border: 1px solid transparent; border-radius: 4px; background: color-mix(in srgb, var(--kind) 20%, transparent); }
+  .shelf button:hover { transform: translateY(-3px); }
+  .shelf button[aria-pressed=true] { border-color: var(--kind); box-shadow: inset 0 0 0 1px var(--kind); background: color-mix(in srgb, var(--kind) 38%, transparent); }
+  .shelf .missing, .shelf button.locked { border: 1px dashed color-mix(in srgb, var(--kind) 75%, transparent); background: none; }
+  .shelf .missing .mini > * { fill: var(--kind); }
+  .shelf .locked .mini { filter: grayscale(1); opacity: .5; }
+  #rewards h4 { margin: 16px 0 0; font-size: 14px; }
+  #rewards #awards { margin-top: 8px; }
+  #award-note { min-height: 2.9em; margin: 8px 0 0; }
+  #game-awards { grid-column: 1 / -1; display: grid; gap: 6px; }
+  #game-awards > div { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-size: 14px; background: color-mix(in srgb, var(--kind) 20%, transparent); box-shadow: inset 0 0 0 1px var(--kind); animation: rise .4s cubic-bezier(.2, .8, .2, 1); }
+  #game-awards .mini { width: 44px; flex: none; }
+  #game-awards span { flex: 1; min-width: 0; line-height: 1.3; }
+  #game-awards button { padding: 5px 12px; font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) { .wear.new, #slot[open], #slot *, #game-awards > div, .move { animation: none !important; } }
+  /* Versions of a semester, its score and its challenges */
+  #versions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+  #versions button { padding: 5px 10px; font-size: 13px; }
+  #versions .version { display: flex; align-items: center; gap: 7px; }
+  #versions .version b { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #versions .version[aria-pressed=true] { border-color: var(--gold); background: var(--gold); color: var(--ink); }
+  #versions .version[aria-pressed=true] b { color: inherit; }
+  #versions .version svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+  #versions .link { padding: 5px 4px; }
+  #game { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; margin-bottom: 12px; }
+  #game .mascot { zoom: .52; }
+  #game-line { margin: 0; font-size: 14px; line-height: 1.35; }
+  #game-score { font-size: 20px; font-weight: 800; font-stretch: 112%; margin-right: 2px; font-variant-numeric: tabular-nums; }
+  #game-bar { position: relative; height: 10px; margin: 5px 0 0; border-radius: 5px; background: light-dark(#d8dde4, #2e353f); }
+  #game-bar i { position: absolute; inset: 0; border-radius: inherit; background: var(--gold); transform-origin: left; clip-path: inset(0 calc(100% - var(--at) * 1%) 0 0 round 5px); transition: clip-path .7s cubic-bezier(.3, 1.2, .5, 1); }
+  #game-bar b { position: absolute; top: -3px; bottom: -3px; left: calc(var(--at) * 1%); width: 2px; margin-left: -1px; background: var(--text); }
+  #game-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: start; gap: 0 20px; font-size: 14px; }
+  #game-more details[open] { flex: 1 0 100%; }
+  #game-more summary { margin: 4px 0 0; font-size: 13px; }
+  #game-more ul { display: grid; gap: 6px; margin: 8px 0 4px; padding: 0; list-style: none; }
+  #game-more li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; box-shadow: inset 0 0 0 1px var(--edge); }
+  #game-more li .note { display: block; }
+  #game-more li.met { box-shadow: inset 0 0 0 1px var(--gold); }
+  #game-more li > b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #game-more .goal-tag { margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--pick-bg); color: var(--ink); font-size: 11px; font-weight: 700; }
+  #game-more li button { padding: 5px 12px; font-size: 13px; }
+  #game-more .stamp { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+  .star { width: 14px; height: 14px; fill: var(--gold); stroke: light-dark(#6d4f00, #f4c534); stroke-width: 1.2; stroke-linejoin: round; flex: none; }
+  .stamp.new .star { animation: stamped .6s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes stamped { from { opacity: 0; transform: scale(3) rotate(-60deg); } }
+  .beat { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-size: 12px; font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .stamp.new .star { animation: none; } #game-bar i { transition: none; } }
   #load { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; padding: 12px 16px 14px; background: var(--panel); }
   #load .mascot { zoom: .64; }
   #load strong { display: block; font-size: 17px; font-stretch: 112%; line-height: 1.2; }
@@ -800,7 +905,7 @@
   .prof:hover .initials { transform: rotate(-6deg) scale(1.08); }
   /* Pointing at a professor turns their initials into one of the mascot's friends, who looks at the pointer */
   .prof .initials { position: relative; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1), color .15s; }
-  .prof .initials::before, .prof .initials::after { content: ""; position: absolute; top: 15px; left: 12px; width: 7px; height: 12px; border-radius: 4px; background: var(--ink); transform: scaleY(0); translate: calc(var(--look-x, 0px) * .6) calc(var(--look-y, 0px) * .6); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+  .prof .initials::before, .prof .initials::after { content: ""; position: absolute; top: 15px; left: 12px; width: 7px; height: 12px; border-radius: 4px; background: var(--ink); transform: scaleY(0); translate: var(--look-x, 0) var(--look-y, 0); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
   .prof .initials::after { left: 27px; }
   @media (hover: hover) {
     .prof:not(.open):hover .initials { color: transparent; }
@@ -985,7 +1090,6 @@
             <div class="stack" id="id-stack"></div>
           </div>
           <div class="card profile-only" style="--hue:245">
-            <span class="pal" aria-hidden="true"></span>
             <h3>Your degree</h3>
             <div class="field">
               <label for="major-button" id="major-label">Major</label>
@@ -998,7 +1102,6 @@
             <p id="catalog-note" class="hint" style="margin:10px 0 0" hidden></p>
           </div>
           <fieldset class="card profile-only" id="goals" aria-labelledby="goals-title" style="--hue:25">
-            <span class="pal" aria-hidden="true"></span>
             <h3 id="goals-title">Your goals</h3>
             <div class="goals">
               <label class="goal" style="--hue:25"><input type="checkbox" id="fast"><svg class="rocket" viewBox="0 0 48 48" aria-hidden="true"><path class="fire" d="M18 35c0 5 3 7 6 11 3-4 6-6 6-11z" fill="#f4c534"/><path d="M16 24 8 33v6l9-4zM32 24l8 9v6l-9-4z" fill="#ff9d86"/><path d="M24 2c8 6 10 14 10 21 0 5-1 9-3 13H17c-2-4-3-8-3-13 0-7 2-15 10-21z" fill="#fff" stroke="#141a22" stroke-width="2.500"/><circle cx="24" cy="18" r="4.500" fill="#7fc4ff" stroke="#141a22" stroke-width="2.500"/></svg><span>Graduate as fast as possible<span class="hint">Full semesters, up to 18 credits</span></span></label>
@@ -1013,7 +1116,7 @@
             </div>
           </fieldset>
           <details id="options" class="card" style="--hue:200">
-            <summary>Campus and times<span class="pal" aria-hidden="true"></span></summary>
+            <summary>Campus and times</summary>
             <div class="field"><label for="campus">Campus</label><select id="campus"></select></div>
             <fieldset><legend>Days off</legend><div class="days" id="days"></div></fieldset>
             <div class="row">
@@ -1025,7 +1128,6 @@
         <div>
           <div id="profile-outcome" class="outcome profile-only" role="status" hidden></div>
           <div class="card profile-only" style="--hue:155">
-            <span class="pal" aria-hidden="true"></span>
             <h3><label for="completed" style="font:inherit;font-stretch:inherit;margin:0">Courses you've completed</label></h3>
             <details id="bulk">
               <summary>Add from your transcript</summary>
@@ -1065,11 +1167,22 @@
             </details>
           </div>
           <div class="card profile-only" style="--hue:310">
-            <span class="pal" aria-hidden="true"></span>
             <h3><label for="interests" style="font:inherit;font-stretch:inherit;margin:0">Interests</label></h3>
             <div class="ideas" id="interest-ideas" role="group" aria-label="Interests for your major"></div>
             <select id="interests"></select>
             <div class="chips" id="interests-chips"></div>
+          </div>
+          <div class="card profile-only" id="rewards" style="--hue:65">
+            <div class="head"><h3>Accessories</h3><label class="switch-row"><input type="checkbox" role="switch" id="rewards-on">Challenges and rewards</label></div>
+            <p class="hint" id="rewards-off" style="margin:8px 0 0" hidden>Off. Scores, challenges and accessories are hidden. What you've earned is kept.</p>
+            <div id="rewards-body">
+              <div class="spinner"><p id="rolls-line"></p><button type="button" class="primary" id="roll">Spin</button></div>
+              <ul class="shelf" id="shelf" aria-label="Accessories from spins"></ul>
+              <p class="hint" id="odds" style="margin:10px 0 0"></p>
+              <h4>Accolades</h4>
+              <ul class="shelf" id="awards" aria-label="Accolades"></ul>
+              <p class="hint" id="award-note" role="status"></p>
+            </div>
           </div>
         </div>
       </div>
@@ -1138,6 +1251,19 @@
     <h2>Your plan <span id="credits" class="hint"></span></h2>
     <div id="problem" class="alert" role="status" hidden></div>
     <p id="around-note" class="outcome" role="status" style="margin:0 0 12px;padding:9px 14px;background:var(--bg)" hidden></p>
+    <div id="versions" role="group" aria-label="Versions of this semester" hidden></div>
+    <div id="game" hidden>
+      <div class="mascot" id="game-mascot" aria-hidden="true"><div class="face"><i></i><i></i></div></div>
+      <div>
+        <p id="game-line" role="status"><strong id="game-score"></strong> <span id="game-says"></span></p>
+        <div id="game-bar" aria-hidden="true"><i></i></div>
+      </div>
+      <div id="game-awards" role="status" hidden></div>
+      <div id="game-more">
+        <details id="game-challenges"><summary></summary><ul></ul></details>
+        <details id="game-parts"><summary>How it's scored</summary><ul></ul></details>
+      </div>
+    </div>
     <div class="scroll"><div class="week" id="week"></div></div>
     <p class="hint" id="outline-note" hidden></p>
     <ul class="list" id="chosen"></ul>
@@ -1161,6 +1287,16 @@
 <div id="professor" popover role="dialog" aria-labelledby="professor-name" tabindex="-1" autofocus></div>
 
 <dialog id="swap" aria-labelledby="swap-title"></dialog>
+<dialog id="slot" aria-label="Spin for an accessory">
+  <button type="button" class="close" id="slot-close" aria-label="Close">×</button>
+  <div class="cabinet" aria-hidden="true">
+    <div class="lights"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i></div>
+    <div class="reels"><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div></div>
+    <button type="button" id="lever" tabindex="-1"><svg viewBox="0 0 42 108"><rect x="0" y="58" width="16" height="36" rx="5" fill="#326fae"/><g class="arm"><path d="M8 76 26 22" stroke="#a7b1bd" stroke-width="7" stroke-linecap="round"/><circle cx="28" cy="16" r="13" fill="#ff8f78"/><path d="M15 16a13 13 0 0 0 26 0q-3 8-13 8t-13-8z" fill="#de6a55"/><circle cx="24" cy="11" r="3.500" fill="#fff" fill-opacity=".7"/></g></svg></button>
+  </div>
+  <div class="won" id="slot-won" role="status"></div>
+  <div class="acts"><button type="button" class="primary" id="slot-again">Spin again</button><button type="button" id="slot-done">Done</button></div>
+</dialog>
 <dialog id="welcome" aria-labelledby="welcome-title">
   <div class="hello">
     <div class="mascot" id="welcome-mascot" aria-hidden="true"><div class="face"><i></i><i></i></div></div>
@@ -1223,11 +1359,12 @@ document.querySelectorAll(".theme").forEach(button => button.onclick = async () 
 // Throws little timetable blocks out of a spot on the screen.
 function burst(x, y, count, spread) {
   if (calm.matches) return;
+  const host = document.querySelector("#slot[open]") || document.body; // an open dialog covers the page
   for (let i = 0; i < count; i++) {
     const bit = el("div", { className: "bit" });
     bit.style.cssText = `left:${x}px;top:${y}px`;
     bit.style.setProperty("--hue", HUES[i % HUES.length]);
-    document.body.append(bit);
+    host.append(bit);
     const angle = Math.random() * 2 * Math.PI, far = spread * (.4 + Math.random() * .6);
     const dx = Math.cos(angle) * far, dy = Math.sin(angle) * far - spread * .4, turn = Math.random() * 720 - 360;
     bit.animate([
@@ -2060,6 +2197,7 @@ function renderPlan() {
   showOutlineNote();
   markOutlined();
   drawOutline().catch(() => {});
+  drawGame().catch(() => {});
   renderLoad();
   renderRequirements();
 }
@@ -2254,6 +2392,348 @@ function showOutlineNote() {
     el("button", { type: "button", className: "link", style: "font-size:13px", textContent: out.length === 1 ? "Put it back" : "Put them back", onclick: () => run(() => setOutlined(out.map(c => c.id), true)) })] : []));
 }
 
+// --- Accessories ---------------------------------------------------------------
+
+// Each one is drawn on a 72 by 72 face, with its eyes at (23.5, 33.5) and (48.5, 33.5). They're made like the face:
+// flat color, a darker lower edge and a small highlight, with no outlines. `move` parts play when it's put on or pointed at.
+const line = (d, color, width, more = "") => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
+const each = (list, draw) => list.map(draw).join("");
+const flower = (x, y, color) => `<g fill="${color}">${each([0, 72, 144, 216, 288], a => `<circle cx="${x}" cy="${y - 5}" r="4.200" transform="rotate(${a} ${x} ${y})"/>`)}</g><circle cx="${x}" cy="${y}" r="2.800" fill="#ffe89a"/>`;
+const laurel = each([[-3, 26, -8], [-3, 14, 8], [1, 3, 26], [8, -7, 44], [18, -14, 62]], ([x, y, a]) =>
+  `<g transform="rotate(${a} ${x} ${y})"><ellipse cx="${x - 5}" cy="${y - 4}" rx="4.500" ry="9" fill="#47a974" transform="rotate(-32 ${x - 5} ${y - 4})"/><ellipse cx="${x + 5}" cy="${y - 4}" rx="4.500" ry="9" fill="#6fd19a" transform="rotate(32 ${x + 5} ${y - 4})"/></g>`);
+const GEAR = {
+  beanie: ["head", `<circle cx="36" cy="-20" r="8" fill="#ff8f78"/><path d="M29-17a8 8 0 0 0 14 0 8 8 0 0 1-14 0z" fill="#de6a55"/><path d="M7 4C7-24 65-24 65 4z" fill="#6db5f5"/>${line("M20 0c0-7 2-11 5-13M36 0v-15M52 0c0-7-2-11-5-13", "#4a90d4", 3.5)}
+    <rect x="2" y="-2" width="68" height="14" rx="7" fill="#ffe3a3"/><path d="M2 5a7 7 0 0 0 7 7h54a7 7 0 0 0 7-7q-2 3-7 3H9q-5 0-7-3z" fill="#e5b75a"/>${line("M14 1v5M25 1v5M36 1v5M47 1v5M58 1v5", "#e5b75a", 2.5)}`],
+  party: ["head", `<path d="M17 5q19 8 38 0L38-29q-2-3-4 0z" fill="#b795f2"/><path d="M24.5-10 21-3l30 0-6-7z" fill="#ffd75e"/><path d="M31-23l-3 6h16l-3-6z" fill="#ff8fb0"/><path d="M55 5 38-29q-1-1.5-2-1.5L43 8q6-1 12-3z" fill="#3b1f7a" fill-opacity=".18"/>
+    <g fill="#fff"><circle cx="27" cy="3" r="2"/><circle cx="37" cy="4" r="2"/><circle cx="47" cy="2.5" r="2"/></g><g class="move bob"><circle cx="36" cy="-30" r="6" fill="#ff8f78"/><circle cx="34" cy="-32" r="2" fill="#fff" fill-opacity=".7"/></g>`],
+  headphones: ["head", `${line("M-3 30V24C-3-12 75-12 75 24v6", "#8f6bd0", 7)}${line("M9 5C20-6 49-7 60 2", "#d9c5ff", 2.5)}<g class="move beat-it"><rect x="-1" y="24" width="8" height="26" rx="4" fill="#5c4691"/><rect x="-11" y="21" width="13" height="32" rx="6.5" fill="#b795f2"/><path d="M-11 40v6.5a6.5 6.5 0 0 0 13 0V40q-2 7-6.5 7T-11 40z" fill="#8f6bd0"/>${line("M-7 29v6", "#e6d9ff", 2.5)}</g>
+    <g class="move beat-it"><rect x="65" y="24" width="8" height="26" rx="4" fill="#5c4691"/><rect x="70" y="21" width="13" height="32" rx="6.5" fill="#b795f2"/><path d="M70 40v6.5a6.5 6.5 0 0 0 13 0V40q-2 7-6.5 7T70 40z" fill="#8f6bd0"/>${line("M74 29v6", "#e6d9ff", 2.5)}</g>`],
+  propeller: ["head", `<path d="M9 5C9-20 63-20 63 5z" fill="#ff8f78"/><path d="M23 5C23-10 30-14 36-14v19z" fill="#ffd75e"/><path d="M49 5C49-10 42-14 36-14v19z" fill="#6db5f5"/><path d="M63 5C63-8 50-14 36-14 48-12 57-6 57 5z" fill="#000" fill-opacity=".12"/>
+    <path d="M7 3h60q10 1 9 8H7z" fill="#4a90d4"/><path d="M7 8h69v3H7z" fill="#326fae"/><rect x="34" y="-22" width="4" height="9" fill="#326fae"/><g class="move whirl"><path d="M36-22C28-31 12-30 12-24s16 7 24 2z" fill="#6fd19a"/><path d="M36-22c8-9 24-8 24-2s-16 7-24 2z" fill="#47a974"/></g><circle cx="36" cy="-22" r="3.5" fill="#ffd75e"/>`],
+  chef: ["head", `<g fill="#e6edf6"><circle cx="17" cy="-15" r="13"/><circle cx="55" cy="-15" r="13"/><circle cx="36" cy="-20" r="16"/><path d="M14-12h44V4H14z"/></g><path d="M4-13a13 13 0 0 0 10 11V4h44V-2a13 13 0 0 0 10-11Q62-6 52-7q-6 4-16 4t-16-4Q10-6 4-13z" fill="#c6d3e4"/>${line("M27-24q3-6 9-6", "#fff", 3)}
+    <rect x="11" y="-2" width="50" height="13" rx="4" fill="#f3f7fc"/><path d="M11 6v1a4 4 0 0 0 4 4h42a4 4 0 0 0 4-4V6z" fill="#c6d3e4"/><path d="M36 1c-3-4-8 0-4 4l4 3.5L40 5c4-4-1-8-4-4z" fill="#ff8f78"/>`],
+  train: ["head", `<path d="M8 2C2-25 70-25 64 2z" fill="#e6edf6"/><path d="M17 1c-2-9 0-15 4-17l4-1.5C21-13 21-6 22 1zM31 1v-19.5h4V1zM41 1l-.5-19.5 4 .5L45.5 1zM51 1c1-7 0-13-3-18l4 1.5c4 3 5 9 4 16.5z" fill="#6db5f5"/><path d="M64 2C68-12 55-18 40-18.5 52-16 58-10 57 2z" fill="#1c3f66" fill-opacity=".14"/>
+    <rect x="6" y="-1" width="60" height="11" rx="3" fill="#4a90d4"/><path d="M12 8h48q9 9-3 10H15Q3 17 12 8z" fill="#2c5f96"/>${line("M17 13h24", "#6db5f5", 2)}<circle cx="36" cy="3.5" r="7" fill="#ffd75e"/><path d="M29 4a7 7 0 0 0 14 0 7.5 5 0 0 1-14 0z" fill="#dba126"/>`],
+  wizard: ["head", `<path d="M13 4C22-7 24-27 47-33c5-1 6 3 2 5-5 3-4 8-1 14 3 7 8 12 10 18z" fill="#8570dd"/><path d="M47-33c5-1 6 3 2 5-5 3-4 8-1 14 3 7 8 12 10 18H45C46-8 38-20 47-33z" fill="#6450b8"/><ellipse cx="36" cy="6" rx="44" ry="7.5" fill="#8570dd"/><path d="M-8 6c0 4 20 7.5 44 7.5S80 10 80 6c-4 3-20 5-44 5S-4 9-8 6z" fill="#6450b8"/>
+    <path d="M17-1q19 6 38 0l3 6q-22 6-44 0z" fill="#ffd75e"/><g class="move twinkle" fill="#ffe89a"><path d="m34-17 1.8 3.8 4.2.6-3 2.900.7 4.2-3.7-2-3.7 2 .7-4.2-3-2.900 4.2-.6z"/><circle cx="43" cy="-24" r="1.8"/><circle cx="25" cy="-5" r="1.6"/><circle cx="48" cy="-6" r="1.6"/></g>`],
+  crown: ["head", `<path d="M14 2 20-14h32l6 16z" fill="#c23b4e"/><path d="M11 9 6-16q9 9 15 11Q31-12 36-25q5 13 15 20 6-2 15-11L61 9z" fill="#ffdc62"/><path d="M61 9 66-16q-9 9-15 11Q41-12 36-25V9z" fill="#c98500" fill-opacity=".2"/><rect x="10" y="2" width="52" height="9" rx="3" fill="#f0a92e"/>
+    <g fill="#f0a92e"><circle cx="6" cy="-17" r="4"/><circle cx="36" cy="-26" r="4.5"/><circle cx="66" cy="-17" r="4"/></g><g class="move twinkle"><circle cx="21" cy="6.5" r="2.8" fill="#6db5f5"/><path d="M36-7l5 6-5 6-5-6z" fill="#ff5f86"/><path d="M36-7l5 6h-10z" fill="#ffb3c6"/><circle cx="51" cy="6.5" r="2.8" fill="#6db5f5"/></g>`],
+  halo: ["head", `<g class="move float"><ellipse cx="36" cy="-14" rx="27" ry="7.5" fill="none" stroke="#ffd75e" stroke-opacity=".28" stroke-width="13"/><ellipse cx="36" cy="-14" rx="27" ry="7.5" fill="none" stroke="#f0b52e" stroke-width="6"/><ellipse cx="36" cy="-15" rx="27" ry="7.5" fill="none" stroke="#ffe694" stroke-width="3.5"/>${line("M14-18.5q8-4 18-4", "#fff", 2)}</g>`],
+  glasses: ["eyes", `<circle cx="23.5" cy="33.5" r="11" fill="#e4f4ff" fill-opacity=".45"/><circle cx="48.5" cy="33.5" r="11" fill="#e4f4ff" fill-opacity=".45"/>${line("M33 31q3-3 6 0M12 31l-9-3M60 31l9-3", "#3f6fb3", 3.5)}<g fill="none" stroke="#3f6fb3" stroke-width="4"><circle cx="23.5" cy="33.5" r="11.5"/><circle cx="48.5" cy="33.5" r="11.5"/></g>${line("M16.5 30q1.5-4 5-5M41.5 30q1.5-4 5-5", "#fff", 2.5)}`],
+  hearts: ["eyes", `${line("M10 28l-7-2M62 28l7-2", "#e2457c", 3.5)}<g fill="#e2457c"><path d="M22 51C-3 35 8 13 22 23 36 13 47 35 22 51z"/><path d="M50 51C25 35 36 13 50 23 64 13 75 35 50 51z"/></g><g fill="#ffa3c0"><path d="M22 45.5C5 34 12 19.5 22 28 32 19.5 39 34 22 45.5z"/><path d="M50 45.5C33 34 40 19.5 50 28 60 19.5 67 34 50 45.5z"/></g><g fill="#141a22" fill-opacity=".62"><rect x="19" y="28" width="8" height="12" rx="4"/><rect x="45" y="28" width="8" height="12" rx="4"/></g>${line("M12.5 31q0-4 3.5-4.5M40.5 31q0-4 3.5-4.5", "#fff", 2.5)}`],
+  patch: ["eyes", `${line("M3 13 69 27", "#4a5a70", 4)}<path d="M35 22q13-4 27 1 3 24-13 25-16-1-14-26z" fill="#33415a"/><path d="M35 36q3 9 14 9t13-8q-2 11-13 11T35 36z" fill="#1f2a3d"/>${line("M40 27q8-2.5 16 0", "#6d7f99", 2, 'stroke-dasharray="2 4"')}`],
+  monocle: ["eyes", `<circle cx="48.5" cy="33.5" r="12" fill="#e4f4ff" fill-opacity=".45"/>${line("M60 42q7 12-1 25", "#a8690c", 2.5, 'stroke-dasharray=".1 4.5"')}<circle cx="48.5" cy="33.5" r="12.5" fill="none" stroke="#a8690c" stroke-width="5"/><circle cx="48.5" cy="33" r="12.5" fill="none" stroke="#ffe694" stroke-width="2"/>${line("M41 30q1.5-4.5 5.5-5.5", "#fff", 2.5)}`],
+  moustache: ["mouth", `<path d="M36 50c-4-6-12-5-16 0-3 4-8 4-11-1-1 10 7 15 15 14 6-1 10-4 12-7 2 3 6 6 12 7 8 1 16-4 15-14-3 5-8 5-11 1-4-5-12-6-16 0z" fill="#6b4226"/><path d="M9 49c-1 10 7 15 15 14 6-1 10-4 12-7 2 3 6 6 12 7 8 1 16-4 15-14 0 7-7 10-14 9-6-1-11-4-13-7-2 3-7 6-13 7-7 1-14-2-14-9z" fill="#4b2c17"/>${line("M20 52.5q5-4 10-2M52 52.5q-5-4-10-2", "#97643f", 2)}`],
+  nose: ["mouth", `<g transform="translate(0 4)"><g class="move honk"><circle cx="36" cy="47" r="9" fill="#f2584e"/><path d="M27 47a9 9 0 0 0 18 0q-2 6-9 6t-9-6z" fill="#c23a32"/><ellipse cx="33" cy="43" rx="3" ry="2.2" fill="#fff" fill-opacity=".85" transform="rotate(-28 33 43)"/></g></g>`],
+  bowtie: ["neck", `<path d="M34 67 18 57q-5-2-5 3v14q0 5 5 3zM38 67l16-10q5-2 5 3v14q0 5-5 3z" fill="#ff7fa3"/><path d="M34 67 13 70v4q0 5 5 3zM38 67l21 3v4q0 5-5 3z" fill="#d9557c"/><g fill="#fff" fill-opacity=".85"><circle cx="19" cy="63" r="1.8"/><circle cx="25" cy="67" r="1.8"/><circle cx="53" cy="63" r="1.8"/><circle cx="47" cy="67" r="1.8"/></g><rect x="30" y="60" width="12" height="14" rx="4.5" fill="#ff9db9"/><path d="M30 68v1.5a4.5 4.5 0 0 0 4.5 4.5h3a4.5 4.5 0 0 0 4.5-4.5V68q-6 4-12 0z" fill="#d9557c"/>`],
+  scarf: ["neck", `<g class="move sway"><path d="M46 64h15l2 19q-8 3-15 0z" fill="#de6a55"/><path d="M46.7 71h15l.6 5.5h-15z" fill="#ffe3a3"/>${line("M50 84v3M54.5 84.5v3M59 84v3", "#de6a55", 2.5)}</g><path d="M-3 59q0-4 5-3 34 7 68 0 5-1 5 3v7q0 4-4 5-35 7-70 0-4-1-4-5z" fill="#ff8f78"/>
+    <path d="M9 57.5l8 1.2v14l-8-1.2zM30 60h9v14h-9zM52 59l9-1.5v14L52 73z" fill="#ffe3a3"/><path d="M-3 65v1q0 4 4 5 35 7 70 0 4-1 4-5v-1q-1 2-4 3-35 7-70 0-3-1-4-3z" fill="#8c2f1f" fill-opacity=".22"/>`],
+  medal: ["neck", `<path d="M17 55h11l13 14-7 6zM55 55H44L31 69l7 6z" fill="#6db5f5"/><path d="M55 55H44L31 69l7 6z" fill="#4a90d4"/><path d="M21 55h3l14 15-2 2zM51 55h-3L34 70l2 2z" fill="#fff" fill-opacity=".8"/><g class="move twinkle"><circle cx="36" cy="75" r="10.5" fill="#e39a1c"/><circle cx="36" cy="74" r="9.5" fill="#ffdc62"/><path d="m36 67.5 2 4.2 4.6.6-3.400 3.2.9 4.5-4.100-2.2-4.100 2.2.9-4.5-3.400-3.2 4.6-.6z" fill="#e39a1c"/></g>`],
+  // Accolades
+  laurel: ["head", `${line("M-3 34C-7 8 8-12 29-17", "#2f8a5a", 3)}${laurel}<g transform="matrix(-1 0 0 1 72 0)">${line("M-3 34C-7 8 8-12 29-17", "#2f8a5a", 3)}${laurel}</g><g class="move twinkle"><circle cx="36" cy="-17" r="5.500" fill="#ffd75e"/><path d="M30.500-16a5.500 5.500 0 0 0 11 0q-5.500 4-11 0z" fill="#dba126"/></g>`],
+  rosette: ["neck", `<path d="M47 68l-5 17 7-2 4 3 3-15zM61 68l5 17-7-2-4 3-3-15z" fill="#4a90d4"/><g class="move twinkle"><g fill="#6db5f5">${each([0, 45, 90, 135, 180, 225, 270, 315], a => `<circle cx="54" cy="52" r="5" transform="rotate(${a} 54 62)"/>`)}<circle cx="54" cy="62" r="11"/></g><circle cx="54" cy="62" r="9" fill="#fff1c9"/><path d="m54 55.500 2 4.200 4.600.6-3.400 3.200.9 4.500-4.100-2.200-4.100 2.200.9-4.500-3.400-3.200 4.600-.6z" fill="#e39a1c"/></g>`],
+  stars: ["eyes", `${line("M10 30l-8-2M62 30l8-2M34 33h4", "#5c4691", 3.5)}${each([22.5, 49.5], x => `<g transform="translate(${x} 34)">${line("M0-14 4.200-5 14-4 6.800 3 8.800 12.500 0 7.500-8.800 12.500-6.800 3-14-4-4.200-5z", "#8f6bd0", 7)}<path d="M0-14 4.200-5 14-4 6.800 3 8.800 12.500 0 7.500-8.800 12.500-6.800 3-14-4-4.200-5z" fill="#cdb5ff"/></g>`)}<g fill="#141a22" fill-opacity=".62"><rect x="19" y="27" width="8" height="13" rx="4"/><rect x="45" y="27" width="8" height="13" rx="4"/></g>${line("M20 25l1.500-3M47 25l1.500-3", "#fff", 2.5)}`],
+  sunhat: ["head", `<ellipse cx="36" cy="5" rx="48" ry="10" fill="#f3dca2"/><path d="M-12 5c0 5.500 21 10 48 10s48-4.500 48-10c-4 4-22 6.500-48 6.500S-8 9-12 5z" fill="#c99a4b"/><path d="M12 4C12-27 60-27 60 4q-24 7-48 0z" fill="#fff1c9"/><path d="M60 4C60-12 52-19 40-19.300 50-15 53-6 52 6q5-.8 8-2z" fill="#c99a4b" fill-opacity=".35"/><path d="M12.400-3q23.600 7 47.200 0L60 4q-24 7-48 0z" fill="#ff8f78"/>${line("M22-9q3-6 9-7", "#fff", 3)}<g class="move bob">${flower(54, 1, "#ff7fa3")}</g>`],
+  nightcap: ["head", `<path d="M8 3C10-24 40-34 62-20 74-12 78 0 76 10 68 0 62-4 60 3z" fill="#6db5f5"/><path d="M20-14l9-7Q38-10 38 3H25Q26-7 20-14zM43-26q6 0 11 2 4 9 0 27h-8q4-17-3-29z" fill="#d6ecff"/><path d="M76 10C68 0 62-4 60 3H50C54-10 64-12 76 10z" fill="#4a90d4" fill-opacity=".55"/><rect x="2" y="-3" width="68" height="14" rx="7" fill="#f3f7fc"/><path d="M2 4a7 7 0 0 0 7 7h54a7 7 0 0 0 7-7q-2 3-7 3H9q-5 0-7-3z" fill="#c6d3e4"/><g class="move bob"><circle cx="77" cy="14" r="7.500" fill="#f3f7fc"/><path d="M69.500 15a7.500 7.500 0 0 0 15 0q-7.500 5-15 0z" fill="#c6d3e4"/></g>`],
+  bird: ["head", `<g class="move bob"><path d="M20-10 8-15l3 9 10 3z" fill="#326fae"/><path d="M17-6C17-20 28-22 35-22c1-9 18-10 19 3C55-4 45 3 34 3S17 0 17-6z" fill="#6db5f5"/><path d="M54-19C55-4 45 3 34 3S17 0 17-6q5 5 17 4 15-1 20-17z" fill="#4a90d4"/><path d="M22-9q6-7 15-3-3 10-15 3z" fill="#326fae"/><path d="M53-21l8 3-8 4z" fill="#f0a92e"/><circle cx="46" cy="-20" r="2.600" fill="#141a22"/><circle cx="47" cy="-21" r=".9" fill="#fff"/></g><path d="M8-3q28 9 56 0-2 14-16 14H24Q10 11 8-3z" fill="#a8743f"/><path d="M9 2q5 9 15 9h24q11 0 15-9-5 5-15 5H24Q14 7 9 2z" fill="#7d522a"/>${line("M15 2l9 3M29 2l10 3M55 1l-9 4M40 1l-7 4", "#d9a869", 2)}`],
+  cucumbers: ["eyes", `${each([23.5, 48.5], x => `<circle cx="${x}" cy="35" r="11.800" fill="#2f8a5a"/><circle cx="${x}" cy="33.500" r="11.500" fill="#6fd19a"/><circle cx="${x}" cy="33.500" r="9" fill="#e2f7cf"/><g fill="#a9d98a">${each([0, 60, 120, 180, 240, 300], a => `<ellipse cx="${x}" cy="28.500" rx="1.300" ry="2.300" transform="rotate(${a} ${x} 33.500)"/>`)}</g>`)}`],
+  goggles: ["eyes", `<path d="M-1 27q37-8 74 0v12q-37 5-74 0z" fill="#4a5a70"/><path d="M-1 35q37 5 74 0v4q-37 5-74 0z" fill="#33415a"/><path d="M20 20h32q12 0 12 13T51 47q-8 0-11-5-4-4-8 0-3 5-11 5Q8 46 8 33t12-13z" fill="#ff8f78"/><path d="M8.300 36Q9 46 21 47q8 0 11-5 4-4 8 0 3 5 11 5 12-1 12.700-11-3 7-12.700 7-7 0-10-5-5-3-10 0-3 5-10 5-9 0-12.700-7z" fill="#de6a55"/><g fill="#cfe8fb"><rect x="12.500" y="23.500" width="21" height="19.500" rx="8"/><rect x="38.500" y="23.500" width="21" height="19.500" rx="8"/></g><g fill="#141a22" fill-opacity=".72"><rect x="19.500" y="26.500" width="8" height="14" rx="4"/><rect x="44.500" y="26.500" width="8" height="14" rx="4"/></g>${line("M16.500 32q0-4 4-5M42.500 32q0-4 4-5", "#fff", 2.5)}`],
+  lei: ["neck", `${line("M0 55q36 25 72 0", "#47a974", 5)}<g class="move bob">${each([[0, 55, "#ff7fa3"], [11, 62, "#fff"], [23, 66.500, "#b795f2"], [36, 68.500, "#ff8f78"], [49, 66.500, "#fff"], [61, 62, "#ff7fa3"], [72, 55, "#b795f2"]], f => flower(...f))}</g>`],
+  tie: ["neck", `<path d="M20 54l16 6-9 9zM52 54l-16 6 9 9z" fill="#f3f7fc"/><path d="M20 54l7 15 3-3-7-11zM52 54l-7 15-3-3 7-11z" fill="#c6d3e4"/><g class="move sway"><path d="M32 66h8l4 14-8 6-8-6z" fill="#de5a68"/><path d="M36 66h4l4 14-8 6z" fill="#b8404f"/><path d="M30.300 72l11-3 .9 3-12.700 3.600zM28.600 78l14.500-4 .9 3-14 4z" fill="#ffd0c6"/></g><path d="M30 57h12l-2.500 10h-7z" fill="#ee7480"/><path d="M36 57h6l-2.500 10H36z" fill="#de5a68"/>`],
+  mask: ["eyes", `<path fill-rule="evenodd" d="M36 23C26 15 8 15-3 19c1 17 7 29 21 29 9 0 13-7 18-7s9 7 18 7c14 0 20-12 21-29-11-4-29-4-39 4zM23.500 23.500c5 0 8 4 8 10s-3 9.500-8 9.500-8-3.500-8-9.500 3-10 8-10zM48.500 23.500c5 0 8 4 8 10s-3 9.500-8 9.500-8-3.500-8-9.500 3-10 8-10z" fill="#de5a68"/><path d="M-2 27c2 13 8 21 20 21 9 0 13-7 18-7s9 7 18 7c12 0 18-8 20-21-4 12-11 17.500-20 17.500-8 0-12-6.500-18-6.500s-10 6.500-18 6.500C9 44.500 2 39 -2 27z" fill="#9f2f3f"/>${line("M4 22q8-2.500 15-.5M55 21.500q6-1.500 11 0", "#ff9ba3", 2.5)}`],
+  cap: ["head", `<path d="M12-8h48V7q-24 8-48 0z" fill="#33415a"/><path d="M12 2q24 8 48 0v5q-24 8-48 0z" fill="#1f2a3d"/><path d="M36-28 84-12 36 4-12-12z" fill="#4a5a78"/><path d="M-12-12 36 4 84-12v3L36 7-12-9z" fill="#2a3650"/>${line("M36-12 70-7", "#ffd75e", 2.5)}<circle cx="36" cy="-12" r="3" fill="#ffd75e"/><g class="move sway">${line("M70-7v13", "#ffd75e", 2.5)}<path d="M66.500 5h7l1.500 12h-10z" fill="#ffd75e"/><path d="M65.500 13h9l.5 4h-10z" fill="#dba126"/></g>${line("M8-13l14-5", "#7d8fb0", 2.5)}`],
+};
+const gear = (id, plain) => { const box = document.createElementNS("http://www.w3.org/2000/svg", "svg"); box.setAttribute("viewBox", "-14 -34 100 120"); box.setAttribute("aria-hidden", "true");
+  box.innerHTML = (plain ? '<rect width="72" height="72" rx="19" fill="#f4c534"/><path d="M0 44v9a19 19 0 0 0 19 19h34a19 19 0 0 0 19-19v-9a19 19 0 0 1-19 19H19A19 19 0 0 1 0 44z" fill="#000" fill-opacity=".13"/><path d="M23.5 30v7M48.5 30v7" stroke="#141a22" stroke-width="10" stroke-linecap="round"/>' : "") + GEAR[id][1]; return box; };
+const mini = id => { const box = gear(id, true); box.setAttribute("class", "mini"); return box; };
+let rewards = { on: true, rolls: 0, wearing: [], items: [], awards: [] };
+function dress(fresh) {
+  for (const face of document.querySelectorAll("#mascot .face, #load-mascot .face, #game-mascot .face, #echo-mascot .face")) {
+    face.querySelectorAll(".wear").forEach(node => node.remove());
+    if (rewards.on) for (const place of ["neck", "mouth", "eyes", "head"]) for (const id of rewards.wearing) if (GEAR[id]?.[0] === place) {
+      const node = gear(id);
+      node.setAttribute("class", `wear ${place} ${id === fresh ? "new" : ""}`);
+      face.append(node);
+    }
+  }
+}
+const spins = n => `${n} spin${n === 1 ? "" : "s"}`;
+async function wear(id, on) {
+  renderRewards(await inOrder(() => api("/api/rewards", { method: "PUT", body: JSON.stringify({ item: id, wear: on }) })), on ? id : null);
+  document.querySelector(`.shelf [data-item=${id}]`)?.focus({ preventScroll: true });
+}
+const howFar = a => `${a.name}. ${a.how}${a.of > 1 && !a.owned ? ` (${a.at} of ${a.of})` : ""}.`;
+function renderRewards(found, fresh) {
+  rewards = found;
+  const { on, rolls, items, wearing, awards } = rewards, owned = items.filter(i => i.owned);
+  $("rewards-on").checked = on;
+  $("rewards-off").hidden = on;
+  $("rewards-body").hidden = !on;
+  const all = owned.length === items.length;
+  $("rolls-line").textContent = all ? "You found every one!" : rolls ? `You have ${spins(rolls)}.`
+    : "Beat a number or meet a challenge in a semester to earn a spin.";
+  $("roll").hidden = all;
+  $("roll").disabled = !rolls;
+  $("shelf").replaceChildren(...items.map(item => {
+    const label = item.owned ? `${item.name}, ${item.rarity}` : `Not found yet, ${item.rarity}`;
+    const tile = node => { node.dataset.rarity = item.rarity; return node; };
+    if (!item.owned) {
+      const missing = el("span", { className: "missing", title: label, role: "img" }, mini(item.id));
+      missing.setAttribute("aria-label", label);
+      missing.querySelector(".mini").innerHTML = '<text x="36" y="58" text-anchor="middle" font-size="70" font-weight="800">?</text>';
+      return el("li", {}, tile(missing));
+    }
+    const button = el("button", { type: "button", title: label }, mini(item.id)), worn = wearing.includes(item.id);
+    button.dataset.item = item.id;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", worn);
+    button.onclick = () => run(() => wear(item.id, !worn));
+    return el("li", {}, tile(button));
+  }));
+  const got = awards.filter(a => a.owned).length, say = text => { if ($("award-note").textContent !== text) $("award-note").textContent = text; };
+  $("awards").replaceChildren(...awards.map(a => {
+    const button = el("button", { type: "button", className: a.owned ? "" : "locked" }, mini(a.id)), worn = wearing.includes(a.id);
+    button.dataset.item = a.id;
+    button.dataset.rarity = "accolade";
+    button.setAttribute("aria-label", howFar(a) + (a.owned ? "" : " Not earned yet."));
+    if (a.owned) button.setAttribute("aria-pressed", worn);
+    button.onpointerenter = button.onfocus = () => say(howFar(a));
+    button.onclick = () => a.owned ? run(() => wear(a.id, !worn)) : say(howFar(a));
+    return el("li", {}, button);
+  }));
+  if (!$("awards").matches(":hover")) say(got === awards.length ? "You earned every one!" : `${got} of ${awards.length} earned. Point at one or tap it to see how. A score your first week already had doesn't count.`);
+  $("odds").textContent = all ? "" : `${owned.length} of ${items.length} found. Common 55%, uncommon 28%, rare 13%, legendary 4%. You never get the same one twice.`;
+  dress(fresh);
+}
+$("rewards-on").onchange = event => {
+  event.stopPropagation(); // it saves by itself, not with the profile
+  const on = $("rewards-on").checked;
+  run(async () => {
+    try { renderRewards(await inOrder(() => api("/api/rewards", { method: "PUT", body: JSON.stringify({ on }) }))); }
+    catch (e) { $("rewards-on").checked = !on; throw e; }
+    game = {}; // scores come and go with it
+    track("rewards_switched", { on });
+  });
+};
+// The slot machine. The three reels always stop on the same accessory: a spin was earned, so it can't lose.
+const slots = $("slot"), reels = [...slots.querySelectorAll(".reel")];
+const some = list => list[Math.floor(Math.random() * list.length)];
+const cell = item => { const box = el("div", {}, mini(item.id)); box.dataset.rarity = item.rarity; return box; };
+let spinning = false;
+function slotReady() {
+  slots.classList.toggle("spinning", spinning);
+  $("lever").disabled = $("slot-again").disabled = spinning || !rewards.rolls;
+  $("slot-again").hidden = !rewards.rolls && !spinning;
+  $("slot-again").textContent = rewards.rolls && !spinning ? `Spin again (${rewards.rolls} left)` : "Spinning…";
+}
+async function spin() {
+  if (spinning) return;
+  spinning = true;
+  $("slot-won").replaceChildren();
+  slotReady();
+  try {
+    const [found] = await Promise.all([inOrder(() => api("/api/roll", { method: "POST" })), wait(calm.matches ? 0 : 350)]);
+    const item = found.items.find(i => i.id === found.new);
+    track("rolled", { rarity: item.rarity });
+    // Each strip runs down from what's showing to the accessory at its top. A legendary keeps the last reel going longer.
+    const runs = reels.map((reel, n) => {
+      const strip = reel.firstElementChild, showing = strip.firstElementChild || cell(some(found.items));
+      if (calm.matches) return strip.replaceChildren(cell(item));
+      strip.replaceChildren(cell(item), ...Array.from({ length: 12 + n * 7 }, () => cell(some(found.items))), showing);
+      const far = (strip.children.length - 1) * reel.clientHeight;
+      return strip.animate({ transform: [`translateY(${-far}px)`, "none"] },
+        { duration: 1300 + n * 650 + (n === 2 && item.rarity === "legendary" ? 1100 : 0), easing: "cubic-bezier(.2, .55, .15, 1)" })
+        .finished.then(() => { strip.replaceChildren(strip.firstElementChild); replay(reel, "hit"); }, () => {});
+    });
+    // Closing it early skips to the end.
+    await Promise.race([Promise.all(runs), new Promise(done => slots.addEventListener("close", done, { once: true }))]);
+    reels.forEach(reel => { const strip = reel.firstElementChild; strip.getAnimations().forEach(a => a.cancel()); strip.replaceChildren(strip.firstElementChild); });
+    spinning = false;
+    renderRewards(found, item.id);
+    $("slot-won").replaceChildren(el("div", {}, el("strong", { textContent: item.name }), " ", el("span", { className: `rarity ${item.rarity}`, textContent: item.rarity }),
+      el("p", { className: "hint", textContent: "You're wearing it. Click it in your profile to take it off." })));
+    replay($("slot-won"), "show");
+    if (slots.open) celebrate(slots.querySelector(".reels"), { common: 16, uncommon: 26, rare: 44, legendary: 90 }[item.rarity]);
+    latest = item;
+    if (!slots.open) showOff();
+  } catch (e) {
+    $("slot-won").replaceChildren(el("div", { className: "alert", textContent: e.message }));
+    if (!slots.open) throw e;
+  } finally {
+    spinning = false;
+    slotReady();
+    if (slots.open) (rewards.rolls ? $("slot-again") : $("slot-done")).focus({ preventScroll: true });
+  }
+}
+let latest = null; // what came up last, for the mascot to show off once the machine is closed
+function showOff() {
+  if (!latest) return;
+  flip($("mascot"));
+  talk(latest.rarity === "legendary" ? `A ${latest.name.toLowerCase()}! Legendary!` : "Ooh, how do I look?");
+  latest = null;
+}
+$("roll").onclick = () => run(() => {
+  for (const reel of reels) reel.firstElementChild.replaceChildren(cell(some(rewards.items)));
+  slots.showModal();
+  return spin();
+});
+$("lever").onclick = $("slot-again").onclick = () => run(spin);
+$("slot-close").onclick = $("slot-done").onclick = () => slots.close();
+slots.onclose = showOff;
+
+// --- Versions and challenges ----------------------------------------------------
+
+// Each semester can have several versions. The open one is the plan; a copy lets a student try things safely.
+const wins = new Set(), feats = new Set();
+let game = {}, gaming = null; // `game.base` is the plan it was worked out for
+async function drawGame() {
+  if (page !== "semester" || game.base === plan || gaming === plan) return;
+  const base = gaming = plan;
+  try {
+    const found = await api("/api/challenge");
+    for (const key of found.new) wins.add(`${found.term}:${key}`); // told only once, so it's kept if this answer isn't shown
+    for (const id of found.awarded) feats.add(id);
+    if (base !== plan || found.term !== semester.term) return; // it changed meanwhile, and that asks again
+    const was = game;
+    game = { ...found, base };
+    renderGame(was);
+  } finally { if (gaming === base) gaming = null; }
+}
+const star = () => { const box = el("span", { style: "display:contents", ariaHidden: "true" }); box.innerHTML = '<svg class="star" viewBox="0 0 24 24"><path d="m12 2 3 7 7.5.6-5.700 5 1.800 7.400L12 18l-6.600 4 1.800-7.400-5.700-5L9 9z"/></svg>'; return box; };
+const openedVersion = found => found.versions?.find(v => v.open);
+function renderGame(was = {}) {
+  const { versions, challenges, score, best, target, beaten, ready, need } = game;
+  $("versions").hidden = semester.past || !plan.courses.length && versions.length < 2;
+  $("versions").replaceChildren(...versions.map(v => {
+    const button = el("button", { type: "button", className: "version" }, v.name, v.score === null ? null : el("b", { textContent: v.score }));
+    button.setAttribute("aria-pressed", v.open);
+    if (v.open) {
+      button.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14l1-4 8-8 3 3-8 8z"/></svg>');
+      button.setAttribute("aria-label", `${v.name}, open. Rename or delete it`);
+      button.onclick = () => editVersion(v);
+    } else {
+      button.setAttribute("aria-label", `Open ${v.name}`);
+      button.onclick = () => run(() => changeVersion(v.id, { method: "PUT", body: "{}" }));
+    }
+    return button;
+  }), el("button", { type: "button", className: "link", textContent: "Make a copy", hidden: game.full, onclick: () => run(() => copyVersion()) }),
+    el("button", { type: "button", textContent: "Optimize", hidden: !game.optimize, title: "Arrange this semester the best way I can find, in a copy", onclick: () => run(askOptimize) }));
+  renderRewards(game.rewards);
+  const earned = game.rewards.awards.filter(a => feats.has(a.id));
+  feats.clear();
+  for (const a of earned) track("accolade_earned", { accolade: a.id });
+  $("game-awards").hidden = !earned.length;
+  $("game-awards").replaceChildren(...earned.map(a => {
+    const on = el("button", { type: "button", textContent: "Put it on" });
+    on.setAttribute("aria-label", `Put on the ${a.name}`);
+    on.onclick = () => run(async () => { await wear(a.id, true); $("game-awards").querySelectorAll("button").forEach(b => { b.disabled = b === on; b.textContent = b === on ? "Wearing it" : "Put it on"; }); flip($("game-mascot")); });
+    const row = el("div", {}, mini(a.id), el("span", {}, el("strong", { textContent: `Accolade: ${a.name}` }), el("br"), a.how), on);
+    row.dataset.rarity = "accolade";
+    return row;
+  }));
+
+  $("game").hidden = semester.past || !ready && !need;
+  if ($("game").hidden) return;
+  $("game-more").hidden = $("game-bar").hidden = !ready;
+  $("game-says").textContent = need;
+  $("game-score").textContent = "";
+  if (!ready) { delete $("game-score").dataset.value; return; }
+  count($("game-score"), score, n => String(n));
+  $("game-says").textContent = game.helped ? `out of 100. I arranged this semester, so its score doesn't earn anything${beaten ? " any more" : ""}.`
+    : score >= best ? "out of 100. That's the best I can find!"
+    : !target && !beaten ? `out of 100. The best I can find is ${best}.`
+    : !target ? `out of 100. You beat ${beaten}! The best I can find is ${best}.`
+    : `out of 100. ${beaten ? `You beat ${beaten}. Now ` : ""}${beaten ? "try" : "Try to beat"} ${target}!${best < target ? ` It's a tough set of classes: the best I can find is ${best}.` : ""}`;
+  $("game-bar").firstElementChild.style.setProperty("--at", score);
+  $("game-bar").replaceChildren($("game-bar").firstElementChild, ...game.targets.map(n => { const mark = el("b"); mark.style.setProperty("--at", n); return mark; }));
+
+  // Each win is earned once a semester, and is worth a spin.
+  const same = was.term === game.term && was.ready && openedVersion(was)?.id === openedVersion(game)?.id;
+  const fresh = [...wins].filter(w => w.startsWith(`${game.term}:`)).map(w => w.split(":")[1]);
+  fresh.forEach(key => wins.delete(`${game.term}:${key}`));
+  const won = challenges.filter(c => fresh.includes(c.key)), numbers = fresh.filter(key => +key);
+  $("game-challenges").hidden = !challenges.length;
+  $("game-challenges").querySelector("summary").textContent = `Challenges: ${challenges.filter(c => c.earned).length} of ${challenges.length} met`;
+  $("game-challenges").querySelector("ul").replaceChildren(...challenges.map(c => {
+    const trying = openedVersion(game).name === c.name;
+    const go = el("button", { type: "button", textContent: "Try it", disabled: game.full, title: game.full ? "Delete a version to make room" : "" });
+    go.setAttribute("aria-label", `Try ${c.name} in a copy`);
+    go.onclick = () => run(() => copyVersion(c));
+    const other = game.versions.find(v => v.name === c.name && !v.open);
+    if (other) Object.assign(go, { textContent: "Go back to it", disabled: false, title: "", onclick: () => run(() => changeVersion(other.id, { method: "PUT", body: "{}" })) });
+    if (other) go.setAttribute("aria-label", `Go back to ${c.name}`);
+    return el("li", { className: c.earned ? "met" : "" },
+      el("div", {}, el("strong", { textContent: c.name }), c.goal ? el("span", { className: "goal-tag", textContent: c.goal }) : null,
+        el("span", { className: "note", textContent: `${c.detail}${c.short && !c.earned ? `. Add ${credits(c.short).replace(" ", " more ")}` : ""}${trying && !c.earned && !c.helped ? ". Click a class in the week to move it" : ""}` })),
+      c.helped ? el("span", { className: "note", textContent: "The optimizer did this" })
+        : c.earned ? el("span", { className: `stamp ${won.includes(c) ? "new" : ""}` }, star(), c.done.includes(c.name) || !c.done.length ? "Done" : `Met in ${c.done[0]}`)
+        : trying ? el("span", { className: "note", textContent: "Trying now" }) : go);
+  }));
+  $("game-parts").querySelector("ul").replaceChildren(...game.parts.map(p => el("li", {},
+    el("div", {}, el("strong", { textContent: p.name }), el("span", { className: "note", textContent: p.why })), el("b", { textContent: `${p.points} of ${p.of}` }))));
+
+  if (earned.length && !fresh.length) celebrate($("game-mascot"), 26);
+  if (fresh.length) {
+    for (const c of won) track("challenge_met", { challenge: c.key });
+    for (const n of numbers) track("number_beaten", { number: +n });
+    $("game-says").replaceChildren(`out of 100. ${[numbers.length ? `You beat ${numbers.at(-1)}` : "", ...won.map(c => `${c.name} done`)].filter(Boolean).join(", ")}! `,
+      el("a", { href: "#profile", style: "color:var(--accent)", textContent: `+${spins(fresh.length)}` }));
+    flip($("game-mascot"));
+    celebrate($("game-mascot"), 26);
+  } else if (same && score > was.score) flip($("game-mascot"));
+}
+async function changeVersion(id, options, path = `/api/versions${id ? `/${id}` : ""}`) {
+  const answer = await inOrder(() => api(path, options));
+  plan = answer;
+  renderPlan();
+  if (answer.lost.length) {
+    $("around-note").hidden = false;
+    $("around-note").textContent = `${answer.lost.join(", ")} ${answer.lost.length === 1 ? "is" : "are"} in another semester now, so ${answer.lost.length === 1 ? "it was" : "they were"} left out.`;
+  }
+  await refreshList();
+  return answer;
+}
+async function copyVersion(challenge) {
+  track("version_copied", { for: challenge?.key || "copy" });
+  await changeVersion("", { method: "POST", body: JSON.stringify({ name: challenge?.name || "" }) });
+}
+async function optimize() {
+  const answer = await changeVersion("", { method: "POST" }, "/api/optimize");
+  track("optimized", { rewards: rewards.on });
+  $("around-note").textContent = `Arranged for you. ${answer.why.join(". ")}.`;
+  $("around-note").hidden = false;
+}
+// It only asks when there's something to lose.
+async function askOptimize() {
+  const { costs } = game.optimize;
+  if (!costs.length) return optimize();
+  const go = el("button", { type: "button", className: "primary", textContent: "Optimize it" });
+  const attempt = openSwap("Let me arrange it?", el("p", { style: "margin:0 0 10px", textContent: "I'll find the best week I can for these classes and put it in its own version. Yours stays as it is." }),
+    el("p", { style: "margin:0 0 6px", textContent: `In ${semester.name}, you could no longer earn anything for:` }), el("ul", { style: "margin:0 0 10px;padding-left:20px" }, ...costs.map(c => el("li", { textContent: c[0].toUpperCase() + c.slice(1) }))),
+    el("p", { className: "hint", style: "margin:0 0 14px", textContent: "Other challenges and semesters aren't affected. This can't be undone." }),
+    el("div", { style: "display:flex;gap:10px" }, go, el("button", { type: "button", textContent: "I'll do it myself", onclick: () => $("swap").close() })));
+  go.onclick = () => attempt(async () => { go.disabled = true; try { await optimize(); $("swap").close(); } finally { go.disabled = false; } });
+}
+function editVersion(v) {
+  const name = el("input", { id: "version-name", value: v.name, maxLength: 24, required: true, autocomplete: "off" });
+  const remove = el("button", { type: "button", textContent: "Delete this version", hidden: game.versions.length < 2 });
+  const form = el("form", {}, el("div", { className: "field" }, el("label", { htmlFor: "version-name", textContent: "Name" }), name),
+    el("div", { style: "display:flex;gap:10px;margin-top:14px;flex-wrap:wrap" }, el("button", { className: "primary", textContent: "Save name" }), remove));
+  const attempt = openSwap("This version", form);
+  form.onsubmit = event => {
+    event.preventDefault();
+    attempt(async () => { await changeVersion(v.id, { method: "PUT", body: JSON.stringify({ name: name.value }) }); $("swap").close(); });
+  };
+  let sure = false;
+  remove.onclick = () => {
+    if (!sure) { sure = true; remove.textContent = `Delete ${v.name} for good?`; return; }
+    attempt(async () => { await changeVersion(v.id, { method: "DELETE" }); $("swap").close(); });
+  };
+  name.select();
+}
+$("game-mascot").onclick = () => { flip($("game-mascot")); celebrate($("game-mascot"), 8); };
+$("game-mascot").onanimationend = event => { if (event.animationName === "jump") $("game-mascot").classList.remove("jump"); };
+
 // The plan's week, or a preview of it with one more course.
 function renderWeek(shownPlan = plan, extra = null) {
   const suggested = extra ? [] : ideas(), isIdea = c => suggested.includes(c);
@@ -2397,6 +2877,7 @@ function finding(on) {
 }
 async function refreshList() {
   drawOutline().catch(() => {}); // coming from another page
+  drawGame().catch(() => {});
   const request = ++latestRequest;
   const q = $("q").value.trim();
   // Filling a requirement closes its list.
@@ -2435,6 +2916,7 @@ function renderState(state) {
   semester ??= state.semester;
   goals = state.goals;
   creditLimit = p.maxCredits;
+  renderRewards(state.rewards);
   fill($("start"), goals.starts.map(t => [t.code, t.name]), p.start);
   fill($("graduate"), [["", goals.usualIsFour ? `Four years (${goals.usual})` : `Next spring (${goals.usual})`], ...goals.graduations.map(t => [t.code, t.name])], p.graduate || "");
   $("fast").checked = p.fast;
@@ -2565,16 +3047,16 @@ const QUIPS = ["Wheee!", "Again! Again!", "That tickles.", "I'm a course block, 
 let quip = 0;
 $("mascot").onclick = () => { flip($("mascot")); celebrate($("mascot"), 14); talk(QUIPS[quip++ % QUIPS.length]); };
 $("mascot").onanimationend = event => { if (event.animationName === "jump") $("mascot").classList.remove("jump"); };
-// The mascot and the helpers each watch the pointer from where they are, and the card leans toward it.
+// The mascot and the professor being pointed at each watch the pointer from where they are, and the card leans toward it.
 addEventListener("pointermove", event => {
   if (page === "years" || event.pointerType !== "mouse" || calm.matches) return;
-  const looks = [...document.querySelectorAll(".mascot:not(.finding *), .pal, .prof:hover .initials")].map(node => {
+  const looks = [...document.querySelectorAll(".mascot:not(.finding *), .prof:hover .initials")].map(node => {
     const box = node.getBoundingClientRect(), dx = event.clientX - box.x - box.width / 2, dy = event.clientY - box.y - box.height / 2;
     return [node, dx, dy, Math.max(Math.hypot(dx, dy), 60)];
   });
   for (const [node, dx, dy, far] of looks) {
-    node.style.setProperty("--look-x", `${dx / far * 6}px`);
-    node.style.setProperty("--look-y", `${dy / far * 5}px`);
+    node.style.setProperty("--look-x", `${dx / far * 3.5}px`);
+    node.style.setProperty("--look-y", `${dy / far * 3}px`);
   }
 }, { passive: true });
 $("idcard").onpointermove = event => {
@@ -3557,7 +4039,7 @@ function renderYears(data, arriving = false) {
     count(load, s.credits, n => n ? `${n} cr` : "");
     const node = el("section", { className: `semester ${s.past ? "past" : s.next ? "next" : ""}` },
       s.next ? el("div", { className: "tab", textContent: "Up next" }) : null,
-      el("div", { className: "top" }, el("h4", {}, open), load),
+      el("div", { className: "top" }, el("h4", {}, open), s.beat ? el("span", { className: "beat", title: `This schedule scored ${s.beat} or more` }, star(), `${s.beat}+`) : null, load),
       items.length ? el("ul", {}, ...items.map(([kind, c], i) => item(kind, c, before, n + i)))
         : el("p", { className: "hint", style: "margin:10px 4px 0", textContent: s.past ? "Add your completed courses to fill this in."
           : data.outcome.finish && s.term > data.outcome.finish.code ? "Your degree is done by now."

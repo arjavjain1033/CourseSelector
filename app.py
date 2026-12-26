@@ -12,6 +12,7 @@ from pymongo.errors import ServerSelectionTimeoutError
 
 import accounts
 import autoplot
+import challenge
 import colleges
 import mailer
 import progression
@@ -20,6 +21,7 @@ import ratings
 import purdue_live
 import recommend
 import requirements
+import rewards
 import roadmap
 import schedule
 import transcript
@@ -54,6 +56,14 @@ DEFAULTS = {
     "locked": {},  # sections the student chose: {lock_key(course): [crn]}
     "placed": {},  # the sections last shown, so changing one course leaves the others alone: {lock_key(course): [crn]}
     "unoutlined": [],  # suggested courses the student took out of the week's outlines: [course id]
+    "versions": {},  # a semester's saved schedules: {term: {"open": id, "list": [{id, name, courses, locked, placed}]}}. The open one lives in the fields above.
+    "beat": {},  # semesters whose schedule beat a number: {term: {"target": n, "week": what the schedule was}}
+    "rewards": True,  # whether scores, challenges and accessories are shown
+    "earned": [],  # each beaten number and met challenge, once a semester: ["202720:70", "202720:friday"]. Each is worth a roll.
+    "helped": {},  # what the optimizer did for a semester, which can't be earned there any more: {term: ["score", challenge key]}
+    "accessories": [],  # what the student has rolled
+    "awards": [],  # accessories earned by a feat, kept for good
+    "wearing": {},  # {place: accessory}
     "professors": {},  # who teaches it, as the student says: {course id, or "202610-CS 18000" for a finished one: name}
 }
 RECHECK = timedelta(minutes=1)  # pressing the button again sooner shows the last answer
@@ -557,6 +567,7 @@ def state():
         campuses=sorted(c for c in db.offerings.distinct("classes.campus", {"term": stand_in(profile["term"])}) if c),
         majors=MAJORS,
         languages=list(autoplot.LANGUAGES),
+        rewards=rewards_json(profile),
         gradedMajors=[name for name, p in requirements.PROGRAMS.items() if p["needs_c"]],
         checkedMajors={name: p["college"] for name, p in requirements.PROGRAMS.items()},
         plan=plan_json(profile),
@@ -622,6 +633,7 @@ def years():
         suggested = [suggestion(i) for i in data["suggested"][n]]
         semesters.append({
             "term": term, "name": roadmap.term_name(term), "year": numbers[n - 1], "past": n < data["ahead"], "next": n == data["ahead"],
+            "beat": profile["beat"][term]["target"] if profile["rewards"] and term in profile["beat"] and profile["beat"][term]["week"] == fingerprint(profile, term) else None,
             "done": done, "chosen": chosen, "suggested": suggested,
             "credits": sum(c["credits"] for c in [*done, *chosen, *suggested]),
         })
@@ -879,6 +891,300 @@ def outline_json(profile):
         "courses": [summary(c, profile["campus"]) | {"sections": built[c["_id"]]} for c in placed],
         "left": [{"code": i["code"], "offered": i["id"] in offered} for i in ideas if i["code"] not in drawn],
     }
+
+
+# --- Versions of a semester, and the challenges they're for ---------------------
+
+MOST_VERSIONS = 6
+
+
+def snapshot(profile):
+    """The open semester's courses and where they sit, to come back to later."""
+    courses = selected_courses(profile)
+    try:
+        built = schedule.build(courses, profile) or {}
+    except schedule.TooManySteps:
+        built = {}
+    return {
+        "courses": [i for i in profile["selected"] if i.startswith(f"{profile['term']}-")],
+        "locked": {lock_key(c): locks(profile, c) for c in courses if locks(profile, c)},
+        "placed": {lock_key(c): [s["crn"] for s in built[c["_id"]]] if built else profile["placed"].get(lock_key(c), []) for c in courses},
+    }
+
+
+def versions_of(profile):
+    """(the open version's id, every version of the open semester). There's always at least one."""
+    saved = profile["versions"].get(profile["term"])
+    return (saved["open"], saved["list"]) if saved else ("1", [{"id": "1", "name": "Plan A", "courses": [], "locked": {}, "placed": {}}])
+
+
+def with_version(profile, version):
+    """The profile as it would be with this version open, and the ids of courses that are now in another semester."""
+    term = profile["term"]
+    others = [i for i in profile["selected"] if not i.startswith(f"{term}-")]
+    elsewhere = {i.split("-", 1)[1] for i in others}
+    kept = [i for i in version["courses"] if i.split("-", 1)[1] not in elsewhere]
+    lost = [i for i in version["courses"] if i not in kept]
+    here = lambda key: key.startswith(f"{term}-")
+    return profile | {"selected": [*others, *kept]} | {
+        field: {k: v for k, v in profile[field].items() if not here(k)} | {k: v for k, v in version[field].items() if k.partition("@")[0] in kept}
+        for field in ("locked", "placed")}, lost
+
+
+def save_versions(profile, opened, versions, also=None):
+    db.profiles.update_one({"_id": g.user}, {"$set": {f"versions.{profile['term']}": {"open": opened, "list": versions}} | (also or {})}, upsert=True)
+
+
+def version_name(text, versions, fallback):
+    """A name nobody else in the list has."""
+    name = " ".join(str(text or "").split())[:24] or fallback
+    taken, n, base = {v["name"].lower() for v in versions}, 2, name
+    while name.lower() in taken:
+        name, n = f"{base[:21]} {n}", n + 1
+    return name
+
+
+def find_version(version_id):
+    profile = load_profile()
+    opened, versions = versions_of(profile)
+    found = next((v for v in versions if v["id"] == version_id), None)
+    if not found:
+        abort(404, "That version isn't here any more.")
+    return profile, opened, versions, found
+
+
+@app.post("/api/versions")
+def copy_version():
+    """Copy the open version and open the copy. The original stays as it is."""
+    profile = load_profile()
+    opened, versions = versions_of(profile)
+    if len(versions) >= MOST_VERSIONS:
+        return jsonify(error=f"A semester can have {MOST_VERSIONS} versions. Delete one to make room."), 409
+    now = snapshot(profile)
+    versions = [v | now if v["id"] == opened else v for v in versions]
+    names = {v["name"] for v in versions}
+    fallback = next(f"Plan {x}" for x in "ABCDEFGHIJ" if f"Plan {x}" not in names)
+    new = {"id": str(max(int(v["id"]) for v in versions) + 1), "name": version_name((request.get_json(silent=True) or {}).get("name"), versions, fallback)} | now
+    save_versions(profile, new["id"], [*versions, new])
+    return jsonify(plan_json(load_profile()) | {"lost": []})
+
+
+@app.put("/api/versions/<version_id>")
+def change_version(version_id):
+    """Rename a version, or without a name, open it. The one that was open keeps its changes."""
+    profile, opened, versions, found = find_version(version_id)
+    name = (request.get_json(silent=True) or {}).get("name")
+    if name is not None:
+        rest = [v for v in versions if v is not found]
+        new = version_name(name, rest, found["name"])
+        save_versions(profile, opened, [v | {"name": new} if v is found else v for v in versions])
+        return jsonify(plan_json(load_profile()) | {"lost": []})
+    lost = []
+    if version_id != opened:
+        now = snapshot(profile)
+        after, lost = with_version(profile, found)
+        save_versions(profile, version_id, [v | now if v["id"] == opened else v for v in versions],
+                      {k: after[k] for k in ("selected", "locked", "placed")})
+    return jsonify(plan_json(load_profile()) | {"lost": [c["code"] for c in map(find_course, lost) if c]})
+
+
+@app.delete("/api/versions/<version_id>")
+def delete_version(version_id):
+    """Delete a version. If it was open, the one before it opens."""
+    profile, opened, versions, found = find_version(version_id)
+    if len(versions) == 1:
+        abort(400, "A semester needs at least one version.")
+    at, rest, also, lost = versions.index(found), [v for v in versions if v is not found], {}, []
+    if version_id == opened:
+        following = rest[max(at - 1, 0)]
+        after, lost = with_version(profile, following)
+        opened, also = following["id"], {k: after[k] for k in ("selected", "locked", "placed")}
+    save_versions(profile, opened, rest, also)
+    return jsonify(plan_json(load_profile()) | {"lost": [c["code"] for c in map(find_course, lost) if c]})
+
+
+def fingerprint(profile, term):
+    """What a semester's schedule is made of. Any change to it gives something else."""
+    here = lambda found: {k: sorted(v) for k, v in found.items() if k.startswith(f"{term}-")}
+    return json.dumps([sorted(i for i in profile["selected"] if i.startswith(f"{term}-")), here(profile["locked"]), here(profile["placed"]),
+                       profile["daysOff"], profile["earliest"], profile["latest"]], sort_keys=True)
+
+
+weeks = {}  # recent answers about what's possible, because they only depend on the courses and times
+
+
+def possible(courses, profile, credits):
+    """What these courses allow, whatever sections are chosen now: {first, best, week, met, challenges}.
+
+    `first` is what the first week that fits scores. `met` is every challenge the best week meets."""
+    prefs = {k: profile[k] for k in ("campus", "daysOff", "earliest", "latest")}
+    goals = {k: profile[k] for k in ("fast", "summersOff", "maxCredits")}
+    key = json.dumps([sorted((c["_id"], c["term"]) for c in courses), prefs, goals, credits], sort_keys=True)
+    if key not in weeks or time.monotonic() - weeks[key][0] > 600:
+        if len(weeks) >= 200:
+            weeks.clear()
+        top, week = challenge.best(courses, prefs)
+        every = challenge.listed({"fast": True, "summersOff": True, "maxCredits": roadmap.MOST}, profile["maxCredits"] or roadmap.MOST)
+        weeks[key] = (time.monotonic(), {
+            "first": challenge.score(challenge.flat(challenge.build(courses, prefs) or {})), "best": top,
+            "week": week and {i: [s["crn"] for s in sections] for i, sections in week.items()},
+            "parts": challenge.parts(challenge.flat(week or {})),
+            "met": [c["key"] for c in every if week and credits >= c["credits"] and challenge.meets(challenge.flat(week), prefs, c)],
+            "challenges": challenge.offered(courses, prefs, goals, credits, profile["maxCredits"] or roadmap.MOST)})
+    return weeks[key][1]
+
+
+def earned_in(profile):
+    """What the student has earned in the open semester."""
+    return {e.partition(":")[2] for e in profile["earned"] if e.startswith(f"{profile['term']}:")}
+
+
+def optimizer(profile, found, now):
+    """What the optimizer could do for the week, or None if it can't improve it: {gives up: [what can't be earned after]}."""
+    if not found["week"] or now and challenge.score(now) >= found["best"]:
+        return None
+    gone = {*earned_in(profile), *profile["helped"].get(profile["term"], [])}
+    numbers = [] if "score" in gone else [f"beating {t}" for t in challenge.TARGETS if found["first"] < t and str(t) not in gone]
+    first, best = found["first"], found["best"]
+    feats = [] if "score" in profile["helped"].get(profile["term"], []) else [f"the {rewards.AWARDS[k][0]}" for k in rewards.won([], best, first, best) if k not in profile["awards"]]
+    return {"costs": [*numbers, *feats, *(c["name"] for c in found["challenges"] if c["key"] in found["met"] and c["key"] not in gone)] if profile["rewards"] else []}
+
+
+def offered_now(profile):
+    """The open semester's courses with all their sections, whatever the student chose."""
+    ids = [f"{stand_in(profile['term'])}-{i.split('-', 1)[1]}" for i in profile["selected"] if i.startswith(f"{profile['term']}-")]
+    return sorted(find_offerings(profile["term"], {"_id": {"$in": ids}}), key=lambda c: c["code"])
+
+
+@app.post("/api/optimize")
+def optimize():
+    """Arrange the semester the best way found, in a version of its own. What it does can't be earned there any more."""
+    profile = load_profile()
+    courses = offered_now(profile)
+    found = possible(courses, profile, sum(c["credits"] for c in courses)) if courses else {"week": None}
+    now = challenge.flat(challenge.build(selected_courses(profile), profile) or {})
+    if not found["week"]:
+        return jsonify(error="These courses can't all fit in your days and times."), 409
+    if now and challenge.score(now) >= found["best"]:
+        return jsonify(error="This is already the best week I can find."), 409
+    opened, versions = versions_of(profile)
+    mine = next((v for v in versions if v["name"] == "Optimized"), None)
+    saved = snapshot(profile)  # the student's own version stays as it is
+    versions = [v | saved if v["id"] == opened else v for v in versions]
+    if not mine:
+        if len(versions) >= MOST_VERSIONS:
+            return jsonify(error=f"A semester can have {MOST_VERSIONS} versions. Delete one to make room."), 409
+        mine = {"id": str(max(int(v["id"]) for v in versions) + 1), "name": "Optimized"} | saved
+        versions = [*versions, mine]
+    keys = {c["_id"]: lock_key(c) for c in courses}
+    db.profiles.update_one({"_id": g.user}, {
+        "$set": {f"versions.{profile['term']}": {"open": mine["id"], "list": versions}} | {f"placed.{keys[i]}": crns for i, crns in found["week"].items()},
+        "$unset": {f"locked.{k}": "" for k in keys.values()},
+        "$addToSet": {f"helped.{profile['term']}": {"$each": ["score", *found["met"]]}},
+    })
+    return jsonify(plan_json(load_profile()) | {"lost": [], "why": [p["why"] for p in found["parts"]]})
+
+
+def rewards_json(profile):
+    return rewards.shown(profile["rewards"], profile["earned"], profile["accessories"], profile["wearing"], profile["awards"])
+
+
+@app.put("/api/rewards")
+def change_rewards():
+    """Turn scores, challenges and accessories on or off, or put an accessory on or take it off."""
+    body, profile = request.get_json(silent=True) or {}, load_profile()
+    if isinstance(body.get("on"), bool):
+        changes = {"rewards": body["on"]}
+    elif body.get("item") in [*profile["accessories"], *profile["awards"]] and isinstance(body.get("wear"), bool):
+        changes = {"wearing": rewards.wear(profile["wearing"], body["item"], body["wear"])}
+    else:
+        abort(400, "You don't have that accessory.")
+    db.profiles.update_one({"_id": g.user}, {"$set": changes}, upsert=True)
+    return jsonify(rewards_json(load_profile()))
+
+
+@app.post("/api/roll")
+def roll():
+    """Use a roll on a random accessory, and put it on."""
+    profile = load_profile()
+    owned = profile["accessories"]
+    if not profile["rewards"] or not rewards.rolls(profile["earned"], owned):
+        return jsonify(error="You don't have a roll to use."), 409
+    new = rewards.roll(owned)
+    # Two quick presses can't use the same roll twice.
+    done = db.profiles.update_one({"_id": g.user, "accessories": owned or {"$in": [None, []]}},
+                                  {"$push": {"accessories": new}, "$set": {"wearing": rewards.wear(profile["wearing"], new)}})
+    if not done.modified_count:
+        return jsonify(error="That roll was just used."), 409
+    return jsonify(rewards_json(load_profile()) | {"new": new})
+
+
+@app.get("/api/challenge")
+def show_challenge():
+    """The open semester's versions, its score, and the challenges its courses can meet."""
+    profile = load_profile()
+    opened, versions = versions_of(profile)
+    source, summer = stand_in(profile["term"]), profile["term"].endswith("30")
+    now = {"id": opened, "courses": [i for i in profile["selected"] if i.startswith(f"{profile['term']}-")]}
+    ids = {i.split("-", 1)[1] for v in [*versions, now] for i in v["courses"]}
+    offered = {c["_id"]: c for c in find_offerings(profile["term"], {"_id": {"$in": [f"{source}-{i}" for i in sorted(ids)]}})}
+
+    def look(version):
+        """(sections, credits) of a version. No sections if it has a conflict."""
+        there = profile if version["id"] == opened else with_version(profile, version)[0]
+        courses = [offered[i] for i in sorted(there["selected"], key=lambda i: offered[i]["code"] if i in offered else "") if i in offered]
+        built = challenge.build([schedule.keep(c, locks(there, c)) | {"placed": there["placed"].get(lock_key(c), [])} for c in courses], profile)
+        return courses, challenge.flat(built or {}), sum(c["credits"] for c in courses)
+
+    seen = {v["id"]: look(v) for v in versions}
+    courses, sections, credits = seen[opened]
+    # A light week is easy to arrange, so it has to be a real semester first.
+    least = 0 if summer else min(challenge.FULL_TIME, profile["maxCredits"] or challenge.FULL_TIME)
+    timed = lambda sections, courses: sum(any(challenge.times(s) for c in course["classes"] for s in c["sections"]) for course in courses) if sections else 0
+    counts = lambda found: bool(found[1]) and found[2] >= least and timed(found[1], found[0]) >= (2 if summer else 3)
+    points = {i: challenge.score(found[1]) if counts(found) and profile["rewards"] else None for i, found in seen.items()}
+    can = possible(courses, profile, credits) if courses else {"week": None}
+    answer = {
+        "term": profile["term"], "on": profile["rewards"], "ready": profile["rewards"] and counts(seen[opened]), "score": points[opened], "parts": [], "best": None, "target": None, "targets": [], "beaten": 0, "challenges": [], "new": [], "awarded": [],
+        "optimize": optimizer(profile, can, sections), "helped": "score" in profile["helped"].get(profile["term"], []),
+        "need": "" if not courses or not sections or not profile["rewards"] else f"Add {least - credits:g} more credit{'' if least - credits == 1 else 's'} to get a score." if credits < least
+        else "Add another class with set times to get a score.",
+        "versions": [{"id": v["id"], "name": v["name"], "open": v["id"] == opened, "score": points[v["id"]]} for v in versions],
+        "full": len(versions) >= MOST_VERSIONS,
+    }
+    if answer["ready"]:
+        mine, earned, helped = points[opened], earned_in(profile), set(profile["helped"].get(profile["term"], []))
+        # A number the first week that fits already beats is no achievement.
+        targets = [t for t in challenge.TARGETS if can["first"] < t]
+        beaten = [t for t in targets if mine >= t and ("score" not in helped or str(t) in earned)]
+        answer |= {
+            "parts": challenge.parts(sections), "best": max(can["best"], mine), "targets": targets,
+            "beaten": max(beaten, default=0),
+            "target": None if "score" in helped else next((t for t in targets if mine < t), None),
+            "challenges": [{k: c[k] for k in ("key", "name", "detail", "goal")} | {
+                "short": max(0, c["credits"] - credits), "earned": c["key"] in earned, "helped": c["key"] in helped and c["key"] not in earned,
+                "done": [] if c["key"] in helped and c["key"] not in earned else [v["name"] for v in versions if counts(seen[v["id"]]) and seen[v["id"]][2] >= c["credits"]
+                         and challenge.meets(seen[v["id"]][1], profile, c)],
+            } for c in can["challenges"]],
+        }
+        # Each is worth one roll, once a semester, however often the schedule changes back and forth.
+        answer["new"] = [k for k in [*map(str, beaten), *(c["key"] for c in answer["challenges"] if c["done"])] if k not in earned]
+        for c in answer["challenges"]:
+            c["earned"] = c["earned"] or bool(c["done"])
+        if answer["new"]:
+            db.profiles.update_one({"_id": g.user}, {"$addToSet": {"earned": {"$each": [f"{profile['term']}:{k}" for k in answer["new"]]}}})
+            profile = load_profile()
+        due = rewards.won(profile["earned"], None if "score" in helped else mine, can["first"], can["best"])
+        answer["awarded"] = [k for k in due if k not in profile["awards"]]
+        if answer["awarded"]:
+            db.profiles.update_one({"_id": g.user}, {"$addToSet": {"awards": {"$each": answer["awarded"]}}})
+            profile = load_profile()
+    answer["rewards"] = rewards_json(profile)
+    # The degree plan shows this too, until the schedule changes.
+    mark = {"target": answer["beaten"], "week": fingerprint(profile, profile["term"])} if answer["beaten"] else None
+    if profile["rewards"] and mark != profile["beat"].get(profile["term"]):
+        db.profiles.update_one({"_id": g.user}, {"$set": {f"beat.{profile['term']}": mark}} if mark else {"$unset": {f"beat.{profile['term']}": ""}})
+    return jsonify(answer)
 
 
 @app.post("/api/plan/<course_id>")
