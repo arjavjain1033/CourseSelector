@@ -573,6 +573,9 @@
     .years-tools { justify-items: start; }
   }
   @media (min-width: 1080px) { .years-head .short { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; } .years-head .short > * { grid-column: 1; } .years-head .short > button { grid-area: 1 / 2 / span 2; align-self: center; margin: 0; } }
+  .years-tools > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  #export-years, #export-semester { padding: 4px 12px; font-size: 13px; }
+  .plan-head { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
   .years-tools label { margin: 0; white-space: nowrap; }
   .key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
   .key li { display: flex; align-items: center; gap: 7px; }
@@ -1004,6 +1007,52 @@
   #swap .list li { padding: 11px 0; }
   #swap .top > div { min-width: 0; overflow-wrap: anywhere; }
   .sections .group { font-weight: 700; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+  /* Choosing what to export */
+  .export-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 16px; margin: 0 0 4px; }
+  .export-years fieldset { margin: 0; }
+  .export-years label, .export-also label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 0; font-size: 14px; font-weight: 400; cursor: pointer; }
+  .export-years input, .export-also input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: light-dark(#0a5fae, #7fc4ff); }
+  .export-fast { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+  .export-fast button { padding: 5px 10px; font-size: 13px; }
+  .export-also { margin: 14px 0; }
+  #swap .export-as { margin: 10px 0 0; }
+  /* The PDF itself: these pages are only ever printed */
+  #paper { display: none; }
+  @media print {
+    :root:has(body.exporting) { color-scheme: light !important; }
+    body.exporting { background: #fff; }
+    body.exporting > :not(#paper) { display: none !important; }
+    body.exporting > #paper { display: block; }
+  }
+  @page { margin: 11mm 14mm 13mm; @bottom-center { content: "Page " counter(page) " of " counter(pages); font: 9pt Archivo, sans-serif; color: #545e6b; } }
+  #paper { color: #141a22; font-size: 10.5pt; line-height: 1.4; }
+  #paper h1 { margin: 0 0 2pt; font-size: 22pt; }
+  #paper h2 { margin: 0; font-size: 16pt; }
+  #paper .sub { margin: 10pt 0 2pt; font-size: 11.5pt; font-stretch: 112%; }
+  #paper p { margin: 2pt 0 6pt; }
+  #paper .small { color: #454e5a; font-size: 9.5pt; }
+  #paper section { margin-top: 20pt; }
+  #paper div:has(.bar) + section { margin-top: 0; }
+  #paper .bar + p { margin-top: 5pt; }
+  #paper section:not([data-week]) { break-inside: avoid; }
+  #paper section.fresh { break-before: page; margin-top: 0; }
+  #paper :is(h1, h2, h3) { break-after: avoid; }
+  #paper .bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12pt; padding-bottom: 4pt; border-bottom: 2pt solid #f4c534; print-color-adjust: exact; break-after: avoid; }
+  #paper table { width: 100%; margin: 2pt 0 0; border-collapse: collapse; font-size: 9.5pt; }
+  #paper :is(th, td) { padding: 1.9pt 10pt 1.9pt 0; border-bottom: .5pt solid #a7b1bd; text-align: left; vertical-align: top; }
+  #paper thead th { font-size: 9.5pt; border-bottom: 1pt solid #141a22; }
+  #paper tbody th { font-weight: 700; white-space: nowrap; }
+  #paper .n { text-align: right; white-space: nowrap; }
+  #paper .nowrap { white-space: nowrap; }
+  #paper tr { break-inside: avoid; }
+  #paper .dashed { float: right; font-size: 9.5pt; font-weight: 400; font-stretch: 100%; letter-spacing: 0; color: #454e5a; }
+  .paper-week { position: relative; display: grid; margin: 6pt 0 0; border: .5pt solid #a7b1bd; font-size: 7pt; line-height: 1.12; break-inside: avoid; print-color-adjust: exact; }
+  .paper-week .day { padding: 3pt; border-left: .5pt solid #a7b1bd; text-align: center; font-weight: 700; }
+  .paper-week .hour { padding: 1pt 3pt; border-top: .5pt solid #d3d9e0; color: #454e5a; }
+  .paper-week .rule { border-left: .5pt solid #d3d9e0; }
+  .paper-week .held { z-index: 1; margin: 0 0 0 .5pt; padding: .5pt 3pt; overflow: hidden; border: .75pt solid oklch(.55 .13 var(--hue)); background: oklch(.9 .07 var(--hue)); }
+  .paper-week .held.idea { border-style: dashed; background: #fff; }
+  .paper-week .held > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1199,7 +1248,8 @@
       <div id="years-outcome" class="outcome" role="status" hidden></div>
       <ul class="key hint"><li><i class="class done"></i>Done</li><li><i class="class chosen"></i>In your plan</li><li><i class="class suggested"></i>Suggested</li><li id="key-pick"><i class="class pick"></i>Top pick</li><li><i class="class open"></i>You choose</li><li id="key-must"><span class="must">Required</span>By your major</li><li id="key-first"><span class="first">Prereq</span>Opens later courses</li></ul>
       <div class="years-tools">
-        <a class="button" href="https://timetable.mypurdue.purdue.edu/Timetabling/sectioning#0" target="_blank" rel="noopener">Purdue's official Scheduling Assistant <span aria-hidden="true">↗</span></a>
+        <div><button type="button" id="export-years">Export</button>
+        <a class="button" href="https://timetable.mypurdue.purdue.edu/Timetabling/sectioning#0" target="_blank" rel="noopener">Purdue's official Scheduling Assistant <span aria-hidden="true">↗</span></a></div>
         <label class="switch-row" title="Names a real course for every open place, from your major and interests"><input type="checkbox" role="switch" id="auto">Auto plot degree</label>
       </div>
     </div>
@@ -1248,7 +1298,7 @@
 
   <div id="right">
   <section id="plan">
-    <h2>Your plan <span id="credits" class="hint"></span></h2>
+    <div class="plan-head"><h2>Your plan <span id="credits" class="hint"></span></h2><button type="button" id="export-semester">Export</button></div>
     <div id="problem" class="alert" role="status" hidden></div>
     <p id="around-note" class="outcome" role="status" style="margin:0 0 12px;padding:9px 14px;background:var(--bg)" hidden></p>
     <div id="versions" role="group" aria-label="Versions of this semester" hidden></div>
@@ -1286,6 +1336,7 @@
 </div>
 <div id="professor" popover role="dialog" aria-labelledby="professor-name" tabindex="-1" autofocus></div>
 
+<div id="paper" role="main"></div>
 <dialog id="swap" aria-labelledby="swap-title"></dialog>
 <dialog id="slot" aria-label="Spin for an accessory">
   <button type="button" class="close" id="slot-close" aria-label="Close">×</button>
@@ -1535,6 +1586,7 @@ async function api(path, options = {}) {
   } catch {
     throw new Error("Can't reach the server. Check your connection, then try again.");
   }
+  if (options.file && response.ok) return response.blob();
   const data = await response.json().catch(() => ({}));
   if (response.status === 401) showLogin();
   if (response.status >= 500) track("request_failed", { status: response.status, part: path.split(/[?/]/)[2] });
@@ -1563,6 +1615,7 @@ function showLogin() {
   planWatcher.disconnect();
   $("jump").hidden = true;
   document.querySelector("main").hidden = true;
+  $("paper").replaceChildren(); // the last PDF was this account's
   $("semester-bar").hidden = true;
 }
 
@@ -4088,6 +4141,187 @@ function renderYears(data, arriving = false) {
       : "Credits are approximate. Check your plan with your advisor."),
   ].filter(Boolean));
 }
+
+// --- Exporting the plan as a PDF or an Excel file ---------------------------------------------------
+
+// The browser turns these pages into the PDF, with headings and tables a screen reader can use.
+// A week is drawn for the eye, and the same times follow it as a table.
+const paper = $("paper");
+function paperTable(caption, heads, rows) {
+  const cell = (tag, value, i, more) => el(tag, { className: heads[i][1] || "", textContent: value, ...more });
+  const table = el("table", {}, el("thead", {}, el("tr", {}, ...heads.map(([name], i) => cell("th", name, i, { scope: "col" })))),
+    el("tbody", {}, ...rows.map(row => el("tr", {}, ...row.map((value, i) => i ? cell("td", value, i) : cell("th", value, i, { scope: "row" }))))));
+  table.setAttribute("aria-label", caption);
+  return table;
+}
+function paperWeek(courses) {
+  const list = courses.flatMap(c => c.sections.flatMap(s => s.meetings.filter(m => m.start !== null && (!m.from || m.from !== m.to))
+    .flatMap(m => m.days.map(day => ({ c, s, m, day })))));
+  if (!list.length) return null;
+  const first = Math.floor(Math.min(540, ...list.map(b => b.m.start)) / 60), last = Math.ceil(Math.max(1020, ...list.map(b => b.m.end)) / 60);
+  const days = Math.max(5, ...list.map(b => b.day + 1)), line = t => Math.round((t - first * 60) / 5) + 2;
+  // Short enough to share a page with the semester's tables, with room for two lines in a 50-minute class.
+  const week = el("div", { className: "paper-week", ariaHidden: "true", style: `grid-template-columns:34pt repeat(${days},minmax(0,1fr));grid-template-rows:auto repeat(${(last - first) * 12},${1.85}pt)` });
+  const at = (node, area) => { node.style.gridArea = area; week.append(node); return node; };
+  for (let d = 0; d < days; d++) {
+    at(el("div", { className: "day", textContent: DAYS[d] }), `1 / ${d + 2}`);
+    at(el("div", { className: "rule" }), `2 / ${d + 2} / -1`);
+  }
+  for (let h = first; h < last; h++) at(el("div", { className: "hour", textContent: `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}` }), `${line(h * 60)} / 1 / span 12 / -1`);
+  for (const b of list) {
+    const lanes = list.filter(o => o.day === b.day && o.m.start < b.m.end && b.m.start < o.m.end);
+    const slot = at(el("div", { className: `held ${b.c.idea ? "idea" : ""}` }, el("strong", { textContent: b.c.code }), el("span", { textContent: `${clock(b.m.start)} ${b.s.type}` })),
+      `${line(b.m.start)} / ${b.day + 2} / ${line(b.m.end)}`);
+    slot.style.setProperty("--hue", HUES[courses.indexOf(b.c) % HUES.length]);
+    if (lanes.length > 1) slot.style.cssText += `;width:${100 / lanes.length}%;margin-left:${100 / lanes.length * lanes.indexOf(b)}%`;
+  }
+  return week;
+}
+function paperSemester(s, found, { ideas, weeks }, alone) {
+  const sub = text => el(alone ? "h2" : "h3", { className: "sub", textContent: text });
+  const rows = [...s.done.map(c => [c, "Taken"]), ...s.chosen.map(c => [c, s.past ? "Taken" : "In your plan"]), ...(ideas ? s.suggested.map(c => [c, c.code ? "Suggested" : "You choose"]) : [])];
+  if (!rows.length) return null;
+  const total = rows.reduce((n, [c]) => n + c.credits, 0);
+  const parts = [el("div", { className: "bar" }, el(alone ? "h1" : "h2", { textContent: s.name }), el("strong", { textContent: `Year ${s.year}, ${credits(total)}` })),
+    sub("Courses"),
+    paperTable(`Courses in ${s.name}`, [["Course", "nowrap"], ["Title"], ["Credits", "n"], ["Status", "nowrap"]], rows.map(([c, status]) => [
+      c.code ? c.code + (c.or?.length ? ` or ${c.or.join(" or ")}` : "") : "Open place",
+      [c.title, c.pick ? `(for ${c.pick})` : "", !c.code && c.idea ? `(such as ${c.idea} ${c.ideaTitle || ""})` : ""].filter(Boolean).join(" "), c.credits || "Varies", status + (c.required ? ", required" : "")]))];
+  const courses = weeks && found ? [...found.courses, ...(ideas ? found.suggested.map(c => ({ ...c, idea: true })) : [])] : [];
+  const summer = s.term.endsWith("30") && !found?.estimate;
+  const times = courses.flatMap(c => c.sections.flatMap(x => x.meetings.map(m => {
+    const timed = m.start !== null && m.days.length, once = m.from && m.from === m.to;
+    return { sort: [timed ? 0 : 1, m.days[0] ?? 9, m.start ?? 0], row: [c.code, x.type + (c.idea ? " (suggested)" : ""),
+      timed ? m.days.map(d => DAYS[d]).join(", ") + (once ? `, ${shortDate(m.from)} only` : summer && m.from ? `, ${shortDate(m.from)} to ${shortDate(m.to)}` : "") : "Not set",
+      timed ? `${clock(m.start)} to ${clock(m.end)}` : "Not set", m.room || "Not listed", x.crn] };
+  })));
+  if (weeks && found?.problem) parts.push(sub("Weekly schedule"), el("p", { textContent: `No schedule yet. ${found.problem}` }));
+  if (times.length) {
+    times.sort((a, b) => a.sort.reduce((n, v, i) => n || v - b.sort[i], 0));
+    parts.push(sub("Weekly schedule"));
+    if (found.estimate) parts.push(el("p", { className: "small", textContent: `Purdue hasn't published ${s.name} yet. These times are from ${found.source} and will change.` }));
+    const week = paperWeek(courses);
+    if (week && courses.some(c => c.idea && c.sections.length)) parts.at(found.estimate ? -2 : -1).append(el("span", { className: "dashed", ariaHidden: "true", textContent: "Dashed classes are suggestions" }));
+    if (week) parts.push(week);
+    parts.push(sub("Class times"), paperTable(`Class times in ${s.name}`, [["Course", "nowrap"], ["Class", "nowrap"], ["Days", "nowrap"], ["Time", "nowrap"], ["Room", "nowrap"], ...(found.estimate ? [] : [["CRN", "nowrap"]])], times.map(t => found.estimate ? t.row.slice(0, -1) : t.row)));
+  }
+  const left = weeks && ideas && found ? found.left : [];
+  const say = (list, text) => list.length ? [el("p", { className: "small", style: "margin-top:6pt", textContent: `${text}: ${list.map(c => c.code).join(", ")}.` })] : [];
+  parts.push(...say(left.filter(c => c.offered), "Suggested, but doesn't fit around the other classes"), ...(found?.source ? say(left.filter(c => !c.offered), "Suggested, but no class is listed to schedule")
+    : weeks && found && !s.past ? [el("p", { className: "small", style: "margin-top:6pt", textContent: `No schedule yet, because there are no classes to show for ${s.name}.` })] : []));
+  const node = el("section", {}, ...parts);
+  if (times.length) node.dataset.week = "yes";
+  return node;
+}
+function exportName(all, picked) {
+  if (!picked.length) return "Earlier credit";
+  if (picked.length === 1) return picked[0].name;
+  if (picked.length === all.length) return "Degree plan";
+  if (picked.length === 2) return `${picked[0].name} and ${picked[1].name}`;
+  const inARow = all.indexOf(picked.at(-1)) - all.indexOf(picked[0]) + 1 === picked.length;
+  return `${inARow ? "" : `${picked.length} semesters, `}${picked[0].name} to ${picked.at(-1).name}`;
+}
+async function drawPaper(terms, options) {
+  // After any change still being saved.
+  const [data, found] = await inOrder(() => Promise.all([api("/api/years"), terms.length && options.weeks ? api(`/api/export?terms=${terms.join(",")}`) : {}]));
+  const picked = data.semesters.filter(s => terms.includes(s.term));
+  const alone = picked.length === 1 && !options.earlier, pages = picked.map(s => [s, paperSemester(s, found[s.term], options, alone)]);
+  const title = exportName(data.semesters, picked);
+  const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  // A single semester has its name at the top already.
+  const parts = [el("div", {}, alone && pages[0][1] ? pages[0][1].firstElementChild : el("h1", { textContent: title }),
+    el("p", { textContent: `${$("major").value || "Major not chosen"}. ${data.semesters[0].name} to ${data.semesters.at(-1).name}.` }),
+    el("p", { className: "small", textContent: `Made with Plan My Course on ${today}. This isn't an official Purdue record. Check your plan with your advisor.` }))];
+  if (pages.length > 1) parts.push(el("section", {}, el("h2", { textContent: "At a glance" }), paperTable("Semesters at a glance", [["Semester", "nowrap"], ["Courses"], ["Credits", "n"]], pages.map(([s]) => {
+    const list = [...s.done, ...s.chosen, ...(options.ideas ? s.suggested : [])];
+    return [s.name, list.map(c => c.code || c.title).join(", ") || (s.past ? "No courses added" : "Nothing planned"), list.reduce((n, c) => n + c.credits, 0)];
+  }))));
+  if (options.earlier) {
+    const list = [...data.earlier.map(c => [c.code, c.title, data.credit.includes(c.code) ? "AP or transfer credit" : "Taken"]), ...data.otherCredits.map(c => [c.code, c.title, `${credits(c.credits)}, counted toward the total`])];
+    if (list.length) parts.push(el("section", {}, el("h2", { textContent: "Earlier credit" }), paperTable("Earlier credit", [["Course", "nowrap"], ["Title"], ["Status"]], list)));
+  }
+  pages.forEach(([s, node]) => {
+    if (!node) { if (pages.length === 1) parts.push(el("section", {}, el("p", { textContent: `Nothing is planned for ${s.name} yet.` }))); return; }
+    // A semester with a week starts its own page. Short lists go where there's room.
+    if (pages.length > 1 && node.dataset.week) node.className = "fresh";
+    parts.push(node);
+  });
+  paper.replaceChildren(...parts);
+  return title;
+}
+async function saveExcel(terms, options) {
+  const asked = new URLSearchParams({ terms: terms.join(",") });
+  for (const [name, on] of Object.entries(options)) if (on) asked.set(name, "1");
+  const file = await inOrder(() => api(`/api/export.xlsx?${asked}`, { file: true }));
+  const link = el("a", { href: URL.createObjectURL(file), download: `${exportName(semester.terms, semester.terms.filter(t => terms.includes(t.code)))}, Plan My Course.xlsx` });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+let exportExcel = false; // the file type chosen last
+function askExport(chosen) {
+  const ticks = new Map(), tick = (label, checked) => { const input = el("input", { type: "checkbox", checked }); return [input, el("label", {}, input, label)]; };
+  const now = semester.terms.find(t => !t.over)?.code;
+  const box = t => { const [input, label] = tick(t.name, chosen ? t.code === chosen : true); ticks.set(t.code, input); return label; };
+  // A school year starts in the fall, and its spring and summer are in the same group of codes.
+  const years = Object.entries(Object.groupBy(semester.terms, t => t.code.slice(0, 4)));
+  const [earlier, earlierLabel] = tick("AP, transfer and earlier credit", !chosen), [ideas, ideasLabel] = tick("Suggested courses", true), [weeks, weeksLabel] = tick("Weekly schedules", true);
+  const set = test => { ticks.forEach((input, code) => { input.checked = test(code); }); earlier.checked = test(null); check(); };
+  const fast = (text, test) => el("button", { type: "button", textContent: text, onclick: () => set(test) });
+  const go = el("button", { type: "submit", className: "primary", textContent: "Make the PDF" });
+  let excel = exportExcel;
+  const kind = (text, value) => el("button", { type: "button", textContent: text, ariaPressed: String(value === excel), onclick: event => {
+    excel = exportExcel = value;
+    for (const b of event.target.parentNode.children) b.ariaPressed = String(b === event.target);
+    check();
+  } });
+  const kinds = el("div", { className: "tabs export-as", role: "group", ariaLabel: "File type" }, kind("PDF", false), kind("Excel", true));
+  const check = () => {
+    const n = [...ticks.values()].filter(i => i.checked).length;
+    go.disabled = !n && !earlier.checked;
+    go.textContent = excel ? "Download the Excel file" : "Make the PDF";
+    line.textContent = go.disabled ? "Choose at least one semester." : `${n} of ${ticks.size} semesters chosen. ${excel ? "You get a list of courses and class times to sort and filter, and a sheet for each week." : 'In the window that opens next, choose "Save as PDF" as the printer.'}`;
+  };
+  const line = el("p", { className: "hint", role: "status", style: "margin:0 0 12px" });
+  const form = el("form", {}, kinds, el("div", { className: "export-fast" }, fast("Whole plan", () => true), fast("What's left", code => code && code >= now), fast("What's done", code => !code || code < now), fast("Clear", () => false)),
+    el("div", { className: "export-years" }, ...years.map(([year, list]) => el("fieldset", {}, el("legend", { textContent: `${year - 1}-${year}` }), ...list.map(box)))),
+    el("fieldset", { className: "export-also" }, el("legend", { textContent: "Include" }), ideasLabel, weeksLabel, earlierLabel), line, go);
+  const attempt = openSwap("Export your plan", form);
+  form.onchange = check;
+  check();
+  form.onsubmit = event => {
+    event.preventDefault();
+    attempt(async () => {
+      go.disabled = true;
+      go.textContent = "Putting it together…";
+      try {
+        const terms = [...ticks].filter(([, input]) => input.checked).map(([code]) => code);
+        const options = { ideas: ideas.checked, weeks: weeks.checked, earlier: earlier.checked };
+        if (excel) {
+          await saveExcel(terms, options);
+          track("excel_saved", { semesters: terms.length });
+          if (form.isConnected) $("swap").close();
+          return;
+        }
+        const title = await drawPaper(terms, options);
+        await document.fonts.ready;
+        if (!$("swap").open) return; // closed meanwhile
+        $("swap").close();
+        track("pdf_saved", { semesters: terms.length });
+        printPaper(title);
+      } finally { check(); }
+    });
+  };
+}
+// The page's title becomes the file's name.
+const pageTitle = document.title;
+function printPaper(title) {
+  document.title = `${title}, Plan My Course`;
+  document.body.classList.add("exporting");
+  print();
+}
+addEventListener("afterprint", () => { document.title = pageTitle; document.body.classList.remove("exporting"); });
+$("export-years").onclick = () => askExport();
+$("export-semester").onclick = () => askExport(semester.term);
 
 // --- Professors ---------------------------------------------------------------
 

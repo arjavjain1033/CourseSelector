@@ -7,7 +7,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import requests
-from flask import Flask, abort, g, jsonify, request
+from flask import Flask, Response, abort, g, jsonify, request
 from pymongo.errors import ServerSelectionTimeoutError
 
 import accounts
@@ -637,7 +637,7 @@ def years():
             "done": done, "chosen": chosen, "suggested": suggested,
             "credits": sum(c["credits"] for c in [*done, *chosen, *suggested]),
         })
-    earlier = [{"code": c, "title": titles.get(c, "")} for c in [*credit, *([] if past else (c for c in finished if c not in credit))]]
+    earlier = [{"code": c, "title": titles.get(c, ""), "credits": credits.get(c, roadmap.CREDITS)} for c in [*credit, *([] if past else (c for c in finished if c not in credit))]]
     mark_links(profile, semesters, earlier)
     # Course ids don't say which course they are, so look up the ones the plan leaves out.
     outside = {f"{stand_in(i[:6])}-{i.split('-', 1)[1]}" for i in profile["selected"] if i[:6] not in data["terms"]}
@@ -854,7 +854,7 @@ def set_outline(course_id):
     return jsonify(outline_json(load_profile()))
 
 
-def outline_json(profile):
+def outline_json(profile, suggested=None):
     empty = {"term": profile["term"], "courses": [], "left": [], "removed": []}
     if not profile["auto"]:
         return empty
@@ -863,7 +863,7 @@ def outline_json(profile):
         now = schedule.build(plan, profile)
     except schedule.TooManySteps:
         now = None
-    ideas = suggested_courses(profile).get(profile["term"], []) if now is not None else []
+    ideas = (suggested_courses(profile) if suggested is None else suggested).get(profile["term"], []) if now is not None else []
     empty["removed"] = [{"id": i["id"], "code": i["code"]} for i in ideas if i["id"] in profile["unoutlined"]]
     ideas = [i for i in ideas if i["id"] not in profile["unoutlined"]]
     if not ideas:
@@ -891,6 +891,50 @@ def outline_json(profile):
         "courses": [summary(c, profile["campus"]) | {"sections": built[c["_id"]]} for c in placed],
         "left": [{"code": i["code"], "offered": i["id"] in offered} for i in ideas if i["code"] not in drawn],
     }
+
+
+def asked_terms(profile):
+    terms = sorted(set(filter(None, request.args.get("terms", "").split(","))))
+    if not set(terms) <= set(terms_of(profile)):
+        abort(400, "Choose semesters that are in your plan.")
+    return terms
+
+
+def timetables(profile, terms):
+    """Each semester's timetable, with auto plot's outlines."""
+    suggested, found = suggested_courses(profile), {}
+    for term in terms:
+        there = profile | {"term": term}
+        ideas = outline_json(there, suggested)
+        found[term] = timetable(there, selected_courses(there)) | {
+            "suggested": ideas["courses"], "left": ideas["left"], "source": semester_json(there)["source"], "estimate": stand_in(term) != term}
+    return found
+
+
+@app.get("/api/export")
+def export():
+    """The timetables of the semesters asked for, as ?terms=202710,202720. Saves nothing."""
+    profile = load_profile()
+    terms = asked_terms(profile)
+    if not terms:
+        abort(400, "Choose at least one semester.")
+    return jsonify(timetables(profile, terms))
+
+
+@app.get("/api/export.xlsx")
+def export_excel():
+    """The same semesters as an Excel file. ideas=1, weeks=1 and earlier=1 add suggestions, class times and earlier credit."""
+    import spreadsheet  # only this needs the Excel library, so other visits start faster
+    profile = load_profile()
+    terms = asked_terms(profile)
+    ideas, weeks, earlier = (request.args.get(k) == "1" for k in ("ideas", "weeks", "earlier"))
+    if not terms and not earlier:
+        abort(400, "Choose at least one semester.")
+    plan = years().json
+    plan["semesters"] = [s for s in plan["semesters"] if s["term"] in terms]
+    made = spreadsheet.build(plan, timetables(profile, terms) if weeks and terms else {}, profile["major"], ideas, earlier)
+    return Response(made, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": 'attachment; filename="Degree plan.xlsx"', "Cache-Control": "no-store"})
 
 
 # --- Versions of a semester, and the challenges they're for ---------------------

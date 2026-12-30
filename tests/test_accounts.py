@@ -1,9 +1,12 @@
 """Accounts, against a temporary database in the local Docker MongoDB (never the one in .env)."""
+import io
 import sys
 import uuid
+import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import openpyxl
 import pytest
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
@@ -510,6 +513,65 @@ def test_outlines_fit_around_the_plan(student, db):
     lectures(db, "CS 18200", 0)
     found = student.get("/api/outline").json
     assert "CS 18200" not in {c["code"] for c in found["courses"]} and {"code": "CS 18200", "offered": True} in found["left"]
+
+
+def test_exporting_semesters(student, db):
+    student.put("/api/profile", json=PROFILE | {"auto": True})
+    student.post("/api/plan/202620-CS-25100")
+    before = student.get("/api/state").json
+    mine, outlined = before["plan"], student.get("/api/outline").json
+    terms = [t["code"] for t in before["semester"]["terms"]]
+    found = student.get(f"/api/export?terms={','.join(terms)}").json
+    assert sorted(found) == sorted(terms)
+    assert found["202620"]["courses"] == mine["courses"] and found["202620"]["suggested"] == outlined["courses"]
+    assert not found["202620"]["estimate"] and found[terms[-1]]["estimate"]
+    assert list(student.get("/api/export?terms=202620").json) == ["202620"]
+    assert student.get("/api/state").json == before  # the open semester and the plan stay as they were
+    for bad in ("", "?terms=", "?terms=202620,209910", "?terms=x"):
+        assert student.get(f"/api/export{bad}").status_code == 400
+    student.put("/api/profile", json=PROFILE | {"auto": False})
+    assert student.get("/api/export?terms=202620").json["202620"]["suggested"] == []
+
+
+def test_exporting_an_excel_file(student, db):
+    two_lectures(db, people=["Ada Example"])
+    student.put("/api/profile", json=PROFILE | {"auto": True, "taken": {"CS 18000": "202610", "MA 16100": "credit"},
+                                                "otherCredits": [{"code": "HIST 1XXXX", "title": "=1+1", "credits": 3}]})
+    student.post("/api/plan/202620-CS-25100")
+    before = student.get("/api/state").json
+    planned = {s["term"]: s for s in student.get("/api/years").json["semesters"]}
+
+    def sheets(asked):
+        answer = student.get(f"/api/export.xlsx?{asked}")
+        assert answer.status_code == 200 and "spreadsheetml" in answer.content_type
+        return openpyxl.load_workbook(io.BytesIO(answer.data), data_only=True)
+
+    def rows(sheet, top):
+        heads, *found = [[c.value for c in row] for row in sheet.iter_rows(min_row=top)]
+        return [dict(zip(heads, row)) for row in found]
+
+    whole = sheets(f"terms={','.join(planned)}&ideas=1&weeks=1&earlier=1")
+    assert whole.sheetnames[:3] == ["Overview", "Courses", "Class times"] and planned["202620"]["name"] in whole.sheetnames
+    overview = {r["Semester"]: r for r in rows(whole["Overview"], 5)}
+    courses = rows(whole["Courses"], 3)
+    for s in planned.values():
+        assert overview[s["name"]]["Total credits"] == s["credits"]
+        assert sum(r["Semester"] == s["name"] for r in courses) == overview[s["name"]]["Courses"]
+    assert overview["Total"]["Total credits"] == sum(r["Credits"] for r in courses if r["Credits"] != "Varies")
+    assert any(r["Title"] == "=1+1" for r in courses) and "1+1" not in sheet_xml(student)  # kept as text, never a formula
+    times = [r for r in rows(whole["Class times"], 3) if r["Course"] == "CS 25100"]
+    section = student.get("/api/state").json["plan"]["courses"][0]["sections"][0]
+    assert times[0]["CRN"] == str(section["crn"]) and times[0]["Start"].hour * 60 + times[0]["Start"].minute == section["meetings"][0]["start"]
+    bare = sheets("terms=202620")
+    assert bare.sheetnames == ["Overview", "Courses"] and {r["Status"] for r in rows(bare["Courses"], 3)} == {"In your plan"}
+    assert student.get("/api/state").json == before
+    for bad in ("", "?terms=", "?terms=209910&earlier=1"):
+        assert student.get(f"/api/export.xlsx{bad}").status_code == 400
+
+
+def sheet_xml(client):
+    with zipfile.ZipFile(io.BytesIO(client.get("/api/export.xlsx?earlier=1").data)) as z:
+        return "".join(z.read(n).decode() for n in z.namelist() if n.startswith("xl/worksheets/sheet"))
 
 
 def test_an_outline_can_be_removed_and_put_back(student, db):

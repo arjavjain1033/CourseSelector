@@ -3,4 +3,6 @@ pymongo>=4.10
 python-dotenv>=1.0
 requests>=2.32
 pypdf>=6.0
+xlsxwriter>=3.2
 pytest>=8.0
+openpyxl>=3.1

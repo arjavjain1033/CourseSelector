@@ -44,6 +44,7 @@ Git ignores `.env`; never commit it, because it contains your password.
 | `transcript.py` | Finds courses in Purdue's transcript page, pasted or saved as a PDF |
 | `accounts.py`, `mailer.py` | Emails, passwords, sign-ins and reset emails |
 | `majors.py` | Interests for each major; run it to check them against the courses |
+| `spreadsheet.py` | The Excel export |
 | `app.py`, `static/index.html` | Web app |
 
 Collections: `offerings` (one document per course per term, with its sections),
@@ -134,6 +135,11 @@ using "Optimize" while they're off counts the same.
 A semester can have up to six versions, each with its own courses and sections. "Make a copy" and starting a
 challenge both open a copy and leave the original alone. Changes stay in the version that's open, and that one is
 what the degree plan and "Professors" use.
+
+"Export", in the degree plan and on the "Semester" page, saves the whole plan or any semesters as a PDF or an Excel file. The PDF has courses with
+their status, the week as a picture, and the same times as a table. It lays the pages out and opens the browser's print window, where "Save as PDF" is
+a destination. Browsers add the headings and tables that screen readers use, which PDF libraries mostly don't. The Excel file has an overview whose
+credits add up from the list of courses, that list and the class times as tables to sort and filter, and a sheet for each semester's week.
 
 "Professors" shows one semester at a time. Click a semester at the top to see its courses, each with
 the professor's rating, difficulty and how often they've taught it. "Change professor" lists who has taught it before, or takes a typed name. "Change
